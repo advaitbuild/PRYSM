@@ -177,3 +177,20 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .milestone-row input{accent-color:#1d1d1f}
 .milestone-done{text-decoration:line-through;color:#98989d}
 @media(max-width:760px){.project-detail-grid{grid-template-columns:1fr;gap:20px}.project-detail{padding:16px}.project-detail-head h2{font-size:18px}}
+
+
+.calendar-day{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;width:100%;cursor:pointer;font:inherit}
+.calendar-day:disabled{cursor:default}
+.calendar-day.is-selected{border-color:#77777e;background:#f0f0f2;box-shadow:inset 0 0 0 1px #77777e}
+.calendar-day i{position:static;display:block;width:5px;height:5px;flex:none}
+.calendar-day small{font-size:8px;color:#86868b}
+.calendar-agenda{padding:20px;margin-top:14px}
+.calendar-agenda .surface-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calendar-agenda .surface-head h3{font-size:14px;margin:5px 0 0}
+.calendar-agenda-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #f0f0f2}
+.agenda-check,.agenda-project-mark{width:28px;height:28px;display:grid;place-items:center;flex:none;border:0;background:#f3f3f5;border-radius:8px;color:#55555b}
+.agenda-check{cursor:pointer}
+.agenda-event{display:grid;gap:4px;flex:1;min-width:0}
+.agenda-event b{font-size:11px;font-weight:550;color:#29292d}
+.agenda-event small{font-size:9px;color:#86868b}
+@media(max-width:600px){.calendar-day{height:58px;padding:6px}.calendar-grid{gap:4px}.calendar-agenda{padding:14px}.calendar-agenda-row{gap:8px}}
