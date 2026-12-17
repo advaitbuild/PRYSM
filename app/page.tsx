@@ -137,7 +137,7 @@ export default function Dashboard() {
  const previousFinanceMonth=(()=>{const [y,m]=financeMonth.split("-").map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");})();
  const previousFinanceSpent=expenses.filter(e=>monthKey(expenseDateValue(e.date))===previousFinanceMonth).reduce((sum,e)=>sum+e.amount,0);
  const financeCategoryTotals=Array.from(financeExpenses.reduce((map,e)=>map.set(e.category,(map.get(e.category)??0)+e.amount),new Map<string,number>()).entries()).sort((a,b)=>b[1]-a[1]);
- const financePaymentTotals=Array.from(financeExpenses.reduce((map,e)=>map.set(e.paymentMode??"Unspecified",(map.get(e.paymentMode??"Unspecified")??0)+e.amount),new Map<string,number>()).entries()).sort((a,b)=>b[1]-a[1]);
+ const financePaymentTotals=Array.from(financeExpenses.reduce((map,e)=>{const method=e.paymentMethodLabel??e.paymentMode??"Unspecified";return map.set(method,(map.get(method)??0)+e.amount);},new Map<string,number>()).entries()).sort((a,b)=>b[1]-a[1]);
  const taskAreas=useMemo(()=>Array.from(new Set(tasks.map(t=>t.area).filter(Boolean))).sort(),[tasks]);
  const filteredTasks=useMemo(()=>tasks.filter(t=>(t.title+" "+t.area+" "+dueLabel(t.due)).toLowerCase().includes(query.toLowerCase())&&(priorityFilter==="All priorities"||t.priority===priorityFilter)&&(areaFilter==="All categories"||t.area===areaFilter)&&(statusFilter==="All tasks"||(statusFilter==="Open"&&!t.done)||(statusFilter==="Completed"&&t.done)||(statusFilter==="Overdue"&&isOverdue(t)))),[tasks,query,priorityFilter,areaFilter,statusFilter]);
  const fmtTime=(s:number)=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
