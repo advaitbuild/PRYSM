@@ -93,7 +93,7 @@ export default function Dashboard() {
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon){try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}setHydrated(true);return;}
-  try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setPaymentMethods(d.paymentMethods??[]);setPaymentSetupComplete(d.paymentSetupComplete??false);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}
+  try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}
   const supabase=createClient(url,anon);
   let alive=true;
   supabase.auth.getSession().then(async({data})=>{
