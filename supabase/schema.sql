@@ -53,3 +53,7 @@ alter table public.workspace_state enable row level security;
 drop policy if exists "owner workspace state access" on public.workspace_state;
 create policy "owner workspace state access" on public.workspace_state
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Ensure signed-in users can access their own workspace-state row through the Data API.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.workspace_state to authenticated;
