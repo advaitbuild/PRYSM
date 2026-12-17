@@ -1,28 +1,34 @@
 # PRYSM — Personal Command Centre
 
-PRYSM is a responsive personal command centre for priorities, projects, notes, expenses, calendar planning and focused work.
+A responsive personal command centre for tasks, projects, notes, expenses, planning and focused work.
 
-## Included in this foundation
-- Overview dashboard with live counts from your workspace data
-- Task manager: create, complete, delete, search and prioritise tasks
-- Projects: create projects and update progress
-- Notes: create, edit and delete notes
-- Finance: record and remove expenses in INR
-- Calendar: monthly view with task indicators
-- Focus mode: configurable 25/5/15-minute timer
-- Command palette: press Ctrl/Cmd + K to navigate or create items
-- Responsive dark UI for desktop and mobile
-- Browser localStorage persistence
+## Product features
+- Overview dashboard with workspace metrics
+- Tasks: create, complete, delete, search and prioritise
+- Projects: create and track progress
+- Notes: create, edit and delete
+- Finance: record expenses in INR
+- Monthly calendar and focus timer
+- Command palette (Ctrl/Cmd + K)
+- AI assistant interface at `/assistant` with a server-side OpenAI-compatible API
+- Installable PWA metadata, icon, offline shell cache and offline fallback
+- Responsive dark interface
 
-## Run
+## Run locally
 ```bash
 npm install
 npm run dev
 ```
 Open http://localhost:3000.
 
-## Data and integration status
-This version stores workspace data in the current browser using localStorage. It does not yet sync across devices or users. Authentication, cloud database, calendar/email integrations, notifications, external financial accounts and a real AI provider are not connected. Dashboard data is based on entries created in the app; no external account data is fetched.
+## Configuration
+Copy `.env.example` to `.env.local` and add the credentials for the integrations you choose to activate. Never commit real secrets. The AI assistant requires `OPENAI_API_KEY`; without it, the API returns a clear configuration error.
+
+## Cloud and external integrations
+`supabase/schema.sql` provides the initial per-user database schema and row-level security policies. It is not yet wired into the app's localStorage data layer. Google OAuth, Calendar, Gmail, push notifications and compliant Indian bank aggregation still require provider credentials, secure token handling and authenticated integration routes. See [INTEGRATIONS.md](./INTEGRATIONS.md).
+
+## Data status
+The existing dashboard currently persists workspace entries in the current browser using localStorage. It does not yet sync across devices. The AI route works once a valid server-side provider key is configured. External account data is not fetched.
 
 ## Stack
 Next.js 15 · React 19 · TypeScript · Tailwind CSS 4 · Lucide icons
