@@ -28,7 +28,7 @@ export default function LoginPage() {
         setMessage("Supabase is not configured. Please contact the administrator.");
         return;
       }
-      const client = createClient(url, key);
+      const client = createClient();
       const result = mode === "login"
         ? await client.auth.signInWithPassword({ email: email.trim(), password })
         : await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/" } });
