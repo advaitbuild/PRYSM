@@ -29,3 +29,6 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Production security smoke tests
+        if: github.event_name == 'push'
+        run: npm run test:smoke
