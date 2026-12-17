@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
-  Activity, ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, CheckCircle2,
-  ChevronLeft, ChevronRight, Circle, Clock3, Command, Compass, CreditCard, FolderKanban,
-  Home, Inbox, LayoutGrid, ListTodo, Menu, MessageSquare, MoreHorizontal, NotebookPen, Cloud,
-  Plus, Search, Settings2, Sparkles, Target, Timer, TrendingUp, Wallet, X, Zap,
-  Trash2, Play, Pause, RotateCcw, PanelLeftClose, SlidersHorizontal, CircleHelp, LogOut, Pencil
+  ArrowUpRight, Bell, CalendarDays, CheckCircle2,
+  ChevronLeft, ChevronRight, Circle, Clock3, Command, CreditCard, FolderKanban,
+  Home, ListTodo, Menu, NotebookPen, Cloud,
+  Plus, Search, Settings2, Sparkles, Target, Timer, Wallet, X, Zap,
+  Trash2, Play, Pause, RotateCcw, LogOut, Pencil
 } from "lucide-react";
 
 type Task = { id: string; title: string; area: string; due: string; priority: "High"|"Medium"|"Low"; done: boolean; projectId?: string };
@@ -150,7 +150,6 @@ export default function Dashboard() {
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommandOpen(v=>!v)}if(e.key==="Escape"){resetForm();setCommandOpen(false);setMobileOpen(false)}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const openTasks=tasks.filter(t=>!t.done).length;
  const doneTasks=tasks.filter(t=>t.done).length;
- const spent=expenses.reduce((a,e)=>a+e.amount,0);
  const financeExpenses=expenses.filter(e=>monthKey(expenseDateValue(e.date))===financeMonth);
  const financeSpent=financeExpenses.reduce((sum,e)=>sum+e.amount,0);
  const previousFinanceMonth=(()=>{const [y,m]=financeMonth.split("-").map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");})();
