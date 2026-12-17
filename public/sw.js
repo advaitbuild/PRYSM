@@ -22,7 +22,7 @@ function isCacheableStaticAsset(request, url) {
   if (request.method !== "GET" || url.origin !== self.location.origin) return false;
   if (url.pathname.startsWith("/_next/static/")) return true;
   if (url.pathname === "/icon.svg") return true;
-  return /\\.(?:avif|css|gif|ico|jpe?g|js|mjs|png|svg|webp|woff2?)$/i.test(url.pathname);
+  return /\.(?:avif|css|gif|ico|jpe?g|js|mjs|png|svg|webp|woff2?)$/i.test(url.pathname);
 }
 
 self.addEventListener("fetch", event => {
