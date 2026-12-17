@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
       }
       const client = createClient(url, key);
       const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin + "/reset-password",
+        redirectTo: window.location.origin + "/auth/callback?next=%2Freset-password",
       });
       if (error) {
         setMessage(error.message);
