@@ -20,7 +20,8 @@ export async function middleware(request: NextRequest) {
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
-  // Next.js reads this request header and applies the nonce to its generated scripts.
+  // Next.js reads the CSP request header; x-nonce is available to app code if needed.
+  requestHeaders.set("x-nonce", nonce);
   const nextRequest = { headers: requestHeaders };
   const withReportOnlyCsp = (response: NextResponse) => {
     response.headers.set("Content-Security-Policy-Report-Only", csp);
