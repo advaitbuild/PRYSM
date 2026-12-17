@@ -22,7 +22,7 @@ export default function ForgotPasswordPage() {
         setMessage("Supabase is not configured. Please contact the administrator.");
         return;
       }
-      const client = createClient(url, key);
+      const client = createClient();
       const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: window.location.origin + "/auth/callback?next=%2Freset-password",
       });
