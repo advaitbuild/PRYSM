@@ -42,3 +42,14 @@ create policy "owner project access" on public.projects for all using (auth.uid(
 create policy "owner note access" on public.notes for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 create policy "owner expense access" on public.expenses for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 create policy "owner integration access" on public.integration_connections for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+-- Single-document workspace sync. RLS ensures users can only access their own payload.
+create table if not exists public.workspace_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.workspace_state enable row level security;
+drop policy if exists "owner workspace state access" on public.workspace_state;
+create policy "owner workspace state access" on public.workspace_state
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
