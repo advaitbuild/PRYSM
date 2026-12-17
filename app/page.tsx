@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Circle, Clock3, Command, Compass, CreditCard, FolderKanban,
