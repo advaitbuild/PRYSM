@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+
+const baseUrl = (process.env.PRYSM_BASE_URL || "https://yprysm.vercel.app").replace(/\/$/, "");
+const request = (path, init) => fetch(new URL(path, baseUrl), { redirect: "manual", ...init });
+
+const health = await request("/api/health");
+assert.equal(health.status, 401, "Unauthenticated health requests must be rejected");
+
+const dashboard = await request("/");
+assert.equal(dashboard.status, 307, "Unauthenticated dashboard requests must redirect");
+assert.match(dashboard.headers.get("location") || "", /\/login/);
+
+const settings = await request("/settings");
+assert.equal(settings.status, 307, "Unauthenticated settings requests must redirect");
+
+const login = await request("/login");
+assert.equal(login.status, 200, "Login page must load");
+const csp = login.headers.get("content-security-policy-report-only") || "";
+assert.ok(csp.includes("report-uri /api/csp-report"), "Report-Only CSP must include report-uri");
+const reporting = login.headers.get("reporting-endpoints") || "";
+const expectedReportUrl = new URL("/api/csp-report", baseUrl).toString();
+assert.ok(reporting.includes(expectedReportUrl), "Reporting-Endpoints must use the production HTTPS URL");
+const html = await login.text();
+const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
+assert.ok(nonce, "CSP must include a per-request nonce");
+assert.ok(html.includes(`nonce="${nonce}"`), "Rendered scripts must receive the matching CSP nonce");
+
+const accepted = await request("/api/csp-report", {
+  method: "POST",
+  headers: { "content-type": "application/reports+json" },
+  body: "[]",
+});
+assert.equal(accepted.status, 204, "Valid empty CSP report batches must be accepted");
+
+const malformed = await request("/api/csp-report", {
+  method: "POST",
+  headers: { "content-type": "application/csp-report" },
+  body: "{",
+});
+assert.equal(malformed.status, 400, "Malformed CSP reports must be rejected");
+
+const oversized = await request("/api/csp-report", {
+  method: "POST",
+  headers: { "content-type": "application/csp-report" },
+  body: "x".repeat(17 * 1024),
+});
+assert.equal(oversized.status, 413, "Oversized CSP reports must be rejected");
+
+console.log(`PRYSM production smoke tests passed for ${baseUrl}`);
