@@ -27,7 +27,10 @@ export async function middleware(request: NextRequest) {
   const nextRequest = { headers: requestHeaders };
   const withReportOnlyCsp = (response: NextResponse) => {
     response.headers.set("Content-Security-Policy-Report-Only", csp);
-    response.headers.set("Reporting-Endpoints", 'csp-endpoint="/api/csp-report"');
+    response.headers.set(
+      "Reporting-Endpoints",
+      `csp-endpoint="${new URL("/api/csp-report", request.url).toString()}"`
+    );
     return response;
   };
   const nextResponse = () =>
