@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark } from "lucide-react";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
 
 type Status = { status: string; integrations: { supabase: boolean; googleOAuth: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
@@ -30,7 +30,7 @@ export default function SettingsPage() {
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
  async function loadMethods(uid:string) {
-  const client=createClient(supabaseUrl!,supabaseKey!);
+  const client=createClient();
   const {data,error}=await client.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",uid).order("created_at",{ascending:true});
   if(error){setMessage("Payment methods table is not ready. Run supabase/migrations/20261217_payment_methods.sql in your Supabase SQL Editor, then refresh.");return;}
   setMethods((data??[]) as PaymentMethod[]);
@@ -38,7 +38,7 @@ export default function SettingsPage() {
  useEffect(()=>{
   fetch("/api/health").then(r=>r.json()).then(setStatus).catch(()=>undefined);
   if(!supabaseUrl||!supabaseKey){setMessage("Supabase is not configured.");setLoading(false);return;}
-  const client=createClient(supabaseUrl,supabaseKey);
+  const client=createClient();
   client.auth.getSession().then(async({data})=>{
    const user=data.session?.user;
    if(!user){window.location.href="/login";return;}
@@ -52,7 +52,7 @@ export default function SettingsPage() {
  async function saveMethod(e:React.FormEvent){
   e.preventDefault();if(!userId||!name.trim())return;
   setSaving(true);setMessage("");
-  const client=createClient(supabaseUrl!,supabaseKey!);
+  const client=createClient();
   const payload={kind,name:name.trim(),bank_name:bankName.trim()||null,linked_account_id:linkedAccountId||null,last4:/^[0-9]{4}$/.test(last4)?last4:null,active:true,updated_at:new Date().toISOString()};
   const result=editingId
    ? await client.from("payment_methods").update(payload).eq("id",editingId).eq("owner_id",userId)
@@ -63,7 +63,7 @@ export default function SettingsPage() {
  }
  async function deactivate(id:string){
   if(!userId)return;
-  const client=createClient(supabaseUrl!,supabaseKey!);
+  const client=createClient();
   const {error}=await client.from("payment_methods").update({active:false,updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",userId);
   if(error)setMessage("Could not deactivate method: "+error.message);
   else{setMethods(p=>p.map(m=>m.id===id?{...m,active:false}:m));setMessage("Payment method deactivated.");}
@@ -88,7 +88,7 @@ export default function SettingsPage() {
    </form>
   </section>
 
-  <button className="settings-signout" onClick={async()=>{if(supabaseUrl&&supabaseKey){await createClient(supabaseUrl,supabaseKey).auth.signOut();window.location.href="/login";}}}><LogOut size={16}/> Sign out</button>
+  <button className="settings-signout" onClick={async()=>{if(supabaseUrl&&supabaseKey){await createClient().auth.signOut();window.location.href="/login";}}}><LogOut size={16}/> Sign out</button>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Smartphone size={18}/><b>Installable app</b></div><p style={{marginBottom:0}}>PRYSM can be installed from your browser on supported desktop and mobile devices.</p></section>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Wallet size={18}/><b>Banking & payments</b></div><p style={{marginBottom:0}}>No bank credentials are collected. Indian bank aggregation requires a compliant Account Aggregator provider, user consent and a dedicated integration.</p></section>
   <p style={{color:"#86868b",fontSize:12,marginTop:20}}>Integration details: <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/INTEGRATIONS.md">INTEGRATIONS.md</Link></p>
