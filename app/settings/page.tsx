@@ -46,7 +46,7 @@ export default function SettingsPage() {
    await loadMethods(user.id);
    setLoading(false);
   });
- },[]);
+ },[supabaseKey,supabaseUrl]);
 
  function resetEditor(){setEditingId(null);setKind("bank");setName("");setBankName("");setLinkedAccountId("");setLast4("");}
  async function saveMethod(e:React.FormEvent){
