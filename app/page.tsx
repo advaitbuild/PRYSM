@@ -34,7 +34,7 @@ const today = () => {const d=new Date();return [d.getFullYear(),String(d.getMont
 const dateInputValue = (value:string) => {if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=new Date(today()+"T12:00:00");if(value==="Tomorrow")d.setDate(d.getDate()+1);else if(value!=="Today")return "";return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const dueLabel = (value:string) => {if(!value)return "No due date";if(value==="Today"||value==="Tomorrow"||value==="This week"||value==="Someday")return value;const d=new Date(value+"T12:00:00");if(Number.isNaN(d.getTime()))return value;const t=new Date(today()+"T12:00:00");const diff=Math.round((d.getTime()-t.getTime())/86400000);if(diff===0)return "Today";if(diff===1)return "Tomorrow";return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:d.getFullYear()===t.getFullYear()?undefined:"numeric"});};
 const isOverdue = (task:Task) => !task.done && /^\d{4}-\d{2}-\d{2}$/.test(task.due) && task.due<today();
-const expenseDateValue = (value:string) => {if(/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return value;const d=new Date(today()+"T12:00:00");if(value==="Yesterday")d.setDate(d.getDate()-1);else if(value!=="Today")return "";return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
+const expenseDateValue = (value:string) => {if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=new Date(today()+"T12:00:00");if(value==="Yesterday")d.setDate(d.getDate()-1);else if(value!=="Today")return "";return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const monthKey = (value:string) => value.slice(0,7);
 
 export default function Dashboard() {
@@ -89,8 +89,8 @@ export default function Dashboard() {
  useEffect(()=>{
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if(!url||!anon){try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);}}catch{}setHydrated(true);return;}
-  try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);}}catch{}
+  if(!url||!anon){try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}setHydrated(true);return;}
+  try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}
   const supabase=createClient(url,anon);
   let alive=true;
   supabase.auth.getSession().then(async({data})=>{
@@ -101,7 +101,7 @@ export default function Dashboard() {
    const {data:cloud,error}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
    if(error){setNotice(`Cloud load failed: ${error.message}${error.code?` (code ${error.code})`:""}`);}
-   if(cloud?.payload){const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[]};setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);}
+   if(cloud?.payload){const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number};setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}
    setCloudUserId(user.id);setHydrated(true);
   });
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace("/login");});
@@ -109,14 +109,14 @@ export default function Dashboard() {
  },[]);
  useEffect(()=>{
   if(!hydrated)return;
-  const payload={tasks,projects,notes,expenses,focusSessions};
+  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget};
   localStorage.setItem("prysm-v1",JSON.stringify(payload));
   if(!cloudUserId)return;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon)return;
   const timer=window.setTimeout(()=>{const supabase=createClient(url,anon);supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{if(error)setNotice(`Cloud sync failed: ${error.message}${error.code?` (code ${error.code})`:""}. Changes remain on this device.`);});},700);
   return()=>window.clearTimeout(timer);
- },[tasks,projects,notes,expenses,focusSessions,hydrated,cloudUserId]);
+ },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,hydrated,cloudUserId]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);if(focusMode==="Focus"){const linkedTask=tasks.find(t=>t.id===selectedFocusTaskId);setFocusSessions(prev=>[{id:crypto.randomUUID(),date:today(),minutes:focusDurationMinutes,taskTitle:linkedTask?.title},...prev]);setNotice("Focus session completed and saved.");}else setNotice("Break complete. Ready for another focus session?");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning,focusMode,focusDurationMinutes,selectedFocusTaskId,tasks]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommandOpen(v=>!v)}if(e.key==="Escape"){resetForm();setCommandOpen(false);setMobileOpen(false)}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const openTasks=tasks.filter(t=>!t.done).length;
