@@ -5,9 +5,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const requestedNext = url.searchParams.get("next") ?? "/";
-  const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//")
-    ? requestedNext
-    : "/";
+  const next = requestedNext === "/reset-password" ? "/reset-password" : "/";
 
   if (!code) {
     return NextResponse.redirect(new URL("/login?error=auth_callback_failed", url.origin));
