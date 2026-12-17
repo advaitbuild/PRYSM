@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Circle, Clock3, Command, Compass, CreditCard, FolderKanban,
-  Home, Inbox, LayoutGrid, ListTodo, Menu, MessageSquare, MoreHorizontal, NotebookPen,
+  Home, Inbox, LayoutGrid, ListTodo, Menu, MessageSquare, MoreHorizontal, NotebookPen, Cloud,
   Plus, Search, Settings2, Sparkles, Target, Timer, TrendingUp, Wallet, X, Zap,
   Trash2, Play, Pause, RotateCcw, PanelLeftClose, SlidersHorizontal, CircleHelp
 } from "lucide-react";
@@ -58,6 +58,7 @@ export default function Dashboard() {
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon){try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);}}catch{}setHydrated(true);return;}
+  try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);}}catch{}
   const supabase=createClient(url,anon);
   let alive=true;
   supabase.auth.getSession().then(async({data})=>{
