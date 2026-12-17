@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -10,6 +10,11 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    // Remove the legacy localStorage session after switching to HttpOnly cookie-backed SSR auth.
+    window.localStorage.removeItem("sb-qtezdbntmfpfpbvvctjk-auth-token");
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
