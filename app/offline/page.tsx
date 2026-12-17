@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function OfflinePage() { return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",background:"#09090f",color:"#f4f2fa",fontFamily:"Arial,sans-serif",textAlign:"center",padding:24}}><div><h1>You're offline.</h1><p style={{color:"#aaa4bc"}}>PRYSM's cached workspace shell is available. Reconnect for live AI and integrations.</p><Link href="/" style={{color:"#b8a3ff"}}>Return to PRYSM</Link></div></main>; }
