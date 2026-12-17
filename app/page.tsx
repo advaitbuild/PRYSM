@@ -67,7 +67,7 @@ export default function Dashboard() {
    if(!user){window.location.replace("/login");return;}
    const {data:cloud,error}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
-   if(error){setNotice("Cloud data could not be loaded. Check the Supabase setup.");}
+   if(error){setNotice(`Cloud load failed: ${error.message}${error.code?` (code ${error.code})`:""}`);}
    if(cloud?.payload){const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[]};setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);}
    setCloudUserId(user.id);setHydrated(true);
   });
@@ -81,7 +81,7 @@ export default function Dashboard() {
   if(!cloudUserId)return;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon)return;
-  const timer=window.setTimeout(()=>{const supabase=createClient(url,anon);supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{if(error)setNotice("Cloud sync failed. Your changes remain on this device.");});},700);
+  const timer=window.setTimeout(()=>{const supabase=createClient(url,anon);supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{if(error)setNotice(`Cloud sync failed: ${error.message}${error.code?` (code ${error.code})`:""}. Changes remain on this device.`);});},700);
   return()=>window.clearTimeout(timer);
  },[tasks,projects,notes,expenses,hydrated,cloudUserId]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);setNotice("Focus session complete. Take a short break.");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning]);
