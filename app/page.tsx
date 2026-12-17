@@ -75,6 +75,7 @@ export default function Dashboard() {
  const [formCategory,setFormCategory]=useState("Personal");
  const [formPriority,setFormPriority]=useState<"High"|"Medium"|"Low">("Medium");
  const [hydrated,setHydrated]=useState(false);
+ const [authError,setAuthError]=useState("");
  const [cloudUserId,setCloudUserId]=useState<string|null>(null);
  const [accountOpen,setAccountOpen]=useState(false);
  const [priorityFilter,setPriorityFilter]=useState("All priorities");
@@ -92,36 +93,57 @@ export default function Dashboard() {
  useEffect(()=>{
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if(!url||!anon){try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}setHydrated(true);return;}
-  try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}}catch{}
+  if(!url||!anon){setAuthError("PRYSM cloud is not configured. Please contact the administrator.");return;}
   const supabase=createClient(url,anon);
   let alive=true;
-  supabase.auth.getSession().then(async({data})=>{
+  const loadWorkspace=async()=>{
+   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
    if(!alive)return;
-   const user=data.session?.user;
-   setAccountEmail(user?.email??"");
+   if(sessionError){setAuthError("Your session could not be verified. Please sign in again.");return;}
+   const user=sessionData.session?.user;
    if(!user){window.location.replace("/login");return;}
-   const {data:cloud,error}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
+   setAccountEmail(user.email??"");
+   const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
-   if(error){setNotice(`Cloud load failed: ${error.message}${error.code?` (code ${error.code})`:""}`);}
-   if(cloud?.payload){const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number};setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}}
+   if(cloudError){setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");return;}
+   if(cloud?.payload){
+    const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number};
+    setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);
+    if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}
+    else{setMonthlyBudget(20000);setBudgetDraft("20000");}
+   }else{
+    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);
+    setMonthlyBudget(20000);setBudgetDraft("20000");
+   }
    const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});
    if(!alive)return;
    if(methodsError){setNotice("Payment methods could not load. Run the PRYSM payment methods database migration in Supabase.");}
    else setPaymentMethods((methods??[]).map((m: {id:string;kind:PaymentMethod['kind'];name:string;bank_name:string|null;linked_account_id:string|null;last4:string|null;active:boolean})=>({id:m.id,kind:m.kind,name:m.name,bankName:m.bank_name??undefined,linkedAccountId:m.linked_account_id??undefined,last4:m.last4??undefined,active:m.active})));
-   setCloudUserId(user.id);setHydrated(true);
+   setCloudUserId(user.id);
+   setHydrated(true);
+  };
+  void loadWorkspace().catch(()=>{if(alive)setAuthError("PRYSM could not verify your account. Please sign in again.");});
+  const {data:listener}=supabase.auth.onAuthStateChange((event)=>{
+   if(event==="SIGNED_OUT"){
+    setHydrated(false);setCloudUserId(null);setAccountEmail("");setPaymentMethods([]);
+    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);
+    setMonthlyBudget(20000);setBudgetDraft("20000");
+    window.location.replace("/login");
+   }
   });
-  const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace("/login");});
   return()=>{alive=false;listener.subscription.unsubscribe();};
  },[]);
  useEffect(()=>{
-  if(!hydrated)return;
+  if(!hydrated||!cloudUserId)return;
   const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget};
-  localStorage.setItem("prysm-v1",JSON.stringify(payload));
-  if(!cloudUserId)return;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon)return;
-  const timer=window.setTimeout(()=>{const supabase=createClient(url,anon);supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{if(error)setNotice(`Cloud sync failed: ${error.message}${error.code?` (code ${error.code})`:""}. Changes remain on this device.`);});},700);
+  const timer=window.setTimeout(()=>{
+   const supabase=createClient(url,anon);
+   supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{
+    if(error)setNotice("Cloud sync failed. Your latest changes may not be saved; please check your connection and retry.");
+   });
+  },700);
   return()=>window.clearTimeout(timer);
  },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,hydrated,cloudUserId]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);if(focusMode==="Focus"){const linkedTask=tasks.find(t=>t.id===selectedFocusTaskId);setFocusSessions(prev=>[{id:crypto.randomUUID(),date:today(),minutes:focusDurationMinutes,taskTitle:linkedTask?.title},...prev]);setNotice("Focus session completed and saved.");}else setNotice("Break complete. Ready for another focus session?");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning,focusMode,focusDurationMinutes,selectedFocusTaskId,tasks]);
@@ -161,6 +183,8 @@ export default function Dashboard() {
  const activeNote=notes.find(n=>n.id===selectedNote);
  const visibleNotes=notes.filter(n=>(n.title+" "+n.body).toLowerCase().includes(noteSearch.toLowerCase())&&(noteCategoryFilter==="All notes"||(n.category??"Personal")===noteCategoryFilter));
 
+ if(authError)return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">PRYSM</div><h1>Workspace unavailable.</h1><p className="auth-subtitle">{authError}</p><button className="auth-submit" onClick={()=>window.location.replace("/login")}>Return to sign in</button></section></main>;
+ if(!hydrated)return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">PRYSM</div><h1>Loading your workspace.</h1><p className="auth-subtitle">Verifying your account and securely loading your cloud data…</p></section></main>;
  return <main className={`app-shell ${view==="Focus"&&distractionFree?"focus-distraction":""}`}>
   <aside className={`sidebar ${mobileOpen?"sidebar-open":""}`}>
    <div className="brand"><span>PRYSM</span><button className="close-mobile" onClick={()=>setMobileOpen(false)}><X size={17}/></button></div>
@@ -172,7 +196,7 @@ export default function Dashboard() {
    <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Zap size={16}/></div><b>Your life, in focus.</b><p>One calm place for everything that moves you forward.</p><span>PRYSM COMMAND CENTRE</span></div><button className="nav-link" onClick={()=>{window.location.href="/settings"}}><Settings2 size={17}/><span>Settings</span></button><div className="user-profile"><div className="user-avatar">A</div><div><b>{accountEmail||"Your account"}</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div><button className="profile-settings" onClick={()=>{window.location.href="/settings"}} aria-label="Open settings"><Settings2 size={16}/></button></div></div>
   </aside>
   <section className="main-area">
-   <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><span>Workspace</span><b>/</b><strong>{view}</strong></div><div className="top-tools"><label className="global-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this space..."/><kbd>⌘ K</kbd></label><button className="top-icon" onClick={()=>setNotice("You&apos;re all caught up.")}><Bell size={18}/><i/></button><div className="account-wrap"><button className="top-avatar" onClick={()=>setAccountOpen(v=>!v)} aria-label="Account menu" aria-expanded={accountOpen}>A</button>{accountOpen&&<div className="account-menu"><div className="account-menu-user"><b>{accountEmail||"PRYSM account"}</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div><button onClick={()=>{setAccountOpen(false);window.location.href="/settings"}}><Settings2 size={15}/> Settings</button><button className="signout-action" onClick={async()=>{const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(url&&key){const supabase=createClient(url,key);const {error}=await supabase.auth.signOut();if(error){setNotice("Sign out failed: "+error.message);return;}}window.location.href="/login";}}><LogOut size={15}/> Sign out</button></div>}</div></div></header>
+   <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><span>Workspace</span><b>/</b><strong>{view}</strong></div><div className="top-tools"><label className="global-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this space..."/><kbd>⌘ K</kbd></label><button className="top-icon" onClick={()=>setNotice("You&apos;re all caught up.")}><Bell size={18}/><i/></button><div className="account-wrap"><button className="top-avatar" onClick={()=>setAccountOpen(v=>!v)} aria-label="Account menu" aria-expanded={accountOpen}>A</button>{accountOpen&&<div className="account-menu"><div className="account-menu-user"><b>{accountEmail||"PRYSM account"}</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div><button onClick={()=>{setAccountOpen(false);window.location.href="/settings"}}><Settings2 size={15}/> Settings</button><button className="signout-action" onClick={async()=>{const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(url&&key){const supabase=createClient(url,key);const {error}=await supabase.auth.signOut();if(error){setNotice("Sign out failed: "+error.message);return;}}setHydrated(false);setCloudUserId(null);setAccountEmail("");setPaymentMethods([]);setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setMonthlyBudget(20000);setBudgetDraft("20000");window.location.href="/login";}}><LogOut size={15}/> Sign out</button></div>}</div></div></header>
    <div className="page-content">
     {view==="Overview"&&<>
      <div className="welcome-line"><div><div className="eyebrow"><span className="pulse"/> {dateHeading.toUpperCase()}</div><h1>{greeting}, Advait <span>✳</span></h1><p className="muted">A clear view of what needs your attention.</p></div><button className="outline-button" onClick={()=>go("Calendar")}><CalendarDays size={15}/> Open calendar</button></div>
