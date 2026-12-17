@@ -55,6 +55,7 @@ export async function middleware(request: NextRequest) {
       },
       setAll(cookiesToSet, cacheHeaders) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        requestHeaders.set("cookie", request.cookies.toString());
         response = nextResponse();
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
