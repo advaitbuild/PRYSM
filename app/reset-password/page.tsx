@@ -19,7 +19,7 @@ export default function ResetPasswordPage() {
       setMessage("Supabase is not configured. Please contact the administrator.");
       return;
     }
-    const client = createClient(url, key);
+    const client = createClient();
     client.auth.getSession().then(({ data, error }) => {
       if (error || !data.session) {
         setMessage("This reset link is invalid or has expired. Request a new one.");
@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
         setMessage("Supabase is not configured.");
         return;
       }
-      const client = createClient(url, key);
+      const client = createClient();
       const { error } = await client.auth.updateUser({ password });
       if (error) {
         setMessage(error.message);
