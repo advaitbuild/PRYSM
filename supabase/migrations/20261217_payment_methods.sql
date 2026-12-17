@@ -46,3 +46,9 @@ cross join lateral jsonb_array_elements(
        then ws.payload->'paymentMethods' else '[]'::jsonb end
 ) as m
 on conflict (id) do nothing;
+
+-- Remove the legacy copy only after it has been copied into the dedicated table.
+update public.workspace_state
+set payload = payload - 'paymentMethods' - 'paymentSetupComplete',
+    updated_at = now()
+where payload ? 'paymentMethods' or payload ? 'paymentSetupComplete';
