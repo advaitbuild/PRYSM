@@ -8,7 +8,8 @@ export type SafeCspReport = {
 function safeOrigin(value: string): string {
   if (value === "unknown" || value === "inline" || value === "eval") return value;
   try {
-    return new URL(value).origin;
+    const url = new URL(value);
+    return url.origin === "null" ? url.protocol : url.origin;
   } catch {
     return value.slice(0, 80);
   }
