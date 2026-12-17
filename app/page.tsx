@@ -105,7 +105,7 @@ export default function Dashboard() {
  function resetForm(){setFormTitle("");setFormExtra("");setFormAmount("");setFormCategory("Personal");setFormPriority("Medium");setEditingTaskId(null);setModal(null)}
  function openTaskEditor(task:Task){setEditingTaskId(task.id);setFormTitle(task.title);setFormExtra(dateInputValue(task.due));setFormCategory(task.area);setFormPriority(task.priority);setModal("task");}
  function submitForm(e:React.FormEvent){e.preventDefault();if(!formTitle.trim())return;
-  if(modal==="task"){if(editingTaskId){setTasks(p=>p.map(t=>t.id===editingTaskId?{...t,title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority}:t));}else{setTasks(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority,done:false},...p]);}}
+  if(modal==="task"){if(editingTaskId){setTasks(p=>p.map(t=>t.id===editingTaskId?{...t,title:formTitle.trim(),area:formCategory,due:formExtra||t.due,priority:formPriority}:t));}else{setTasks(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority,done:false},...p]);}}
   if(modal==="project")setProjects(p=>[{id:crypto.randomUUID(),name:formTitle.trim(),category:formCategory,progress:0,color:"violet"},...p]);
   if(modal==="note"){const n={id:crypto.randomUUID(),title:formTitle.trim(),body:formExtra,updated:"Just now"};setNotes(p=>[n,...p]);setSelectedNote(n.id);}
   if(modal==="expense")setExpenses(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),category:formCategory,amount:Number(formAmount)||0,date:"Today"},...p]);
