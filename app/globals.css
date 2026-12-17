@@ -134,3 +134,19 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .calendar-day{height:52px;padding:6px}.calendar-grid{gap:4px}.weekday{font-size:8px;padding:5px}.finance-summary{gap:8px}.finance-total{padding:13px}.finance-total strong{font-size:20px}
 .footer{gap:10px;line-height:1.5}.footer>span:last-child{display:none}.auth-card{padding:29px 24px}.settings-inner h1{font-size:29px}}
 @media(max-width:390px){.global-search{width:125px}.welcome-line h1{font-size:22px}.hero-art{right:-105px}.task-row{gap:7px}.priority{font-size:7px}.delete-button{opacity:1}.surface-head h3{font-size:12px}}
+
+/* Account menu and compact functional controls */
+.account-wrap{position:relative;display:flex;align-items:center}
+.account-wrap .top-avatar{border:0;cursor:pointer;font-size:10px;font-weight:650;transition:background .18s,transform .18s}
+.account-wrap .top-avatar:hover{background:#dcdce1;transform:scale(1.04)}
+.account-menu{position:absolute;right:0;top:42px;width:225px;padding:7px;border:1px solid #e5e5ea;border-radius:12px;background:#fff;box-shadow:0 14px 45px rgba(0,0,0,.12);z-index:50}
+.account-menu-user{display:grid;gap:4px;padding:10px 10px 12px;border-bottom:1px solid #f0f0f2;margin-bottom:5px}
+.account-menu-user b{font-size:10px;overflow-wrap:anywhere;color:#1d1d1f}
+.account-menu-user small{font-size:9px;color:#86868b}
+.account-menu>button{width:100%;display:flex;align-items:center;gap:9px;padding:10px;border:0;border-radius:7px;background:transparent;color:#424245;text-align:left;font-size:10px}
+.account-menu>button:hover{background:#f5f5f7}
+.account-menu>button.signout-action{color:#b42318}
+.account-menu>button.signout-action:hover{background:#fff1f0}
+.profile-settings{border:0;background:transparent;color:#86868b;padding:6px;border-radius:6px;display:flex}
+.profile-settings:hover{background:#ededf0;color:#1d1d1f}
+.priority-filter{border:0;background:transparent;color:#6e6e73;font-size:9px;outline:0;cursor:pointer}
