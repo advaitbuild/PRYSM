@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Check, CheckCircle2,
   ChevronLeft, ChevronRight, Circle, Clock3, Command, Compass, CreditCard, FolderKanban,
@@ -51,12 +52,37 @@ export default function Dashboard() {
  const [formCategory,setFormCategory]=useState("Personal");
  const [formPriority,setFormPriority]=useState<"High"|"Medium"|"Low">("Medium");
  const [hydrated,setHydrated]=useState(false);
+ const [cloudUserId,setCloudUserId]=useState<string|null>(null);
 
- useEffect(()=>{try{
-  const saved=localStorage.getItem("prysm-v1");
-  if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);}
- }catch{} setHydrated(true);},[]);
- useEffect(()=>{if(hydrated)localStorage.setItem("prysm-v1",JSON.stringify({tasks,projects,notes,expenses}));},[tasks,projects,notes,expenses,hydrated]);
+ useEffect(()=>{
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if(!url||!anon){try{const saved=localStorage.getItem("prysm-v1");if(saved){const d=JSON.parse(saved);setTasks(d.tasks??seedTasks);setProjects(d.projects??seedProjects);setNotes(d.notes??seedNotes);setExpenses(d.expenses??seedExpenses);}}catch{}setHydrated(true);return;}
+  const supabase=createClient(url,anon);
+  let alive=true;
+  supabase.auth.getSession().then(async({data})=>{
+   if(!alive)return;
+   const user=data.session?.user;
+   if(!user){window.location.replace("/login");return;}
+   const {data:cloud,error}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
+   if(!alive)return;
+   if(error){setNotice("Cloud data could not be loaded. Check the Supabase setup.");}
+   if(cloud?.payload){const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[]};setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);}
+   setCloudUserId(user.id);setHydrated(true);
+  });
+  const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{if(!session)window.location.replace("/login");});
+  return()=>{alive=false;listener.subscription.unsubscribe();};
+ },[]);
+ useEffect(()=>{
+  if(!hydrated)return;
+  const payload={tasks,projects,notes,expenses};
+  localStorage.setItem("prysm-v1",JSON.stringify(payload));
+  if(!cloudUserId)return;
+  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if(!url||!anon)return;
+  const timer=window.setTimeout(()=>{const supabase=createClient(url,anon);supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{if(error)setNotice("Cloud sync failed. Your changes remain on this device.");});},700);
+  return()=>window.clearTimeout(timer);
+ },[tasks,projects,notes,expenses,hydrated,cloudUserId]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);setNotice("Focus session complete. Take a short break.");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommandOpen(v=>!v)}if(e.key==="Escape"){setModal(null);setCommandOpen(false);setMobileOpen(false)}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const openTasks=tasks.filter(t=>!t.done).length;
@@ -83,8 +109,8 @@ export default function Dashboard() {
    <div className="nav-caption">COMMAND CENTRE</div><nav>{nav.map(item=><button key={item.name} className={`nav-link ${view===item.name?"selected":""}`} onClick={()=>go(item.name)}><item.icon size={17}/><span>{item.name}</span>{item.badge&&<em>{item.badge}</em>}</button>)}</nav>
    <div className="nav-caption space-caption">QUICK ACCESS</div>
    <button className="nav-link" onClick={()=>setCommandOpen(true)}><Command size={17}/><span>Command palette</span><kbd>⌘ K</kbd></button>
-   <button className="nav-link" onClick={()=>{window.location.href="/assistant"}}><Sparkles size={17}/><span>AI assistant</span><i className="coming">SOON</i></button>
-   <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Zap size={16}/></div><b>Your life, in focus.</b><p>One calm place for everything that moves you forward.</p><span>PRYSM COMMAND CENTRE</span></div><button className="nav-link" onClick={()=>{window.location.href="/settings"}}><Settings2 size={17}/><span>Settings</span></button><div className="user-profile"><div className="user-avatar">A</div><div><b>Advait</b><small>Local workspace</small></div><MoreHorizontal size={18}/></div></div>
+   <div className="nav-link" style={{opacity:.55,cursor:"default"}}><Cloud size={17}/><span>Cloud workspace</span><i className="coming">SYNC</i></div>
+   <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Zap size={16}/></div><b>Your life, in focus.</b><p>One calm place for everything that moves you forward.</p><span>PRYSM COMMAND CENTRE</span></div><button className="nav-link" onClick={()=>{window.location.href="/settings"}}><Settings2 size={17}/><span>Settings</span></button><div className="user-profile"><div className="user-avatar">A</div><div><b>Advait</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div><MoreHorizontal size={18}/></div></div>
   </aside>
   <section className="main-area">
    <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><span>Workspace</span><b>/</b><strong>{view}</strong></div><div className="top-tools"><label className="global-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this space..."/><kbd>⌘ K</kbd></label><button className="top-icon" onClick={()=>setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">A</div></div></header>
