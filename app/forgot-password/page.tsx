@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
       <section className="auth-card">
         <div className="auth-brand">PRYSM</div>
         <h1>Reset your password.</h1>
-        <p className="auth-subtitle">Enter your account email and we'll send a secure reset link.</p>
+        <p className="auth-subtitle">Enter your account email and we&apos;ll send a secure reset link.</p>
         <form className="auth-form" onSubmit={submit}>
           <label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
           <button className="auth-submit" disabled={busy || sent}>{busy ? "Sending…" : sent ? "Email requested" : "Send reset link"}</button>
