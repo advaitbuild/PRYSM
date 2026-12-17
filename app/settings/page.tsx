@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Status = { status: string; integrations: { supabase: boolean; googleOAuth: boolean } };
@@ -26,6 +26,8 @@ export default function SettingsPage() {
  const [linkedAccountId,setLinkedAccountId]=useState("");
  const [last4,setLast4]=useState("");
  const [editingId,setEditingId]=useState<string|null>(null);
+ const [backupBusy,setBackupBusy]=useState(false);
+ const [restoreBusy,setRestoreBusy]=useState(false);
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -69,6 +71,63 @@ export default function SettingsPage() {
   else{setMethods(p=>p.map(m=>m.id===id?{...m,active:false}:m));setMessage("Payment method deactivated.");}
  }
  function editMethod(m:PaymentMethod){setEditingId(m.id);setKind(m.kind);setName(m.name);setBankName(m.bank_name??"");setLinkedAccountId(m.linked_account_id??"");setLast4(m.last4??"");}
+
+ async function exportBackup(){
+  if(!userId)return;
+  setBackupBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const [{data:workspace,error:workspaceError},{data:paymentData,error:paymentError}]=await Promise.all([
+    client.from("workspace_state").select("payload,updated_at").eq("user_id",userId).maybeSingle(),
+    client.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active,created_at,updated_at").eq("owner_id",userId).order("created_at",{ascending:true})
+   ]);
+   if(workspaceError)throw workspaceError;
+   if(paymentError)throw paymentError;
+   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??null,workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
+   const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+   const href=URL.createObjectURL(blob);
+   const link=document.createElement("a");
+   link.href=href;link.download="prysm-backup-"+new Date().toISOString().slice(0,10)+".json";
+   document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(href);
+   setMessage("Backup downloaded. Store this file somewhere private and secure.");
+  }catch(error){
+   setMessage("Backup could not be created: "+(error instanceof Error?error.message:"unknown error"));
+  }finally{setBackupBusy(false);}
+ }
+
+ async function restoreBackup(file:File|null){
+  if(!file||!userId)return;
+  if(file.size>5*1024*1024){setMessage("Backup file is too large. Maximum size is 5 MB.");return;}
+  if(!window.confirm("Restore this PRYSM backup? Workspace data will be replaced by the backup. Existing payment methods will be merged; no current payment method will be deleted."))return;
+  setRestoreBusy(true);setMessage("");
+  try{
+   const backup=JSON.parse(await file.text()) as Record<string,unknown>;
+   if(backup.format!=="PRYSM_BACKUP"||backup.version!==1)throw new Error("This is not a supported PRYSM backup.");
+   if(backup.userId!==userId)throw new Error("This backup belongs to a different PRYSM account.");
+   const workspace=backup.workspace as Record<string,unknown>|null;
+   if(!workspace||!Array.isArray(workspace.tasks)||!Array.isArray(workspace.projects)||!Array.isArray(workspace.notes)||!Array.isArray(workspace.expenses)||!Array.isArray(workspace.focusSessions)||typeof workspace.monthlyBudget!=="number"||!Number.isFinite(workspace.monthlyBudget))throw new Error("The backup workspace data is incomplete or invalid.");
+   const rawMethods=backup.paymentMethods;
+   if(!Array.isArray(rawMethods))throw new Error("The backup payment-method section is invalid.");
+   const validKinds=["bank","upi","credit","debit","cash","wallet","netbanking","other"];
+   const methodsToRestore=rawMethods.map((value)=>{
+    if(!value||typeof value!=="object")throw new Error("A payment method entry is invalid.");
+    const m=value as Record<string,unknown>;
+    if(typeof m.id!=="string"||!(/^[0-9a-f-]{36}$/i.test(m.id))||typeof m.name!=="string"||!m.name.trim()||typeof m.kind!=="string"||!validKinds.includes(m.kind)||typeof m.active!=="boolean")throw new Error("A payment method entry is invalid.");
+    return {id:m.id,owner_id:userId,kind:m.kind,name:m.name,bank_name:typeof m.bank_name==="string"?m.bank_name:null,linked_account_id:typeof m.linked_account_id==="string"?m.linked_account_id:null,last4:typeof m.last4==="string"&&/^[0-9]{4}$/.test(m.last4)?m.last4:null,active:m.active,created_at:typeof m.created_at==="string"?m.created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+   });
+   const client=createClient();
+   if(methodsToRestore.length){
+    const {error}=await client.from("payment_methods").upsert(methodsToRestore,{onConflict:"id"});
+    if(error)throw error;
+   }
+   const {error:workspaceError}=await client.from("workspace_state").upsert({user_id:userId,payload:workspace,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+   if(workspaceError)throw workspaceError;
+   await loadMethods(userId);
+   setMessage("Backup restored. Refresh PRYSM to load the restored workspace. Payment methods were merged without deleting newer entries.");
+  }catch(error){
+   setMessage("Restore failed: "+(error instanceof Error?error.message:"unknown error")+". No existing payment methods were deleted; if the workspace save completed, refresh to verify it.");
+  }finally{setRestoreBusy(false);}
+ }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
   <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=status?.integrations[item.key]??false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={19}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p style={{margin:"8px 0 0",fontSize:11}}>{item.setup}</p>}</div></section>})}</div>
@@ -86,6 +145,19 @@ export default function SettingsPage() {
     {(kind==="credit"||kind==="debit")&&<label>Last 4 digits (optional)<input inputMode="numeric" maxLength={4} value={last4} onChange={e=>setLast4(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="1234"/></label>}
     <div className="settings-payment-actions"><button className="primary-button" type="submit" disabled={saving}><Plus size={14}/>{saving?"Saving…":editingId?"Save changes":"Save method"}</button>{editingId&&<button className="outline-button" type="button" onClick={resetEditor}>Cancel edit</button>}</div>
    </form>
+  </section>
+
+  <section className="settings-card" style={{marginTop:14}}>
+   <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Backup & recovery</b></div>
+   <p>Download a private JSON backup of your workspace and payment methods, or restore one created by this PRYSM account. Backups are not stored on PRYSM servers.</p>
+   <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+    <button className="primary-button" type="button" disabled={backupBusy||loading||!userId} onClick={exportBackup}><Download size={15}/>{backupBusy?"Preparing backup…":"Download backup"}</button>
+    <label className="outline-button" style={{display:"inline-flex",alignItems:"center",gap:8,cursor:restoreBusy?"wait":"pointer",opacity:restoreBusy?0.6:1}}>
+     <Upload size={15}/>{restoreBusy?"Restoring…":"Restore backup"}
+     <input type="file" accept="application/json,.json" disabled={restoreBusy||loading||!userId} style={{display:"none"}} onChange={e=>{const file=e.target.files?.[0]??null;e.currentTarget.value="";void restoreBackup(file);}}/>
+    </label>
+   </div>
+   <p style={{fontSize:12,marginBottom:0}}>Restore only accepts a backup from the currently signed-in account. It replaces workspace data after confirmation and merges payment methods without deleting existing records. Keep multiple dated backups in a private location.</p>
   </section>
 
   <button className="settings-signout" onClick={async()=>{if(supabaseUrl&&supabaseKey){await createClient().auth.signOut();window.location.href="/login";}}}><LogOut size={16}/> Sign out</button>
