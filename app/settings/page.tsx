@@ -83,7 +83,7 @@ export default function SettingsPage() {
    ]);
    if(workspaceError)throw workspaceError;
    if(paymentError)throw paymentError;
-   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??null,workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
+   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
    const href=URL.createObjectURL(blob);
    const link=document.createElement("a");
@@ -105,7 +105,8 @@ export default function SettingsPage() {
    if(backup.format!=="PRYSM_BACKUP"||backup.version!==1)throw new Error("This is not a supported PRYSM backup.");
    if(backup.userId!==userId)throw new Error("This backup belongs to a different PRYSM account.");
    const workspace=backup.workspace as Record<string,unknown>|null;
-   if(!workspace||!Array.isArray(workspace.tasks)||!Array.isArray(workspace.projects)||!Array.isArray(workspace.notes)||!Array.isArray(workspace.expenses)||!Array.isArray(workspace.focusSessions)||typeof workspace.monthlyBudget!=="number"||!Number.isFinite(workspace.monthlyBudget))throw new Error("The backup workspace data is incomplete or invalid.");
+   const isObjectArray=(value:unknown)=>Array.isArray(value)&&value.every(item=>!!item&&typeof item==="object"&&!Array.isArray(item));
+   if(!workspace||!isObjectArray(workspace.tasks)||!isObjectArray(workspace.projects)||!isObjectArray(workspace.notes)||!isObjectArray(workspace.expenses)||!isObjectArray(workspace.focusSessions)||typeof workspace.monthlyBudget!=="number"||!Number.isFinite(workspace.monthlyBudget)||workspace.monthlyBudget<0)throw new Error("The backup workspace data is incomplete or invalid.");
    const rawMethods=backup.paymentMethods;
    if(!Array.isArray(rawMethods))throw new Error("The backup payment-method section is invalid.");
    const validKinds=["bank","upi","credit","debit","cash","wallet","netbanking","other"];
@@ -163,6 +164,6 @@ export default function SettingsPage() {
   <button className="settings-signout" onClick={async()=>{if(supabaseUrl&&supabaseKey){await createClient().auth.signOut();window.location.href="/login";}}}><LogOut size={16}/> Sign out</button>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Smartphone size={18}/><b>Installable app</b></div><p style={{marginBottom:0}}>PRYSM can be installed from your browser on supported desktop and mobile devices.</p></section>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Wallet size={18}/><b>Banking & payments</b></div><p style={{marginBottom:0}}>No bank credentials are collected. Indian bank aggregation requires a compliant Account Aggregator provider, user consent and a dedicated integration.</p></section>
-  <p style={{color:"#86868b",fontSize:12,marginTop:20}}>Integration details: <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/INTEGRATIONS.md">INTEGRATIONS.md</Link></p>
+  <p style={{color:"#86868b",fontSize:12,marginTop:20}}>Guides: <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/BACKUP_RECOVERY.md">Backup & recovery</Link> · <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/INTEGRATIONS.md">Integrations</Link></p>
  </div></main>
 }
