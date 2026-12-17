@@ -141,7 +141,7 @@ export default function Dashboard() {
  const activeNote=notes.find(n=>n.id===selectedNote);
  const visibleNotes=notes.filter(n=>(n.title+" "+n.body).toLowerCase().includes(noteSearch.toLowerCase())&&(noteCategoryFilter==="All notes"||(n.category??"Personal")===noteCategoryFilter));
 
- return <main className={`app-shell ${view==="Focus"&&distractionFree?"focus-distraction":""}`>
+ return <main className={`app-shell ${view==="Focus"&&distractionFree?"focus-distraction":""}`}>
   <aside className={`sidebar ${mobileOpen?"sidebar-open":""}`}>
    <div className="brand"><span>PRYSM</span><button className="close-mobile" onClick={()=>setMobileOpen(false)}><X size={17}/></button></div>
    <div className="workspace-switch"><div className="workspace-avatar">A</div><div><b>Personal space</b><small>Private workspace</small></div><span className="coming">PERSONAL</span></div>
