@@ -19,19 +19,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      # Create and commit a reproducible dependency lockfile if the repository
-      # does not have one yet. The lockfile is then used by npm ci below.
       - name: Generate lockfile when missing
-        if: github.event_name == 'push'
         run: |
           if [ ! -f package-lock.json ]; then
             npm install --package-lock-only --ignore-scripts --no-audit
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "Add reproducible npm lockfile"
-            git push
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add package-lock.json
+              git commit -m "Add reproducible npm lockfile"
+              git push
+            fi
           fi
       - name: Install exact locked dependencies
         run: npm ci
