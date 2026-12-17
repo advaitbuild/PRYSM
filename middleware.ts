@@ -17,6 +17,8 @@ export async function middleware(request: NextRequest) {
     "frame-ancestors 'none'",
     "worker-src 'self' blob:",
     "upgrade-insecure-requests",
+    "report-uri /api/csp-report",
+    "report-to csp-endpoint",
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
@@ -25,6 +27,7 @@ export async function middleware(request: NextRequest) {
   const nextRequest = { headers: requestHeaders };
   const withReportOnlyCsp = (response: NextResponse) => {
     response.headers.set("Content-Security-Policy-Report-Only", csp);
+    response.headers.set("Reporting-Endpoints", 'csp-endpoint="/api/csp-report"');
     return response;
   };
   const nextResponse = () =>
