@@ -23,6 +23,8 @@ jobs:
         run: npm ci
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
+      - name: Security regression tests
+        run: npm run test:security
       - name: Lint
         run: npm run lint
       - name: Build
