@@ -285,3 +285,50 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .finance-transactions .surface-head>span{font-size:9px;color:#86868b}
 @media(max-width:900px){.finance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.finance-insights-grid{grid-template-columns:1fr}.finance-month-toolbar{align-items:start;flex-direction:column}.finance-month-toolbar input{width:100%}.budget-edit{align-items:stretch;flex-direction:column}.budget-edit label>div{width:100%}.budget-edit input{flex:1}.finance-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Finance payment setup — structured, responsive layout */
+.page-content{width:100%;min-width:0}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;min-width:0;margin:0 0 28px}
+.page-heading>div{min-width:0}
+.page-heading>.primary-button{flex:none;white-space:nowrap}
+.payment-methods-card{width:100%;min-width:0;padding:24px;margin:0 0 22px;border:1px solid #e7e7ec;border-radius:16px;background:#fff;box-shadow:var(--shadow)}
+.payment-methods-card>.surface-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px}
+.payment-methods-card .surface-head>div{min-width:0}
+.payment-methods-card .surface-head h3{font-size:16px;font-weight:600;letter-spacing:-.25px;margin:5px 0 0}
+.payment-methods-card .surface-head .outline-button{flex:none;white-space:nowrap}
+.payment-help{max-width:680px;margin:0 0 18px;color:#6e6e73;font-size:12px;line-height:1.65}
+.payment-method-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;padding:20px;border:1px solid #ededf1;border-radius:12px;background:#fafafc;min-width:0}
+.payment-form-heading{grid-column:1/-1;font-size:12px;font-weight:650;color:#29292d;margin-bottom:1px}
+.payment-method-form>label{display:grid;align-content:start;gap:7px;min-width:0;color:#6e6e73;font-size:10px;font-weight:550}
+.payment-method-form input,.payment-method-form select{display:block;width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid #dedee4;border-radius:8px;background:#fff;color:#1d1d1f;font-size:12px;outline:none;box-shadow:none}
+.payment-method-form input:focus,.payment-method-form select:focus{border-color:#85858d;box-shadow:0 0 0 3px rgba(29,29,31,.06)}
+.payment-form-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:9px;padding-top:3px}
+.payment-form-actions .primary-button,.payment-form-actions .outline-button{min-height:39px}
+.saved-method-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.saved-method-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:13px 14px;border:1px solid #e9e9ee;border-radius:10px;background:#fff}
+.saved-method-row>div{display:grid;gap:4px;min-width:0}
+.saved-method-row b{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.saved-method-row small{font-size:9px;color:#86868b;overflow-wrap:anywhere}
+.saved-method-row .icon-quiet{flex:none}
+.payment-methods-card>.empty-state{margin:10px 0 18px;padding:18px 14px;border:1px dashed #dedee5;border-radius:10px;background:#fafafc;line-height:1.6}
+.payment-methods-card>.text-action{display:inline-flex;margin-top:12px;border:0;background:transparent;color:#6e6e73;font-size:10px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){
+ .page-content{padding:29px 16px 20px}
+ .page-heading{align-items:flex-start;gap:12px;margin-bottom:22px}
+ .page-heading h1{font-size:27px}
+ .page-heading p{max-width:100%;line-height:1.6}
+ .payment-methods-card{padding:17px;margin-bottom:18px}
+ .payment-methods-card>.surface-head{align-items:flex-start}
+ .payment-method-form{grid-template-columns:minmax(0,1fr);gap:13px;padding:15px}
+ .payment-form-heading,.payment-form-actions{grid-column:1}
+ .saved-method-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){
+ .page-heading{flex-direction:column;align-items:stretch}
+ .page-heading>.primary-button{align-self:flex-start}
+ .payment-methods-card>.surface-head{flex-direction:column;align-items:stretch}
+ .payment-methods-card>.surface-head .outline-button{align-self:flex-start}
+ .payment-form-actions{align-items:stretch;flex-direction:column}
+ .payment-form-actions>*{width:100%}
+}
