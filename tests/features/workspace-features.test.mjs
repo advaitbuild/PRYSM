@@ -66,8 +66,9 @@ test("finance CSV quotes cells and neutralizes spreadsheet formulas", () => {
     amount: 125.5,
     paymentMethod: 'UPI "personal"',
   }]);
-  assert.ok(csv.startsWith("\\uFEFF\"Date\""));
+  assert.ok(csv.startsWith("\uFEFF\"Date\""));
   assert.ok(csv.includes("'=HYPERLINK(\"\"https://bad.example\"\",\"\"click\"\")"));
   assert.ok(csv.includes("\"Food, dining\""));
   assert.ok(csv.includes("\"UPI \"\"personal\"\"\""));
+  assert.ok(csv.includes("\r\n"));
 });
