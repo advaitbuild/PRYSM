@@ -8,7 +8,7 @@ export type FinanceCsvExpense = {
 
 function csvCell(value: string | number): string {
   const raw = String(value ?? "");
-  const safe = /^[\\u0000-\\u0020]*[=+@-]/.test(raw) ? "'" + raw : raw;
+  const safe = /^[\u0000-\u0020]*[=+@-]/.test(raw) ? "'" + raw : raw;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
@@ -21,7 +21,7 @@ export function buildExpensesCsv(expenses: FinanceCsvExpense[]): string {
     Number.isFinite(expense.amount) ? expense.amount : "",
     expense.paymentMethod,
   ]);
-  return "\\uFEFF" + [header, ...rows]
+  return "\uFEFF" + [header, ...rows]
     .map((row) => row.map((cell) => csvCell(cell)).join(","))
-    .join("\\r\\n");
+    .join("\r\n");
 }
