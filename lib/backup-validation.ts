@@ -191,7 +191,7 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     typeof doc.category === "string" && doc.category.length > 0 && doc.category.length <= 80 &&
     isOptionalString(doc.issuer, 120) && isOptionalString(doc.referenceNumber, 120) &&
     (doc.expiresOn === undefined || isDateKey(doc.expiresOn)) && isOptionalString(doc.notes, 1000) &&
-    typeof doc.storagePath === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\/[^/]{1,160}$/i.test(doc.storagePath) &&
+    typeof doc.storagePath === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/[^/]{1,160}$/i.test(doc.storagePath) &&
     typeof doc.fileName === "string" && doc.fileName.length > 0 && doc.fileName.length <= 255 &&
     typeof doc.mimeType === "string" && allowedDocumentTypes.includes(doc.mimeType) &&
     typeof doc.size === "number" && Number.isInteger(doc.size) && doc.size > 0 && doc.size <= 6 * 1024 * 1024 &&
