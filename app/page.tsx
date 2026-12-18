@@ -245,7 +245,6 @@ export default function Dashboard() {
    ids.forEach(id=>firedTaskReminderIds.current.add(id));
    const firedAt=new Date(now).toISOString();
    setTasks(previous=>previous.map(task=>ids.has(task.id)?{...task,reminderFiredAt:firedAt}:task));
-   const first=dueNow[0];
    setActiveTaskReminders(previous=>[...previous,...dueNow.map(item=>({taskId:item.task.id,title:item.task.title,minutes:item.task.reminderMinutes!,dueAt:item.dueAt}))]);
    if("Notification" in window&&window.Notification.permission==="granted"){
     for(const item of dueNow){try{const notification=new window.Notification("Task due in "+item.task.reminderMinutes+" minutes",{body:item.task.title,tag:"prysm-task-"+item.task.id});notification.onclick=()=>{window.focus();setView("Tasks");setActiveTaskReminders(previous=>previous.filter(reminder=>reminder.taskId!==item.task.id));setEditingTaskId(item.task.id);setFormTitle(item.task.title);setFormExtra(dateInputValue(item.task.due));setFormDueTime(item.task.dueTime??"");setFormReminderMinutes(item.task.reminderMinutes?String(item.task.reminderMinutes):"");setFormCategory(item.task.area);setFormPriority(item.task.priority);setFormProjectId(item.task.projectId??"");setModal("task");};}catch{setNotice("A task reminder could not be displayed by your browser.");}}
