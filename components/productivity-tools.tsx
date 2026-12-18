@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Circle, Clock3, GripVertical, Plus, Trash2 } from "lucide-react";
 
 type BoardTask = { id: string; title: string; area: string; due: string; priority: "High" | "Medium" | "Low"; done: boolean; status?: string; projectId?: string };
@@ -28,7 +28,7 @@ export function KanbanBoard({ tasks, columns, onColumnsChange, onMove, onEdit, o
     setNewColumn("");
   };
   const removeColumn = (column: string) => {
-    if (safeColumns.length <= 2 || column === "Completed") return;
+    if (safeColumns.length <= 2 || column === "Completed" || column === "To Do") return;
     onColumnsChange(safeColumns.filter((item) => item !== column));
     tasks.filter((task) => statusOf(task) === column).forEach((task) => onMove(task.id, "To Do"));
   };
@@ -75,7 +75,7 @@ export function TimeBlocking({ tasks, blocks, onAdd, onDelete }: {
   const [endTime, setEndTime] = useState("10:00");
   const [error, setError] = useState("");
   const dayBlocks = useMemo(() => blocks.filter((block) => block.date === date).sort((a, b) => a.startTime.localeCompare(b.startTime)), [blocks, date]);
-  const submit = (event: React.FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     const linkedTask = tasks.find((task) => task.id === taskId);
     const blockTitle = linkedTask?.title ?? title.trim();
