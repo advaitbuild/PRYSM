@@ -185,7 +185,7 @@ export function WeatherHeader() {
           <button type="button" className="weather-icon-button" onClick={() => weather ? void loadWeather(weather.location) : requestLocation()} aria-label="Refresh weather" disabled={busy}><RefreshCw size={14}/></button>
         </div>
         {weather && <div className="weather-source-note">
-          <span>{weather.station ? `IMD station: ${weather.station}` : weather.source}</span>
+          <span>{weather.station ? `Airport station: ${weather.station}` : weather.source}</span>
           {weather.distanceKm !== undefined && <span>{weather.distanceKm.toFixed(1)} km away</span>}
           {weather.observedAt && <span>Observed {new Date(weather.observedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
           {weather.isModel && <span>Model estimate, not a station observation</span>}
@@ -196,7 +196,7 @@ export function WeatherHeader() {
         </form>
         {needsLocation && <button type="button" className="weather-location-action" onClick={requestLocation}><MapPin size={13}/> Detect my location</button>}
         {message && <p className="weather-message" role="status">{message}</p>}
-        <small className="weather-attribution">{weather?.station ? "India Meteorological Department" : "Weather by Open-Meteo"}</small>
+        <small className="weather-attribution">{weather?.station ? "NOAA Aviation Weather Center" : "Weather by Open-Meteo"}</small>
       </div>}
     </div>
   );
