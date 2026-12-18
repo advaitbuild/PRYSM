@@ -403,3 +403,45 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .command-item>span small{font-size:9px;color:#86868b}
 @media(max-width:760px){.goal-habit-grid{grid-template-columns:1fr}.reminder-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.reminder-summary>.surface{padding:12px}.reminder-summary strong{font-size:21px}.reminder-summary small{font-size:8px}.reminder-list,.notification-settings,.goal-panel,.habit-panel{padding:15px}}
 @media(max-width:520px){.reminder-row{gap:8px}.reminder-mark{width:30px;height:30px}.reminder-date{font-size:8px}.notification-settings{align-items:flex-start;flex-direction:column}.notification-settings .outline-button{width:100%;justify-content:center}.reminder-list>.surface-head{align-items:flex-start}.goal-actions{justify-content:flex-start}}
+
+/* Advanced finance: category budgets, trends and recurring payments */
+.finance-toolbar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.finance-toolbar-actions .outline-button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.finance-advanced-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.finance-trend-panel,.finance-category-budgets{min-width:0;padding:20px}
+.finance-panel-note{font-size:10px;line-height:1.55;color:#85858c;margin:8px 0 13px}
+.finance-trend-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:190px;padding-top:12px}
+.finance-trend-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;height:100%;min-width:0}
+.finance-trend-value{font-size:8px;color:#777780;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.finance-trend-track{height:125px;width:min(100%,28px);border-radius:7px;background:#f0f0f3;display:flex;align-items:flex-end;overflow:hidden}
+.finance-trend-track i{display:block;width:100%;min-height:3px;border-radius:7px;background:#777783}
+.finance-trend-column small{font-size:9px;color:#777780}
+.category-budget-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;padding:10px 0;border-top:1px solid #f0f0f2;align-items:center}
+.category-budget-head{display:flex;justify-content:space-between;gap:8px;min-width:0}
+.category-budget-head b{font-size:10px;font-weight:550}
+.category-budget-head span{font-size:9px;color:#85858c;text-align:right}
+.category-budget-track{grid-column:1/-1;height:5px;border-radius:8px;background:#eeeef1;overflow:hidden}
+.category-budget-track i{display:block;height:100%;background:#777783;border-radius:8px}
+.category-budget-track i.over{background:#bd6b50}
+.category-budget-input{display:flex;align-items:center;gap:4px;border:1px solid #e8e8ec;border-radius:8px;padding:5px 8px;color:#85858c;font-size:9px}
+.category-budget-input input{width:76px;min-width:0;border:0;outline:0;background:transparent;font:inherit;color:#25252a;text-align:right}
+.category-budget-warning{grid-column:1/-1;color:#b54728;font-size:9px}
+.recurring-panel{padding:20px;margin-bottom:14px}
+.recurring-panel>.surface-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.recurring-panel>.surface-head h3{font-size:14px;margin:5px 0 0}
+.recurring-panel>.surface-head .finance-panel-note{margin:6px 0 0;max-width:480px}
+.recurring-panel>.surface-head .outline-button{display:flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.recurring-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid #f0f0f2;min-width:0}
+.recurring-symbol{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:9px;background:#f3f3f5;color:#55555b}
+.recurring-info{display:grid;gap:4px;flex:1;min-width:0}
+.recurring-info b{font-size:11px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recurring-info small,.recurring-next small{font-size:9px;color:#85858c}
+.recurring-next{display:grid;gap:4px;text-align:right;white-space:nowrap}
+.recurring-next strong{font-size:11px}
+.recurring-next .recurring-overdue{color:#b54728;font-weight:600}
+.recurring-paid{white-space:nowrap;font-size:9px;padding:7px 10px}
+.recurring-paid:disabled{opacity:.55;cursor:default}
+.paused-recurring-note{padding-top:10px;border-top:1px solid #f0f0f2;font-size:9px;color:#85858c}
+.paused-recurring-note button{background:none;border:0;color:#44444b;text-decoration:underline;cursor:pointer;font:inherit}
+@media(max-width:900px){.finance-advanced-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.finance-toolbar-actions{width:100%}.finance-toolbar-actions input{flex:1;min-width:0}.finance-toolbar-actions .outline-button{padding:8px 10px}.recurring-panel{padding:15px}.recurring-row{gap:7px;flex-wrap:wrap}.recurring-info{flex:1 1 calc(100% - 55px)}.recurring-next{margin-left:41px;text-align:left}.recurring-paid{margin-left:auto}.recurring-panel>.surface-head{align-items:flex-start}.recurring-panel>.surface-head .outline-button{padding:7px 9px;font-size:9px}.finance-trend-chart{gap:6px}.finance-trend-value{font-size:7px}}
