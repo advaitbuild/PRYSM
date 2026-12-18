@@ -4,7 +4,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CloudSun, MapPin, RefreshCw, Search } from "lucide-react";
 
 type WeatherLocation = { name: string; latitude: number; longitude: number };
-type WeatherState = { temperature: number; location: WeatherLocation; updatedAt: number };
+type WeatherState = {
+  temperature: number;
+  location: WeatherLocation;
+  updatedAt: number;
+  source: string;
+  observedAt: string | null;
+  station?: string;
+  distanceKm?: number;
+  isModel: boolean;
+};
 
 const STORAGE_KEY = "prysm-weather-location";
 const REFRESH_MS = 15 * 60 * 1000;
@@ -25,16 +34,30 @@ export function WeatherHeader() {
       const params = new URLSearchParams({
         latitude: String(location.latitude),
         longitude: String(location.longitude),
-        current: "temperature_2m",
-        temperature_unit: "celsius",
-        timezone: "auto",
       });
-      const response = await fetch("https://api.open-meteo.com/v1/forecast?" + params.toString(), { cache: "no-store" });
+      const response = await fetch("/api/weather?" + params.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("Weather service unavailable");
-      const data = await response.json() as { current?: { temperature_2m?: number } };
-      const temperature = data.current?.temperature_2m;
-      if (typeof temperature !== "number" || !Number.isFinite(temperature)) throw new Error("Temperature unavailable");
-      const next = { temperature, location, updatedAt: Date.now() };
+      const data = await response.json() as {
+        temperature?: number;
+        source?: string;
+        observedAt?: string | null;
+        station?: string;
+        distanceKm?: number;
+        isModel?: boolean;
+      };
+      if (typeof data.temperature !== "number" || !Number.isFinite(data.temperature)) {
+        throw new Error("Temperature unavailable");
+      }
+      const next: WeatherState = {
+        temperature: data.temperature,
+        location,
+        updatedAt: Date.now(),
+        source: data.source ?? "Weather source",
+        observedAt: data.observedAt ?? null,
+        station: data.station,
+        distanceKm: data.distanceKm,
+        isModel: Boolean(data.isModel),
+      };
       setWeather(next);
       setNeedsLocation(false);
       try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(location)); } catch { /* Weather still works when storage is unavailable. */ }
@@ -99,7 +122,7 @@ export function WeatherHeader() {
               else setNeedsLocation(true);
             }
           },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 15 * 60 * 1000 },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 10 * 60 * 1000 },
         );
       } else if (parsed) {
         refresh(parsed);
@@ -145,7 +168,7 @@ export function WeatherHeader() {
         setNeedsLocation(true);
         setMessage("Location permission is unavailable. Search for a city below.");
       },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
     );
   };
 
@@ -161,13 +184,19 @@ export function WeatherHeader() {
           <div><span className="eyebrow">LOCAL TEMPERATURE</span><b>{weather ? `${weather.temperature.toFixed(1)}°C` : "Location needed"}</b><small>{weather?.location.name ?? "Choose your location to see the temperature."}</small></div>
           <button type="button" className="weather-icon-button" onClick={() => weather ? void loadWeather(weather.location) : requestLocation()} aria-label="Refresh weather" disabled={busy}><RefreshCw size={14}/></button>
         </div>
+        {weather && <div className="weather-source-note">
+          <span>{weather.station ? `IMD station: ${weather.station}` : weather.source}</span>
+          {weather.distanceKm !== undefined && <span>{weather.distanceKm.toFixed(1)} km away</span>}
+          {weather.observedAt && <span>Observed {new Date(weather.observedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
+          {weather.isModel && <span>Model estimate, not a station observation</span>}
+        </div>}
         <form className="weather-city-form" onSubmit={event => { event.preventDefault(); void findCity(); }}>
           <label htmlFor="prysm-weather-city">Use a city instead</label>
           <div><Search size={14}/><input id="prysm-weather-city" value={city} onChange={event => setCity(event.target.value)} placeholder="Search city or town" maxLength={80}/><button type="submit" disabled={busy || !city.trim()}>Set</button></div>
         </form>
         {needsLocation && <button type="button" className="weather-location-action" onClick={requestLocation}><MapPin size={13}/> Detect my location</button>}
         {message && <p className="weather-message" role="status">{message}</p>}
-        <small className="weather-attribution">Weather by Open-Meteo</small>
+        <small className="weather-attribution">{weather?.station ? "India Meteorological Department" : "Weather by Open-Meteo"}</small>
       </div>}
     </div>
   );
