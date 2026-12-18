@@ -222,8 +222,18 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     )
   )) return { ok: false, error: "The backup travel plans are invalid." };
 
+  const dismissedNotificationKeys = value.dismissedNotificationKeys ?? [];
+  if (!Array.isArray(dismissedNotificationKeys) || dismissedNotificationKeys.length > 500 ||
+    !dismissedNotificationKeys.every((key) => typeof key === "string" && key.length > 0 && key.length <= 300)
+  ) return { ok: false, error: "The backup dismissed notification list is invalid." };
+
+  const readNotificationKeys = value.readNotificationKeys ?? [];
+  if (!Array.isArray(readNotificationKeys) || readNotificationKeys.length > 500 ||
+    !readNotificationKeys.every((key) => typeof key === "string" && key.length > 0 && key.length <= 300)
+  ) return { ok: false, error: "The backup read notification list is invalid." };
+
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, dismissedNotificationKeys, readNotificationKeys },
   };
 }
