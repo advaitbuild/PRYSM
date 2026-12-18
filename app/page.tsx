@@ -16,6 +16,8 @@ type Project = { id: string; name: string; category: string; progress: number; c
 type Note = { id: string; title: string; body: string; updated: string; category?: string };
 type PaymentMethod = { id: string; kind: "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other"; name: string; bankName?: string; linkedAccountId?: string; last4?: string; active: boolean };
 type Expense = { id: string; title: string; category: string; amount: number; date: string; paymentMode?: string; paymentMethodId?: string; paymentMethodLabel?: string };
+type RecurringFrequency = "weekly"|"monthly"|"yearly";
+type RecurringExpense = { id: string; title: string; category: string; amount: number; frequency: RecurringFrequency; nextDate: string; paymentMode?: string; paymentMethodId?: string; paymentMethodLabel?: string; active: boolean; lastPaidDate?: string };
 type FocusSession = { id: string; date: string; minutes: number; taskTitle?: string };
 type Goal = { id: string; title: string; target: number; current: number; unit: string; createdAt: string; month?: string };
 type Habit = { id: string; title: string; completedDates: string[] };
@@ -39,6 +41,7 @@ const dueLabel = (value:string) => {if(!value)return "No due date";if(value==="T
 const isOverdue = (task:Task) => !task.done && /^\d{4}-\d{2}-\d{2}$/.test(task.due) && task.due<today();
 const expenseDateValue = (value:string) => {if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=new Date(today()+"T12:00:00");if(value==="Yesterday")d.setDate(d.getDate()-1);else if(value!=="Today")return "";return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const monthKey = (value:string) => value.slice(0,7);
+const advanceRecurringDate = (value:string,frequency:RecurringFrequency,after:string) => {let d=new Date(value+"T12:00:00");let guard=0;while(guard++<120){const day=d.getDate();if(frequency==="weekly")d.setDate(day+7);else{d.setDate(1);d.setMonth(d.getMonth()+(frequency==="monthly"?1:12));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));}const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");if(key>after)return key;}return value;};
 
 export default function Dashboard() {
  const [view,setView]=useState("Overview");
@@ -47,10 +50,13 @@ export default function Dashboard() {
  const [notes,setNotes]=useState<Note[]>(seedNotes);
  const [expenses,setExpenses]=useState<Expense[]>(seedExpenses);
  const [query,setQuery]=useState("");
- const [modal,setModal]=useState<"task"|"project"|"expense"|"note"|"goal"|"habit"|null>(null);
+ const [modal,setModal]=useState<"task"|"project"|"expense"|"note"|"goal"|"habit"|"recurring"|null>(null);
  const [commandOpen,setCommandOpen]=useState(false);
  const [goals,setGoals]=useState<Goal[]>([]);
  const [habits,setHabits]=useState<Habit[]>([]);
+ const [categoryBudgets,setCategoryBudgets]=useState<Record<string,number>>({});
+ const [recurringExpenses,setRecurringExpenses]=useState<RecurringExpense[]>([]);
+ const [formFrequency,setFormFrequency]=useState<RecurringFrequency>("monthly");
  const [notificationPermission,setNotificationPermission]=useState<NotificationPermission>("default");
  useEffect(()=>{if("Notification" in window)setNotificationPermission(window.Notification.permission);},[]);
  const [mobileOpen,setMobileOpen]=useState(false);
@@ -113,12 +119,12 @@ export default function Dashboard() {
    if(!alive)return;
    if(cloudError){setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");return;}
    if(cloud?.payload){
-    const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number;goals?:Goal[];habits?:Habit[]};
-    setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);setGoals(d.goals??[]);setHabits(d.habits??[]);
+    const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number;goals?:Goal[];habits?:Habit[];categoryBudgets?:Record<string,number>;recurringExpenses?:RecurringExpense[]};
+    setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);setGoals(d.goals??[]);setHabits(d.habits??[]);setCategoryBudgets(d.categoryBudgets??{});setRecurringExpenses(d.recurringExpenses??[]);
     if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}
     else{setMonthlyBudget(20000);setBudgetDraft("20000");}
    }else{
-    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);
+    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);
     setMonthlyBudget(20000);setBudgetDraft("20000");
    }
    const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});
@@ -132,7 +138,7 @@ export default function Dashboard() {
   const {data:listener}=supabase.auth.onAuthStateChange((event)=>{
    if(event==="SIGNED_OUT"){
     setHydrated(false);setCloudUserId(null);setAccountEmail("");setPaymentMethods([]);
-    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);
+    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);
     setMonthlyBudget(20000);setBudgetDraft("20000");
     window.location.replace("/login");
    }
@@ -141,7 +147,7 @@ export default function Dashboard() {
  },[]);
  useEffect(()=>{
   if(!hydrated||!cloudUserId)return;
-  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits};
+  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses};
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon)return;
   const timer=window.setTimeout(()=>{
@@ -151,7 +157,7 @@ export default function Dashboard() {
    });
   },700);
   return()=>window.clearTimeout(timer);
- },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,hydrated,cloudUserId]);
+ },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,hydrated,cloudUserId]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);if(focusMode==="Focus"){const linkedTask=tasks.find(t=>t.id===selectedFocusTaskId);setFocusSessions(prev=>[{id:crypto.randomUUID(),date:today(),minutes:focusDurationMinutes,taskTitle:linkedTask?.title},...prev]);setNotice("Focus session completed and saved.");}else setNotice("Break complete. Ready for another focus session?");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning,focusMode,focusDurationMinutes,selectedFocusTaskId,tasks]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommandOpen(v=>!v)}if(e.key==="Escape"){resetForm();setCommandOpen(false);setMobileOpen(false)}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const openTasks=tasks.filter(t=>!t.done).length;
@@ -162,6 +168,12 @@ export default function Dashboard() {
  const previousFinanceSpent=expenses.filter(e=>monthKey(expenseDateValue(e.date))===previousFinanceMonth).reduce((sum,e)=>sum+e.amount,0);
  const financeCategoryTotals=Array.from(financeExpenses.reduce((map,e)=>map.set(e.category,(map.get(e.category)??0)+e.amount),new Map<string,number>()).entries()).sort((a,b)=>b[1]-a[1]);
  const financePaymentTotals=Array.from(financeExpenses.reduce((map,e)=>{const method=e.paymentMethodLabel??e.paymentMode??"Unspecified";return map.set(method,(map.get(method)??0)+e.amount);},new Map<string,number>()).entries()).sort((a,b)=>b[1]-a[1]);
+ const financeTrend=Array.from({length:6},(_,i)=>{const [year,monthNum]=financeMonth.split("-").map(Number);const d=new Date(year,monthNum-1-(5-i),1);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const amount=expenses.filter(e=>monthKey(expenseDateValue(e.date))===key).reduce((sum,e)=>sum+e.amount,0);return {key,label:d.toLocaleDateString("en-IN",{month:"short"}),amount};});
+ const financeTrendMax=Math.max(1,...financeTrend.map(x=>x.amount));
+ const financeBudgetCategories=["Food","Travel","Shopping","Bills","Health","Personal","Other"];
+ const financeCategoryBudgetRows=financeBudgetCategories.map(category=>{const spent=financeCategoryTotals.find(([name])=>name===category)?.[1]??0;const limit=categoryBudgets[category]??0;return {category,spent,limit,pct:limit>0?Math.round(spent/limit*100):0};});
+ const activeRecurring=recurringExpenses.filter(x=>x.active).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+ const recurringDueCount=activeRecurring.filter(x=>x.nextDate<=today()).length;
  const taskAreas=useMemo(()=>Array.from(new Set(tasks.map(t=>t.area).filter(Boolean))).sort(),[tasks]);
  const filteredTasks=useMemo(()=>tasks.filter(t=>(t.title+" "+t.area+" "+dueLabel(t.due)).toLowerCase().includes(query.toLowerCase())&&(priorityFilter==="All priorities"||t.priority===priorityFilter)&&(areaFilter==="All categories"||t.area===areaFilter)&&(statusFilter==="All tasks"||(statusFilter==="Open"&&!t.done)||(statusFilter==="Completed"&&t.done)||(statusFilter==="Overdue"&&isOverdue(t)))),[tasks,query,priorityFilter,areaFilter,statusFilter]);
  const fmtTime=(s:number)=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
@@ -183,7 +195,7 @@ export default function Dashboard() {
  const activeProjects=projects.filter(p=>{const linked=tasks.filter(t=>t.projectId===p.id);return linked.some(t=>!t.done)||(p.due&&p.due>=todayDate)||(!linked.length&&projectProgress(p)<100);}).slice(0,4);
  const greeting=new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening";
  const dateHeading=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
- function resetForm(){setFormTitle("");setFormExtra("");setFormAmount("");setFormExpenseDate(today());setFormPaymentMode("UPI");setFormPaymentMethodId("");setFormCategory("Personal");setFormPriority("Medium");setEditingTaskId(null);setEditingProjectId(null);setFormProjectId("");setFormDescription("");setFormProjectDue("");setModal(null)}
+ function resetForm(){setFormTitle("");setFormExtra("");setFormAmount("");setFormExpenseDate(today());setFormPaymentMode("UPI");setFormPaymentMethodId("");setFormCategory("Personal");setFormPriority("Medium");setFormFrequency("monthly");setEditingTaskId(null);setEditingProjectId(null);setFormProjectId("");setFormDescription("");setFormProjectDue("");setModal(null)}
  function openTaskEditor(task:Task){setEditingTaskId(task.id);setFormTitle(task.title);setFormExtra(dateInputValue(task.due));setFormCategory(task.area);setFormPriority(task.priority);setFormProjectId(task.projectId??"");setModal("task");}
  function openProjectEditor(project:Project){setEditingProjectId(project.id);setFormTitle(project.name);setFormCategory(project.category);setFormDescription(project.description??"");setFormProjectDue(project.due??"");setModal("project");}
  function submitForm(e:React.FormEvent){e.preventDefault();if(!formTitle.trim())return;
@@ -191,6 +203,7 @@ export default function Dashboard() {
   if(modal==="project"){if(editingProjectId){setProjects(p=>p.map(x=>x.id===editingProjectId?{...x,name:formTitle.trim(),category:formCategory,description:formDescription.trim(),due:formProjectDue}:x));}else{const id=crypto.randomUUID();setProjects(p=>[{id,name:formTitle.trim(),category:formCategory,progress:0,color:"violet",description:formDescription.trim(),due:formProjectDue,milestones:[]},...p]);setSelectedProjectId(id);}}
   if(modal==="note"){const n={id:crypto.randomUUID(),title:formTitle.trim(),body:formExtra,updated:"Just now",category:formCategory};setNotes(p=>[n,...p]);setSelectedNote(n.id);}
   if(modal==="expense"){const selectedMethod=paymentMethods.find(m=>m.id===formPaymentMethodId&&m.active);setExpenses(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),category:formCategory,amount:Number(formAmount)||0,date:formExpenseDate,paymentMode:selectedMethod?.kind??formPaymentMode,paymentMethodId:selectedMethod?.id,paymentMethodLabel:selectedMethod?.name??formPaymentMode},...p]);}
+  if(modal==="recurring"){const selectedMethod=paymentMethods.find(m=>m.id===formPaymentMethodId&&m.active);setRecurringExpenses(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),category:formCategory,amount:Number(formAmount)||0,frequency:formFrequency,nextDate:formExpenseDate,paymentMode:selectedMethod?.kind??formPaymentMode,paymentMethodId:selectedMethod?.id,paymentMethodLabel:selectedMethod?.name??formPaymentMode,active:true},...p]);}
   if(modal==="goal"){const target=Number(formAmount);if(target>0)setGoals(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),target,current:0,unit:formCategory,createdAt:today(),month:todayDate.slice(0,7)},...p]);}
   if(modal==="habit"){setHabits(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),completedDates:[]},...p]);}
   resetForm();
