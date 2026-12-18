@@ -39,8 +39,8 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
   const taskEntries = value.tasks as JsonRecord[];
   const reminderOffsets = [5, 10, 15, 20, 25, 30];
   if (!taskEntries.every((task) =>
-    (task.dueTime === undefined || (typeof task.dueTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(task.dueTime))) &&
-    (task.reminderMinutes === undefined || (reminderOffsets.includes(task.reminderMinutes as number) && typeof task.dueTime === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(task.dueTime) && isDateKey(task.due))) &&
+    (task.dueTime === undefined || (typeof task.dueTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime))) &&
+    (task.reminderMinutes === undefined || (reminderOffsets.includes(task.reminderMinutes as number) && typeof task.dueTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime) && isDateKey(task.due))) &&
     (task.reminderFiredAt === undefined || (typeof task.reminderFiredAt === "string" && !Number.isNaN(Date.parse(task.reminderFiredAt))))
   )) return { ok: false, error: "The backup task reminders are invalid." };
 
