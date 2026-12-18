@@ -465,10 +465,11 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .sidebar-collapse{margin-left:auto;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);display:grid;place-items:center}
 .sidebar-collapse:hover{background:var(--line);color:var(--text)}
 .sidebar-collapsed{flex-basis:76px;width:76px;padding-left:12px;padding-right:12px}
-.sidebar-collapsed .brand{padding:0;justify-content:center;letter-spacing:1.4px}.sidebar-collapsed .brand>span{font-size:12px}
-.sidebar-collapsed .sidebar-collapse{position:absolute;top:62px;right:23px;z-index:2;background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.sidebar-collapsed .brand{padding:0 2px;justify-content:space-between;gap:4px;letter-spacing:1px}.sidebar-collapsed .brand>span{font-size:10px}
+.sidebar-collapsed .sidebar-collapse{position:static;flex:none;width:22px;height:22px;z-index:2;background:transparent;box-shadow:none}
 .sidebar-collapsed .nav-caption,.sidebar-collapsed .nav-link span,.sidebar-collapsed .nav-link em,.sidebar-collapsed .sidebar-promo,.sidebar-collapsed .user-profile>div:nth-child(2){display:none}
-.sidebar-collapsed .nav-link{justify-content:center;padding:12px 8px;position:relative}.sidebar-collapsed .nav-link svg{flex:none}
+.sidebar-collapsed .nav-link{justify-content:center;gap:8px;padding:9px 7px;margin:1px 0;position:relative}.sidebar-collapsed .nav-link svg{width:15px;height:15px;flex:none}
+.sidebar nav .nav-link{gap:9px;padding:9px 10px;margin:1px 0}.sidebar nav .nav-link svg{width:15px;height:15px;flex:none}
 .sidebar-collapsed .user-profile{justify-content:center;padding:14px 0 0}
 .sidebar-collapsed .nav-link[title]:hover:after{content:attr(title);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);z-index:80;background:#202024;color:#fff;padding:7px 10px;border-radius:7px;font-size:11px;white-space:nowrap;box-shadow:0 5px 18px rgba(0,0,0,.2)}
 .account-wrap{position:relative}.account-wrap .top-avatar{cursor:pointer}
@@ -548,7 +549,7 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 @media(prefers-reduced-motion:reduce){.water-fill,.water-day-track i{transition:none}.water-fill:before{animation:none}}
 
 /* Circular appearance reveal, anchored to the toggle interaction. */
-::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal .78s cubic-bezier(.2,.75,.25,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
+::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal 1.35s cubic-bezier(.2,.75,.25,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
 
 
 /* Google OAuth controls */
@@ -739,3 +740,7 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 .notification-item-copy{display:grid;gap:4px;flex:1;min-width:0}.notification-item.notification-read{opacity:.58}.notification-item-actions{display:flex;align-items:center;gap:2px;flex:none}.notification-item-actions .icon-quiet{width:28px;height:28px}.notification-dialog-footer{justify-content:space-between;gap:8px;flex-wrap:wrap}.notification-dialog .dialog-head h3 small{font-size:9px;font-weight:500;color:var(--muted);margin-left:5px}
 .auto-backup-card{display:grid;gap:12px}.auto-backup-list{display:grid;gap:0}.auto-backup-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.auto-backup-row>div{display:grid;gap:4px;flex:1;min-width:0}.auto-backup-row b{font-size:11px}.auto-backup-row small{font-size:9px;color:var(--muted)}.auto-backup-row .outline-button{padding:7px 10px;font-size:9px}
 @media(max-width:600px){.notification-item{align-items:flex-start;flex-wrap:wrap}.notification-item-copy{min-width:calc(100% - 48px)}.notification-item>span{margin-left:46px}.notification-item-actions{margin-left:auto}.notification-dialog-footer{justify-content:stretch}.notification-dialog-footer button{flex:1}.auto-backup-row{flex-wrap:wrap}.auto-backup-row>div{flex-basis:100%}}
+
+/* Compact Google sign-in at the bottom of the auth card. */
+.auth-google-bottom{min-height:36px;border-radius:9px;font-size:11px;font-weight:550}.auth-google-divider{margin:14px 0 8px}
+.account-menu-action{border-top:1px solid var(--line)!important;margin-top:4px!important;padding-top:12px!important}
