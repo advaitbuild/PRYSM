@@ -102,7 +102,7 @@ export default function LoginPage() {
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
         <button type="button" className="auth-google" onClick={continueWithGoogle} disabled={busy}>
-          <GoogleMark /> <span>{busy ? "Connecting…" : "Continue with Google"}</span>
+          <GoogleMark /> <span>{busy ? "Connecting…" : mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
         </button>
         <div className="auth-divider"><span>or continue with email</span></div>
         <form className="auth-form" onSubmit={submit}>
