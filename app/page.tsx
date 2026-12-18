@@ -140,7 +140,8 @@ export default function Dashboard() {
    if(!user){window.location.replace("/login");return;}
    setAccountEmail(user.email??user.phone??"");
    const profileName=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim():"";
-   if(!profileName){window.location.replace("/complete-profile");return;}\n   setAccountName(profileName);
+   if(!profileName){window.location.replace("/complete-profile");return;}
+   setAccountName(profileName);
    const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
    if(cloudError){setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");return;}
