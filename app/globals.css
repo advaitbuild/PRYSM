@@ -546,3 +546,6 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 @media(max-width:900px){.water-dashboard{grid-template-columns:1fr}.water-side{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.water-side{grid-template-columns:1fr}.water-main{padding:16px}.water-glass-stage{min-height:290px;gap:20px}.water-glass{width:125px;height:225px}.water-glass-caption small{max-width:120px}.water-add-row>span{width:100%}.water-custom-row{align-items:stretch}.water-custom-row .primary-button{padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.water-fill,.water-day-track i{transition:none}.water-fill:before{animation:none}}
+
+/* Circular appearance reveal, anchored to the toggle interaction. */
+::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal .78s cubic-bezier(.2,.75,.25,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
