@@ -74,6 +74,11 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     return { ok: false, error: "The backup category budgets are invalid." };
   }
 
+  const waterTargetMl = value.waterTargetMl ?? 3000;
+  if (typeof waterTargetMl !== "number" || !Number.isInteger(waterTargetMl) || waterTargetMl < 250 || waterTargetMl > 8000) return { ok: false, error: "The backup water target is invalid." };
+  const waterEntries = value.waterEntries ?? [];
+  if (!Array.isArray(waterEntries) || waterEntries.length > 20000 || !waterEntries.every((entry) => isRecord(entry) && typeof entry.id === "string" && entry.id.length > 0 && entry.id.length <= 100 && isDateKey(entry.date) && typeof entry.amountMl === "number" && Number.isInteger(entry.amountMl) && entry.amountMl > 0 && entry.amountMl <= 5000 && typeof entry.createdAt === "string" && !Number.isNaN(Date.parse(entry.createdAt)))) return { ok: false, error: "The backup water entries are invalid." };
+
   const recurringExpenses = value.recurringExpenses ?? [];
   const frequencies = ["weekly", "monthly", "yearly"];
   if (!Array.isArray(recurringExpenses) || recurringExpenses.length > 500 ||
@@ -97,6 +102,6 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
 
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries },
   };
 }
