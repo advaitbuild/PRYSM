@@ -766,13 +766,13 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 .sidebar-dock .nav-link svg{width:15px;height:15px;flex:none}
 .sidebar-dock .nav-link span,.sidebar-dock .nav-link em{display:none}
 .sidebar-dock .nav-link.selected{box-shadow:none;background:var(--line);color:var(--text)}
-.sidebar-dock:hover,.sidebar-dock:focus-within{
+.sidebar-dock:hover,.sidebar-dock:has(.nav-link:focus-visible){
  width:190px;padding:8px;background:var(--panel);border-color:var(--line);
  box-shadow:0 14px 42px rgba(0,0,0,.14);backdrop-filter:blur(22px);
 }
-.sidebar-dock:hover .nav-link,.sidebar-dock:focus-within .nav-link{width:100%;justify-content:flex-start}
-.sidebar-dock:hover .nav-link span,.sidebar-dock:focus-within .nav-link span{display:block;flex:1}
-.sidebar-dock:hover .nav-link em,.sidebar-dock:focus-within .nav-link em{display:inline-flex}
+.sidebar-dock:hover .nav-link,.sidebar-dock:has(.nav-link:focus-visible) .nav-link{width:100%;justify-content:flex-start}
+.sidebar-dock:hover .nav-link span,.sidebar-dock:has(.nav-link:focus-visible) .nav-link span{display:block;flex:1}
+.sidebar-dock:hover .nav-link em,.sidebar-dock:has(.nav-link:focus-visible) .nav-link em{display:inline-flex}
 .sidebar-dock .nav-link:hover{background:var(--line);color:var(--text)}
 @media(max-width:760px){
  .app-shell{padding-left:0}
