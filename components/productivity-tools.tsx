@@ -12,6 +12,15 @@ const localDateKey = () => {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 };
 const statusOf = (task: BoardTask) => task.done ? "Completed" : task.status || "To Do";
+const taskDateKey = (value: string) => {
+  if (value === "Today") return localDateKey();
+  if (value === "Tomorrow") {
+    const date = new Date(localDateKey() + "T12:00:00");
+    date.setDate(date.getDate() + 1);
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  }
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(value) ? value : "";
+};
 
 export function KanbanBoard({ tasks, columns, onColumnsChange, onMove, onEdit, onDelete, onAddTask }: {
   tasks: BoardTask[]; columns: string[]; onColumnsChange: (columns: string[]) => void;
@@ -112,7 +121,7 @@ export function ProductivityAnalytics({ tasks, focusSessions, blocks }: { tasks:
   const today = localDateKey();
   const completed = tasks.filter((task) => task.done).length;
   const open = tasks.length - completed;
-  const overdue = tasks.filter((task) => !task.done && /^\d{4}-\d{2}-\d{2}$/.test(task.due) && task.due < today).length;
+  const overdue = tasks.filter((task) => { const due = taskDateKey(task.due); return !task.done && !!due && (due < today || (due === today && !!task.dueTime && task.dueTime < new Date().toTimeString().slice(0, 5))); }).length;
   const focusMinutes = focusSessions.reduce((sum, session) => sum + session.minutes, 0);
   const recentDays = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today + "T12:00:00"); date.setDate(date.getDate() - (6 - index));
