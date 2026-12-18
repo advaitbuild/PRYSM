@@ -216,7 +216,7 @@ export default function Dashboard() {
    const dueNow=tasks.flatMap(task=>{
     if(task.done||!task.dueTime||!task.reminderMinutes||task.reminderFiredAt||firedTaskReminderIds.current.has(task.id))return [];
     const date=dateInputValue(task.due);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(task.dueTime))return [];
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime))return [];
     const dueAt=new Date(date+"T"+task.dueTime+":00").getTime();
     const remindAt=dueAt-task.reminderMinutes*60000;
     return Number.isFinite(dueAt)&&now>=remindAt&&now<dueAt?[{task,dueAt}]:[];
@@ -229,7 +229,7 @@ export default function Dashboard() {
    const first=dueNow[0];
    setActiveTaskReminder({taskId:first.task.id,title:first.task.title,minutes:first.task.reminderMinutes!,dueAt:first.dueAt});
    if("Notification" in window&&window.Notification.permission==="granted"){
-    for(const item of dueNow){try{const notification=new window.Notification("Task due in "+item.task.reminderMinutes+" minutes",{body:item.task.title,tag:"prysm-task-"+item.task.id});notification.onclick=()=>{window.focus();setView("Tasks");setActiveTaskReminder(null);openTaskEditor(item.task);};}catch{setNotice("A task reminder could not be displayed by your browser.");}}
+    for(const item of dueNow){try{const notification=new window.Notification("Task due in "+item.task.reminderMinutes+" minutes",{body:item.task.title,tag:"prysm-task-"+item.task.id});notification.onclick=()=>{window.focus();setView("Tasks");setActiveTaskReminder(null);setEditingTaskId(item.task.id);setFormTitle(item.task.title);setFormExtra(dateInputValue(item.task.due));setFormDueTime(item.task.dueTime??"");setFormReminderMinutes(item.task.reminderMinutes?String(item.task.reminderMinutes):"");setFormCategory(item.task.area);setFormPriority(item.task.priority);setFormProjectId(item.task.projectId??"");setModal("task");};}catch{setNotice("A task reminder could not be displayed by your browser.");}}
    }
   };
   checkTaskReminders();
@@ -288,7 +288,7 @@ export default function Dashboard() {
   setModal("recurring");
  }
  function submitForm(e:React.FormEvent){e.preventDefault();if(!formTitle.trim())return;
-  if(modal==="task"){const dueTime=formExtra&&formDueTime?formDueTime:undefined;const reminderMinutes=dueTime&&formReminderMinutes?Number(formReminderMinutes) as 5|10|15|20|25|30:undefined;if(editingTaskId){setTasks(p=>p.map(t=>{if(t.id!==editingTaskId)return t;const scheduleChanged=t.due!==formExtra||t.dueTime!==dueTime||t.reminderMinutes!==reminderMinutes;return {...t,title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority,projectId:formProjectId||undefined,dueTime,reminderMinutes,reminderFiredAt:scheduleChanged?undefined:t.reminderFiredAt};}));}else{setTasks(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority,done:false,projectId:formProjectId||undefined,dueTime,reminderMinutes},...p]);}}
+  if(modal==="task"){const dueTime=formExtra&&formDueTime?formDueTime:undefined;const reminderMinutes=dueTime&&formReminderMinutes?Number(formReminderMinutes) as 5|10|15|20|25|30:undefined;if(editingTaskId){const previousTask=tasks.find(t=>t.id===editingTaskId);if(previousTask&&(previousTask.due!==formExtra||previousTask.dueTime!==dueTime||previousTask.reminderMinutes!==reminderMinutes))firedTaskReminderIds.current.delete(editingTaskId);setTasks(p=>p.map(t=>{if(t.id!==editingTaskId)return t;const scheduleChanged=t.due!==formExtra||t.dueTime!==dueTime||t.reminderMinutes!==reminderMinutes;return {...t,title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority,projectId:formProjectId||undefined,dueTime,reminderMinutes,reminderFiredAt:scheduleChanged?undefined:t.reminderFiredAt};}));}else{setTasks(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),area:formCategory,due:formExtra,priority:formPriority,done:false,projectId:formProjectId||undefined,dueTime,reminderMinutes},...p]);}}
   if(modal==="project"){if(editingProjectId){setProjects(p=>p.map(x=>x.id===editingProjectId?{...x,name:formTitle.trim(),category:formCategory,description:formDescription.trim(),due:formProjectDue}:x));}else{const id=crypto.randomUUID();setProjects(p=>[{id,name:formTitle.trim(),category:formCategory,progress:0,color:"violet",description:formDescription.trim(),due:formProjectDue,milestones:[]},...p]);setSelectedProjectId(id);}}
   if(modal==="note"){const n={id:crypto.randomUUID(),title:formTitle.trim(),body:formExtra,updated:"Just now",category:formCategory};setNotes(p=>[n,...p]);setSelectedNote(n.id);}
   if(modal==="expense"){const selectedMethod=paymentMethods.find(m=>m.id===formPaymentMethodId&&m.active);setExpenses(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),category:formCategory,amount:Number(formAmount)||0,date:formExpenseDate,paymentMode:selectedMethod?.kind??formPaymentMode,paymentMethodId:selectedMethod?.id,paymentMethodLabel:selectedMethod?.name??formPaymentMode},...p]);}
