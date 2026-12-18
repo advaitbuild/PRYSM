@@ -204,11 +204,11 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     typeof trip.id === "string" && trip.id.length > 0 && trip.id.length <= 100 &&
     typeof trip.name === "string" && trip.name.trim().length > 0 && trip.name.length <= 120 &&
     typeof trip.destination === "string" && trip.destination.trim().length > 0 && trip.destination.length <= 160 &&
-    isDateKey(trip.startDate) && isDateKey(trip.endDate) && trip.endDate >= trip.startDate &&
+    isDateKey(trip.startDate) && isDateKey(trip.endDate) && String(trip.endDate) >= String(trip.startDate) &&
     typeof trip.budget === "number" && Number.isFinite(trip.budget) && trip.budget >= 0 && trip.budget <= 1_000_000_000 &&
     isOptionalString(trip.notes, 1000) &&
     Array.isArray(trip.itinerary) && trip.itinerary.length <= 1000 && trip.itinerary.every((item) =>
-      hasIdAndTitle(item) && isDateKey(item.date) && item.date >= trip.startDate && item.date <= trip.endDate &&
+      hasIdAndTitle(item) && isDateKey(item.date) && String(item.date) >= String(trip.startDate) && String(item.date) <= String(trip.endDate) &&
       (item.time === undefined || (typeof item.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))) &&
       isOptionalString(item.location, 160) && isOptionalString(item.notes, 1000)
     ) &&
