@@ -163,3 +163,38 @@ test("time blocks validate dates, times and reject overlapping commitments", () 
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), timeBlocks: [{ ...validBlock, startTime: "13:00", endTime: "12:00" }] }).ok, false);
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), timeBlocks: [{ ...validBlock, date: "not-a-date" }] }).ok, false);
 });
+
+test("older workspace backups default finance planning collections safely", () => {
+  const result = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.workspace.financeAssets, []);
+    assert.deepEqual(result.workspace.savingsGoals, []);
+    assert.deepEqual(result.workspace.financeSubscriptions, []);
+    assert.deepEqual(result.workspace.netWorthSnapshots, []);
+  }
+});
+
+test("valid net worth, savings goals, subscriptions and history pass backup validation", () => {
+  const workspace = {
+    ...baseWorkspace(),
+    financeAssets: [
+      { id: "asset-1", name: "Savings account", category: "Bank balance", kind: "asset", value: 50000, updatedAt: "2026-12-18" },
+      { id: "liability-1", name: "Personal loan", category: "Loan", kind: "liability", value: 12000, updatedAt: "2026-12-18" },
+    ],
+    savingsGoals: [{ id: "save-1", title: "Emergency fund", target: 100000, current: 25000, targetDate: "2027-12-31", createdAt: "2026-12-18" }],
+    financeSubscriptions: [{ id: "sub-1", name: "Music plan", category: "Entertainment", amount: 149, frequency: "monthly", nextDate: "2027-01-01", active: true }],
+    netWorthSnapshots: [{ date: "2026-12-18", value: 38000 }],
+  };
+  assert.equal(validateWorkspaceBackup(workspace).ok, true);
+});
+
+test("invalid finance planning values are rejected in backups", () => {
+  const invalid = [
+    { ...baseWorkspace(), financeAssets: [{ id: "a", name: "Cash", category: "Cash", kind: "unknown", value: 100, updatedAt: "2026-12-18" }] },
+    { ...baseWorkspace(), savingsGoals: [{ id: "s", title: "Fund", target: 1000, current: 1200, createdAt: "2026-12-18" }] },
+    { ...baseWorkspace(), financeSubscriptions: [{ id: "x", name: "Plan", category: "Other", amount: -10, frequency: "monthly", nextDate: "2026-12-18", active: true }] },
+    { ...baseWorkspace(), netWorthSnapshots: [{ date: "bad-date", value: 10 }] },
+  ];
+  for (const workspace of invalid) assert.equal(validateWorkspaceBackup(workspace).ok, false);
+});
