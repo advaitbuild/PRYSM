@@ -31,7 +31,7 @@ export default function SettingsPage() {
  const [restoreBusy,setRestoreBusy]=useState(false);
  const [theme,setTheme]=useState<"light"|"dark">("light");
  useEffect(()=>{const saved=window.localStorage.getItem("prysm-theme");const next=saved==="dark"?"dark":"light";setTheme(next);document.documentElement.dataset.theme=next;},[]);
- function toggleTheme(){const next=theme==="dark"?"light":"dark";setTheme(next);window.localStorage.setItem("prysm-theme",next);document.documentElement.dataset.theme=next;}
+ function toggleTheme(event:React.MouseEvent<HTMLButtonElement>){const next=theme==="dark"?"light":"dark";const root=document.documentElement;root.style.setProperty("--theme-x",event.clientX+"px");root.style.setProperty("--theme-y",event.clientY+"px");const apply=()=>{setTheme(next);window.localStorage.setItem("prysm-theme",next);root.dataset.theme=next;};const viewDocument=document as Document & {startViewTransition?:(callback:()=>void)=>{finished:Promise<void>}};if(viewDocument.startViewTransition){viewDocument.startViewTransition(apply);}else apply();}
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
