@@ -37,7 +37,7 @@ export function WeatherHeader() {
       const next = { temperature, location, updatedAt: Date.now() };
       setWeather(next);
       setNeedsLocation(false);
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(location));
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(location)); } catch { /* Weather still works when storage is unavailable. */ }
     } catch {
       setMessage("Weather unavailable. Try again.");
     } finally {
