@@ -648,3 +648,9 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 .milestone-subtasks form button{width:28px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);display:grid;place-items:center}
 @media(max-width:900px){.timeblock-layout{grid-template-columns:1fr}.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.kanban-board{grid-auto-columns:minmax(82vw,1fr)}.productivity-toolbar{align-items:flex-start}.timeblock-form,.timeblock-agenda,.analytics-chart{padding:15px}.analytics-metrics{gap:8px}.analytics-metric{padding:13px}.analytics-metric strong{font-size:25px}.analytics-bars{gap:5px}.analytics-bar-track{width:22px}.analytics-bar em{font-size:8px}.milestone-add-advanced{grid-template-columns:1fr 1fr}.milestone-add-advanced input:first-child{grid-column:1/-1}.milestone-row-advanced{grid-template-columns:minmax(0,1fr) 26px}}
+
+.analytics-period-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.analytics-period-summary .surface{padding:15px;display:grid;gap:7px}
+.analytics-period-summary span{font-size:9px;letter-spacing:.8px;color:var(--muted);font-weight:700}
+.analytics-period-summary strong{font-size:23px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.analytics-period-summary{grid-template-columns:1fr 1fr}.analytics-period-summary .surface:last-child{grid-column:1/-1}}
