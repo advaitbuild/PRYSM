@@ -744,3 +744,47 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 /* Compact Google sign-in at the bottom of the auth card. */
 .auth-google-bottom{min-height:36px;border-radius:9px;font-size:11px;font-weight:550}.auth-google-divider{margin:14px 0 8px}
 .account-menu-action{border-top:1px solid var(--line)!important;margin-top:4px!important;padding-top:12px!important}
+
+
+/* Floating icon dock: expands into a compact navigation panel on hover. */
+.app-shell{display:block;padding-left:76px}
+.main-area{min-width:0}
+.sidebar.sidebar-dock{
+ position:fixed;z-index:35;left:12px;top:50%;transform:translateY(-50%);
+ width:52px;min-height:0;height:auto;max-height:calc(100vh - 36px);
+ flex:none;display:flex;flex-direction:column;justify-content:center;
+ overflow:visible;padding:8px 6px;border:1px solid transparent;border-radius:17px;
+ background:transparent;box-shadow:none;
+ transition:width .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.sidebar-dock nav{display:grid;gap:5px;width:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.sidebar-dock nav::-webkit-scrollbar{display:none}
+.sidebar-dock .nav-link{
+ width:40px;min-height:40px;justify-content:center;gap:12px;margin:0;padding:0 11px;
+ border-radius:11px;white-space:nowrap;overflow:hidden;transition:width .2s ease,background .16s ease,color .16s ease;
+}
+.sidebar-dock .nav-link svg{width:17px;height:17px;flex:none}
+.sidebar-dock .nav-link span,.sidebar-dock .nav-link em{display:none}
+.sidebar-dock .nav-link.selected{box-shadow:none;background:var(--line);color:var(--text)}
+.sidebar-dock:hover,.sidebar-dock:focus-within{
+ width:224px;padding:10px;background:var(--panel);border-color:var(--line);
+ box-shadow:0 18px 55px rgba(0,0,0,.16);backdrop-filter:blur(22px);
+}
+.sidebar-dock:hover .nav-link,.sidebar-dock:focus-within .nav-link{width:100%;justify-content:flex-start}
+.sidebar-dock:hover .nav-link span,.sidebar-dock:focus-within .nav-link span{display:block;flex:1}
+.sidebar-dock:hover .nav-link em,.sidebar-dock:focus-within .nav-link em{display:inline-flex}
+.sidebar-dock .nav-link:hover{background:var(--line);color:var(--text)}
+@media(max-width:760px){
+ .app-shell{padding-left:0}
+ .sidebar.sidebar-dock{
+  top:50%;left:10px;width:224px;max-height:calc(100vh - 28px);padding:10px;
+  background:var(--panel);border-color:var(--line);box-shadow:0 18px 55px rgba(0,0,0,.18);
+  transform:translate(-115%,-50%);transition:transform .22s ease;
+ }
+ .sidebar.sidebar-dock.sidebar-open{transform:translate(0,-50%)}
+ .sidebar-dock nav{gap:4px}
+ .sidebar-dock .nav-link{width:100%;justify-content:flex-start}
+ .sidebar-dock .nav-link span{display:block;flex:1}
+ .sidebar-dock .nav-link em{display:inline-flex}
+ .main-area{margin-left:0}
+}
