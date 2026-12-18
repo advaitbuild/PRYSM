@@ -72,3 +72,29 @@ test("finance CSV quotes cells and neutralizes spreadsheet formulas", () => {
   assert.ok(csv.includes("\"UPI \"\"personal\"\"\""));
   assert.ok(csv.includes("\r\n"));
 });
+
+test("water intake data is preserved and validated in backups", () => {
+  const workspace = { ...baseWorkspace(), waterTargetMl: 3000, waterEntries: [
+    { id: "water-1", date: "2026-12-18", amountMl: 250, createdAt: "2026-12-18T08:00:00.000Z" },
+  ] };
+  const result = validateWorkspaceBackup(workspace);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.workspace.waterTargetMl, 3000);
+    assert.equal(result.workspace.waterEntries.length, 1);
+  }
+});
+
+test("older backups receive safe defaults for water tracking", () => {
+  const result = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.workspace.waterTargetMl, 3000);
+    assert.deepEqual(result.workspace.waterEntries, []);
+  }
+});
+
+test("invalid water targets and entries are rejected", () => {
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), waterTargetMl: 0 }).ok, false);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), waterEntries: [{ id: "x", date: "bad", amountMl: -1, createdAt: "bad" }] }).ok, false);
+});
