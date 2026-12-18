@@ -218,7 +218,7 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     Array.isArray(trip.expenses) && trip.expenses.length <= 2000 && trip.expenses.every((item) =>
       hasIdAndTitle(item) && typeof item.amount === "number" && Number.isFinite(item.amount) &&
       item.amount > 0 && item.amount <= 1_000_000_000 && isDateKey(item.date) &&
-      item.date >= trip.startDate && item.date <= trip.endDate
+      String(item.date) >= String(trip.startDate) && String(item.date) <= String(trip.endDate)
     )
   )) return { ok: false, error: "The backup travel plans are invalid." };
 
