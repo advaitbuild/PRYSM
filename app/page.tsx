@@ -9,7 +9,7 @@ import {
   ChevronLeft, ChevronRight, Circle, Clock3, CreditCard, FolderKanban,
   Home, ListTodo, Menu, NotebookPen,
   Plus, Search, Settings2, Sparkles, Target, Timer, Wallet, X, Zap,
-  Trash2, Play, Pause, RotateCcw, LogOut, Pencil
+  Trash2, Play, Pause, RotateCcw, LogOut, Pencil, Droplets
 } from "lucide-react";
 
 type Task = { id: string; title: string; area: string; due: string; priority: "High"|"Medium"|"Low"; done: boolean; projectId?: string };
@@ -22,6 +22,7 @@ type RecurringExpense = { id: string; title: string; category: string; amount: n
 type FocusSession = { id: string; date: string; minutes: number; taskTitle?: string };
 type Goal = { id: string; title: string; target: number; current: number; unit: string; createdAt: string; month?: string };
 type Habit = { id: string; title: string; completedDates: string[] };
+type WaterEntry = { id: string; date: string; amountMl: number; createdAt: string };
 const seedTasks: Task[] = [
  {id:"t1",title:"Review dealer performance summary",area:"Work",due:"Today",priority:"High",done:false},
  {id:"t2",title:"Finish PRYSM foundation",area:"Personal",due:"Today",priority:"High",done:false},
@@ -54,6 +55,8 @@ export default function Dashboard() {
  const [commandOpen,setCommandOpen]=useState(false);
  const [goals,setGoals]=useState<Goal[]>([]);
  const [habits,setHabits]=useState<Habit[]>([]);
+ const [waterTargetMl,setWaterTargetMl]=useState(3000);
+ const [waterEntries,setWaterEntries]=useState<WaterEntry[]>([]);
  const [categoryBudgets,setCategoryBudgets]=useState<Record<string,number>>({});
  const [recurringExpenses,setRecurringExpenses]=useState<RecurringExpense[]>([]);
  const recurringPaymentLock=useRef<Set<string>>(new Set());
@@ -104,6 +107,9 @@ export default function Dashboard() {
  const [formProjectDue,setFormProjectDue]=useState("");
  const [milestoneTitle,setMilestoneTitle]=useState("");
  const [accountEmail,setAccountEmail]=useState("");
+ const [accountName,setAccountName]=useState("Your space");
+ const [accountMenuOpen,setAccountMenuOpen]=useState(false);
+ const accountMenuRef=useRef<HTMLDivElement|null>(null);
 
  useEffect(()=>{
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -117,17 +123,19 @@ export default function Dashboard() {
    if(sessionError){setAuthError("Your session could not be verified. Please sign in again.");return;}
    const user=sessionData.session?.user;
    if(!user){window.location.replace("/login");return;}
-   setAccountEmail(user.email??"");
+   setAccountEmail(user.email??user.phone??"");
+   const profileName=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim():"";
+   setAccountName(profileName||user.email?.split("@")[0]||"Your space");
    const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
    if(cloudError){setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");return;}
    if(cloud?.payload){
-    const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number;goals?:Goal[];habits?:Habit[];categoryBudgets?:Record<string,number>;recurringExpenses?:RecurringExpense[]};
-    setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);setGoals(d.goals??[]);setHabits(d.habits??[]);setCategoryBudgets(d.categoryBudgets??{});setRecurringExpenses(d.recurringExpenses??[]);
+    const d=cloud.payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number;goals?:Goal[];habits?:Habit[];categoryBudgets?:Record<string,number>;recurringExpenses?:RecurringExpense[];waterTargetMl?:number;waterEntries?:WaterEntry[]};
+    setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);setGoals(d.goals??[]);setHabits(d.habits??[]);setCategoryBudgets(d.categoryBudgets??{});setRecurringExpenses(d.recurringExpenses??[]);setWaterTargetMl(typeof d.waterTargetMl==="number"&&d.waterTargetMl>=250&&d.waterTargetMl<=8000?d.waterTargetMl:3000);setWaterEntries(Array.isArray(d.waterEntries)?d.waterEntries.filter(x=>x&&typeof x.id==="string"&&typeof x.date==="string"&&typeof x.amountMl==="number"&&x.amountMl>0):[]);
     if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}
     else{setMonthlyBudget(20000);setBudgetDraft("20000");}
    }else{
-    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);
+    setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setWaterTargetMl(3000);setWaterEntries([]);
     setMonthlyBudget(20000);setBudgetDraft("20000");
    }
    const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});
@@ -150,7 +158,7 @@ export default function Dashboard() {
  },[]);
  useEffect(()=>{
   if(!hydrated||!cloudUserId)return;
-  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses};
+  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries};
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon)return;
   const timer=window.setTimeout(()=>{
@@ -160,8 +168,9 @@ export default function Dashboard() {
    });
   },700);
   return()=>window.clearTimeout(timer);
- },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,hydrated,cloudUserId]);
+ },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,hydrated,cloudUserId]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);if(focusMode==="Focus"){const linkedTask=tasks.find(t=>t.id===selectedFocusTaskId);setFocusSessions(prev=>[{id:crypto.randomUUID(),date:today(),minutes:focusDurationMinutes,taskTitle:linkedTask?.title},...prev]);setNotice("Focus session completed and saved.");}else setNotice("Break complete. Ready for another focus session?");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning,focusMode,focusDurationMinutes,selectedFocusTaskId,tasks]);
+ useEffect(()=>{const handleOutside=(event:PointerEvent)=>{if(accountMenuRef.current&&!accountMenuRef.current.contains(event.target as Node))setAccountMenuOpen(false);};document.addEventListener("pointerdown",handleOutside);return()=>document.removeEventListener("pointerdown",handleOutside);},[]);
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setCommandOpen(v=>!v)}if(e.key==="Escape"){resetForm();setCommandOpen(false);setMobileOpen(false)}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler)},[]);
  const openTasks=tasks.filter(t=>!t.done).length;
  const doneTasks=tasks.filter(t=>t.done).length;
@@ -257,7 +266,7 @@ export default function Dashboard() {
   if(modal==="habit"){setHabits(p=>[{id:crypto.randomUUID(),title:formTitle.trim(),completedDates:[]},...p]);}
   resetForm();
  }
- const nav=[{name:"Overview",icon:Home},{name:"Tasks",icon:ListTodo,badge:String(openTasks)},{name:"Projects",icon:FolderKanban},{name:"Calendar",icon:CalendarDays},{name:"Reminders",icon:Bell},{name:"Goals & Habits",icon:Target},{name:"Notes",icon:NotebookPen},{name:"Finance",icon:Wallet},{name:"Focus",icon:Timer}];
+ const nav=[{name:"Overview",icon:Home},{name:"Tasks",icon:ListTodo,badge:String(openTasks)},{name:"Projects",icon:FolderKanban},{name:"Calendar",icon:CalendarDays},{name:"Reminders",icon:Bell},{name:"Goals & Habits",icon:Target},{name:"Notes",icon:NotebookPen},{name:"Finance",icon:Wallet},{name:"Water",icon:Droplets},{name:"Focus",icon:Timer}];
  const go=(name:string)=>{setView(name);setMobileOpen(false);setQuery("");};
  const activeNote=notes.find(n=>n.id===selectedNote);
  const visibleNotes=notes.filter(n=>(n.title+" "+n.body).toLowerCase().includes(noteSearch.toLowerCase())&&(noteCategoryFilter==="All notes"||(n.category??"Personal")===noteCategoryFilter));
@@ -268,13 +277,13 @@ export default function Dashboard() {
   <aside className={`sidebar ${mobileOpen?"sidebar-open":""} ${sidebarCollapsed?"sidebar-collapsed":""}`}>
    <div className="brand"><span>PRYSM</span><button className="sidebar-collapse" onClick={()=>setSidebarCollapsed(v=>!v)} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"}>{sidebarCollapsed?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button><button className="close-mobile" onClick={()=>setMobileOpen(false)}><X size={17}/></button></div>
    <div className="nav-caption">COMMAND CENTRE</div><nav>{nav.map(item=><button key={item.name} title={sidebarCollapsed?item.name:undefined} className={`nav-link ${view===item.name?"selected":""}`} onClick={()=>go(item.name)}><item.icon size={17}/><span>{item.name}</span>{item.badge&&<em>{item.badge}</em>}</button>)}</nav>
-   <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Zap size={16}/></div><b>Your life, in focus.</b><p>One calm place for everything that moves you forward.</p><span>PRYSM</span></div><button className="nav-link" title={sidebarCollapsed?"Settings":undefined} onClick={()=>{window.location.href="/settings"}}><Settings2 size={17}/><span>Settings</span></button><div className="user-profile"><div className="user-avatar">A</div><div><b>{accountEmail||"Your account"}</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div></div></div>
+   <div className="sidebar-bottom"><div className="sidebar-promo"><div className="promo-icon"><Zap size={16}/></div><b>Your life, in focus.</b><p>One calm place for everything that moves you forward.</p><span>PRYSM</span></div><button className="nav-link" title={sidebarCollapsed?"Settings":undefined} onClick={()=>{window.location.href="/settings"}}><Settings2 size={17}/><span>Settings</span></button><div className="user-profile"><div className="user-avatar">{accountName.slice(0,1).toUpperCase()}</div><div><b>{accountName}</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div></div></div>
   </aside>
   <section className="main-area">
-   <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><span>Workspace</span><b>/</b><strong>{view}</strong></div><div className="top-tools"><label className="global-search"><Search size={15}/><input value={query} onFocus={()=>setCommandOpen(true)} onChange={e=>{setQuery(e.target.value);setCommandOpen(true)}} placeholder="Search everything..."/><kbd>⌘ K</kbd></label><button className="top-icon" onClick={()=>setNotificationsOpen(true)} aria-label="Open notifications" aria-haspopup="dialog"><Bell size={18}/>{dueReminderCount>0&&<i/>}</button><div className="account-wrap"><button className="top-avatar" aria-label="Account menu" aria-haspopup="true">A</button><div className="account-menu"><div className="account-menu-user"><b>{accountEmail||"PRYSM account"}</b><small>{cloudUserId?"Cloud workspace":"Local workspace"}</small></div><button onClick={()=>{window.location.href="/settings"}}><Settings2 size={15}/> Settings</button><button className="signout-action" onClick={async()=>{const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(url&&key){const supabase=createClient();const {error}=await supabase.auth.signOut();if(error){setNotice("Sign out failed: "+error.message);return;}}setHydrated(false);setCloudUserId(null);setAccountEmail("");setPaymentMethods([]);setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setMonthlyBudget(20000);setBudgetDraft("20000");window.location.href="/login";}}><LogOut size={15}/> Sign out</button></div></div></div></header>
+   <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><span>Workspace</span><b>/</b><strong>{view}</strong></div><div className="top-tools"><label className="global-search"><Search size={15}/><input value={query} onFocus={()=>setCommandOpen(true)} onChange={e=>{setQuery(e.target.value);setCommandOpen(true)}} placeholder="Search everything..."/><kbd>⌘ K</kbd></label><button className="top-icon" onClick={()=>setNotificationsOpen(true)} aria-label="Open notifications" aria-haspopup="dialog"><Bell size={18}/>{dueReminderCount>0&&<i/>}</button><div className="account-wrap" ref={accountMenuRef}><button className="top-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded={accountMenuOpen} onClick={()=>setAccountMenuOpen(v=>!v)}>{accountName.slice(0,1).toUpperCase()}</button><div className={`account-menu ${accountMenuOpen?"account-menu-open":""}`}><div className="account-menu-user"><b>{accountName}</b><small>{accountEmail||"PRYSM account"}</small></div><button onClick={()=>{setAccountMenuOpen(false);window.location.href="/settings"}}><Settings2 size={15}/> Settings</button><button className="signout-action" onClick={async()=>{setAccountMenuOpen(false);const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(url&&key){const supabase=createClient();const {error}=await supabase.auth.signOut();if(error){setNotice("Sign out failed: "+error.message);return;}}setHydrated(false);setCloudUserId(null);setAccountEmail("");setPaymentMethods([]);setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setMonthlyBudget(20000);setBudgetDraft("20000");window.location.href="/login";}}><LogOut size={15}/> Sign out</button></div></div></div></header>
    <div className="page-content">
     {view==="Overview"&&<>
-     <div className="welcome-line"><div><div className="eyebrow"><span className="pulse"/> {dateHeading.toUpperCase()}</div><h1>{greeting}, Advait <span>✳</span></h1><p className="muted">A clear view of what needs your attention.</p></div><button className="outline-button" onClick={()=>go("Calendar")}><CalendarDays size={15}/> Open calendar</button></div>
+     <div className="welcome-line"><div><div className="eyebrow"><span className="pulse"/> {dateHeading.toUpperCase()}</div><h1>{greeting}, {accountName.split(" ")[0]} <span>✳</span></h1><p className="muted">A clear view of what needs your attention.</p></div><button className="outline-button" onClick={()=>go("Calendar")}><CalendarDays size={15}/> Open calendar</button></div>
      <section className="hero-banner"><div className="hero-glow"/><div className="hero-copy"><div className="hero-label"><Sparkles size={13}/> YOUR DAILY COMMAND CENTRE</div><h2>Make space<br/><span>for progress.</span></h2><p>{todayTasks.length?<>You have <b>{todayTasks.length} priorities</b> to focus on today, including overdue work.</>:<>You&apos;re clear for today. Use the space to move a bigger goal forward.</>}</p><button className="primary-button" onClick={()=>go("Tasks")}>Open today&apos;s focus <ArrowUpRight size={15}/></button></div><div className="hero-art"><div className="orbit orbit1"/><div className="orbit orbit2"/><div className="crystal"><div/></div><small><span className="pulse"/> YOUR SYSTEM IS READY</small></div><div className="hero-counter">01 <span>/ 07</span></div></section>
      <div className="section-title"><div><div className="eyebrow">YOUR WORLD, AT A GLANCE</div><h2>Overview</h2></div><span className="updated">{cloudUserId?"Synced to your cloud workspace":"Saved on this device"}</span></div>
      <div className="metrics-grid"><Metric icon={<Target/>} label="Today&apos;s focus" value={String(todayTasks.length).padStart(2,"0")} sub={`${openTasks} open tasks overall`} tone="purple"/><Metric icon={<CheckCircle2/>} label="Completed tasks" value={String(doneTasks).padStart(2,"0")} sub={tasks.length?`${Math.round(doneTasks/tasks.length*100)}% of all tasks`:"No tasks yet"} tone="blue"/><Metric icon={<FolderKanban/>} label="Active projects" value={String(activeProjects.length).padStart(2,"0")} sub={`${projects.length} total projects`} tone="green"/><Metric icon={<Clock3/>} label="Overdue tasks" value={String(tasks.filter(isOverdue).length).padStart(2,"0")} sub="Need your attention" tone="amber"/></div>
@@ -301,6 +310,26 @@ export default function Dashboard() {
   {commandOpen&&<div className="overlay command-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCommandOpen(false)}}><div className="command-box"><div className="command-search"><Search size={18}/><input autoFocus value={query} placeholder="Search tasks, projects, notes and finance..." onChange={e=>setQuery(e.target.value)}/><kbd>ESC</kbd></div>{query.trim()?<><div className="command-label">SEARCH RESULTS · {globalSearchResults.length}</div>{globalSearchResults.map(item=><button className="command-item" key={item.view+item.id} onClick={()=>{setView(item.view);setMobileOpen(false);setCommandOpen(false);if(item.view==="Tasks")setQuery(item.title);else setQuery("");if(item.view==="Notes")setNoteSearch(query);if(item.view==="Projects")setSelectedProjectId(item.id);}}><Search size={16}/><span><b>{item.title}</b><small>{item.detail}</small></span><ArrowUpRight size={14}/></button>)}{globalSearchResults.length===0&&<Empty text="No matching items found across your workspace."/>}</>:<><div className="command-label">NAVIGATE</div>{nav.map(n=><button className="command-item" key={n.name} onClick={()=>{go(n.name);setCommandOpen(false)}}><n.icon size={17}/>{n.name}<ArrowUpRight size={14}/></button>)}</>}<div className="command-label">CREATE</div>{[{label:"New task",icon:ListTodo,type:"task" as const},{label:"New project",icon:FolderKanban,type:"project" as const},{label:"New note",icon:NotebookPen,type:"note" as const},{label:"Add expense",icon:Wallet,type:"expense" as const},{label:"New goal",icon:Target,type:"goal" as const},{label:"New habit",icon:CheckCircle2,type:"habit" as const}].map(a=><button className="command-item" key={a.type} onClick={()=>{resetForm();if(a.type==="goal")setFormCategory("times");setModal(a.type);setCommandOpen(false)}}><a.icon size={17}/>{a.label}<Plus size={14}/></button>)}</div></div>}
   {notice&&<div className="toast">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
  </main>;
+}
+
+function WaterIntake({targetMl,setTargetMl,entries,addEntry,removeEntry}:{targetMl:number;setTargetMl:(n:number)=>void;entries:WaterEntry[];addEntry:(ml:number)=>void;removeEntry:(id:string)=>void}){
+ const [custom,setCustom]=useState("250");
+ const todayEntries=entries.filter(x=>x.date===today());
+ const consumed=todayEntries.reduce((sum,x)=>sum+x.amountMl,0);
+ const pct=Math.min(100,Math.round(consumed/targetMl*100));
+ const recent=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-i);const key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");return {key,label:i===0?"Today":d.toLocaleDateString("en-IN",{weekday:"short"}),amount:entries.filter(x=>x.date===key).reduce((s,x)=>s+x.amountMl,0)};});
+ const add=(amount:number)=>{if(Number.isFinite(amount)&&amount>0&&amount<=2000)addEntry(amount);};
+ return <><PageHeading eyebrow="A LITTLE BETTER, EVERY DAY" title="Water intake" desc="Build a hydration rhythm that feels effortless. Your glass stays the same; only your goal changes."/>
+ <div className="water-dashboard">
+  <section className="surface water-main"><div className="water-heading"><div><div className="eyebrow">TODAY'S HYDRATION</div><h3>{(consumed/1000).toFixed(2)} <span>/ {(targetMl/1000).toFixed(2)} L</span></h3><p>{targetMl>consumed?( (targetMl-consumed)/1000).toFixed(2)+" L left to reach your goal":"Daily target reached. Nicely done."}</p></div><div className="water-percent">{pct}%</div></div>
+   <div className="water-glass-stage"><div className="water-glass" role="img" aria-label={"Water glass "+pct+"% full}><div className="water-fill" style={{height:pct+"%"}}><i/></div><div className="water-glass-shine"/></div><div className="water-glass-caption"><b>{pct>=100?"Goal reached":pct>=50?"Halfway there":"One glass at a time"}</b><small>Animated progress updates with every sip</small></div></div>
+   <div className="water-add-row"><span>Quick add</span>{[150,250,500,750].map(n=><button key={n} className="outline-button" onClick={()=>add(n)}>+ {n} ml</button>)}</div>
+   <div className="water-custom-row"><label>Add custom amount<input type="number" min="1" max="2000" value={custom} onChange={e=>setCustom(e.target.value)}/></label><button className="primary-button" onClick={()=>add(Number(custom))}>Add water <Droplets size={15}/></button></div>
+  </section>
+  <div className="water-side"><section className="surface water-goal"><div className="eyebrow">YOUR DAILY TARGET</div><h3>Make it yours.</h3><p>Set a daily goal in litres. The glass remains the same for everyone.</p><label>Daily target (litres)<input type="number" min="0.25" max="8" step="0.25" value={(targetMl/1000).toFixed(2)} onChange={e=>{const n=Number(e.target.value);if(n>=.25&&n<=8)setTargetMl(Math.round(n*1000));}}/></label><div className="water-goal-presets">{[2000,2500,3000,3500,4000].map(n=><button key={n} className={targetMl===n?"selected":""} onClick={()=>setTargetMl(n)}>{(n/1000).toFixed(1)}L</button>)}</div></section>
+  <section className="surface water-history"><div className="surface-head"><div><div className="eyebrow">YOUR RHYTHM</div><h3>Last 7 days</h3></div></div>{recent.map(day=><div className="water-day" key={day.key}><span>{day.label}</span><div className="water-day-track"><i style={{width:Math.min(100,day.amount/targetMl*100)+"%"}}/></div><b>{(day.amount/1000).toFixed(1)}L</b></div>)}</section></div>
+ </div>
+ <section className="surface water-log"><div className="surface-head"><div><div className="eyebrow">TODAY'S LOG</div><h3>Every glass counts</h3></div><span>{todayEntries.length} entries</span></div>{todayEntries.length?todayEntries.map(entry=><div className="water-log-row" key={entry.id}><div className="water-log-icon"><Droplets size={16}/></div><div><b>{entry.amountMl} ml</b><small>{new Date(entry.createdAt).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}</small></div><button className="icon-quiet" aria-label="Remove water entry" onClick={()=>removeEntry(entry.id)}><X size={15}/></button></div>):<Empty text="No water logged yet. Add your first glass to begin."/>}</section></>;
 }
 
 function Metric({icon,label,value,sub,tone}:{icon:React.ReactNode;label:string;value:string;sub:string;tone:string}){return <div className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><span>{label}</span><strong>{value}</strong><small>{sub}</small></div>}
