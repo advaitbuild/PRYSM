@@ -238,3 +238,19 @@ test("invalid private vault file metadata and travel date ranges are rejected", 
   ];
   for (const workspace of invalid) assert.equal(validateWorkspaceBackup(workspace).ok, false);
 });
+
+test("older workspace backups default notification read and dismissal state", () => {
+  const result = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.workspace.dismissedNotificationKeys, []);
+    assert.deepEqual(result.workspace.readNotificationKeys, []);
+  }
+});
+
+test("notification centre state is bounded and validated in backups", () => {
+  const valid = { ...baseWorkspace(), dismissedNotificationKeys: ["task-a:2026-12-18"], readNotificationKeys: ["goal-b:2026-12-18"] };
+  assert.equal(validateWorkspaceBackup(valid).ok, true);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), dismissedNotificationKeys: [42] }).ok, false);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), readNotificationKeys: Array(501).fill("read") }).ok, false);
+});
