@@ -548,8 +548,8 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 @media(max-width:600px){.water-side{grid-template-columns:1fr}.water-main{padding:16px}.water-glass-stage{min-height:290px;gap:20px}.water-glass{width:125px;height:225px}.water-glass-caption small{max-width:120px}.water-add-row>span{width:100%}.water-custom-row{align-items:stretch}.water-custom-row .primary-button{padding:9px 11px}}
 @media(prefers-reduced-motion:reduce){.water-fill,.water-day-track i{transition:none}.water-fill:before{animation:none}}
 
-/* Circular appearance reveal, anchored to the toggle interaction. */
-::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal 1.35s cubic-bezier(.2,.75,.25,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
+/* Slower circular appearance reveal, anchored to the toggle interaction. */
+::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal 2.4s cubic-bezier(.16,.72,.22,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
 
 
 /* Google OAuth controls */
@@ -746,29 +746,29 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 .account-menu-action{border-top:1px solid var(--line)!important;margin-top:4px!important;padding-top:12px!important}
 
 
-/* Floating icon dock: expands into a compact navigation panel on hover. */
-.app-shell{display:block;padding-left:76px}
+/* Compact floating icon dock: expands into a tight, centered navigation panel on hover. */
+.app-shell{display:block;padding-left:62px}
 .main-area{min-width:0}
 .sidebar.sidebar-dock{
- position:fixed;z-index:35;left:12px;top:50%;transform:translateY(-50%);
- width:52px;min-height:0;height:auto;max-height:calc(100vh - 36px);
+ position:fixed;z-index:35;left:9px;top:50%;transform:translateY(-50%);
+ width:42px;min-height:0;height:auto;max-height:calc(100vh - 36px);
  flex:none;display:flex;flex-direction:column;justify-content:center;
- overflow:visible;padding:8px 6px;border:1px solid transparent;border-radius:17px;
+ overflow:visible;padding:5px 4px;border:1px solid transparent;border-radius:14px;
  background:transparent;box-shadow:none;
- transition:width .22s ease,background .22s ease,border-color .22s ease,box-shadow .22s ease;
+ transition:width .28s ease,background .28s ease,border-color .28s ease,box-shadow .28s ease;
 }
-.sidebar-dock nav{display:grid;gap:5px;width:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.sidebar-dock nav{display:grid;gap:2px;width:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .sidebar-dock nav::-webkit-scrollbar{display:none}
 .sidebar-dock .nav-link{
- width:40px;min-height:40px;justify-content:center;gap:12px;margin:0;padding:0 11px;
- border-radius:11px;white-space:nowrap;overflow:hidden;transition:width .2s ease,background .16s ease,color .16s ease;
+ width:34px;min-height:34px;justify-content:center;gap:9px;margin:0;padding:0 9px;
+ border-radius:9px;white-space:nowrap;overflow:hidden;transition:width .28s ease,background .22s ease,color .22s ease;
 }
-.sidebar-dock .nav-link svg{width:17px;height:17px;flex:none}
+.sidebar-dock .nav-link svg{width:15px;height:15px;flex:none}
 .sidebar-dock .nav-link span,.sidebar-dock .nav-link em{display:none}
 .sidebar-dock .nav-link.selected{box-shadow:none;background:var(--line);color:var(--text)}
 .sidebar-dock:hover,.sidebar-dock:focus-within{
- width:224px;padding:10px;background:var(--panel);border-color:var(--line);
- box-shadow:0 18px 55px rgba(0,0,0,.16);backdrop-filter:blur(22px);
+ width:190px;padding:8px;background:var(--panel);border-color:var(--line);
+ box-shadow:0 14px 42px rgba(0,0,0,.14);backdrop-filter:blur(22px);
 }
 .sidebar-dock:hover .nav-link,.sidebar-dock:focus-within .nav-link{width:100%;justify-content:flex-start}
 .sidebar-dock:hover .nav-link span,.sidebar-dock:focus-within .nav-link span{display:block;flex:1}
@@ -777,14 +777,23 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 @media(max-width:760px){
  .app-shell{padding-left:0}
  .sidebar.sidebar-dock{
-  top:50%;left:10px;width:224px;max-height:calc(100vh - 28px);padding:10px;
-  background:var(--panel);border-color:var(--line);box-shadow:0 18px 55px rgba(0,0,0,.18);
-  transform:translate(-115%,-50%);transition:transform .22s ease;
+  top:50%;left:8px;width:190px;max-height:calc(100vh - 28px);padding:8px;
+  background:var(--panel);border-color:var(--line);box-shadow:0 14px 42px rgba(0,0,0,.16);
+  transform:translate(-115%,-50%);transition:transform .28s ease;
  }
  .sidebar.sidebar-dock.sidebar-open{transform:translate(0,-50%)}
- .sidebar-dock nav{gap:4px}
- .sidebar-dock .nav-link{width:100%;justify-content:flex-start}
+ .sidebar-dock nav{gap:2px}
+ .sidebar-dock .nav-link{width:100%;min-height:34px;justify-content:flex-start}
  .sidebar-dock .nav-link span{display:block;flex:1}
  .sidebar-dock .nav-link em{display:inline-flex}
  .main-area{margin-left:0}
 }
+
+
+/* Small appearance switch in the account popover. */
+.theme-switch-action{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.theme-switch-label{display:inline-flex;align-items:center;gap:8px}
+.theme-switch-track{position:relative;display:inline-flex;align-items:center;width:30px;height:17px;padding:2px;border-radius:20px;background:#d7d7dc;flex:none;transition:background .25s ease}
+.theme-switch-track i{display:block;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transform:translateX(0);transition:transform .25s ease}
+html[data-theme="dark"] .theme-switch-track{background:#777782}
+html[data-theme="dark"] .theme-switch-track i{transform:translateX(13px)}
