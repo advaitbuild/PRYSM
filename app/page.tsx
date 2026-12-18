@@ -6,8 +6,8 @@ import { addDaysToDateKey, advanceRecurringDate, type RecurringFrequency } from 
 import { buildExpensesCsv } from "@/lib/finance/csv";
 import {
   ArrowUpRight, Bell, CalendarDays, CheckCircle2, Download,
-  ChevronLeft, ChevronRight, Circle, Clock3, Command, CreditCard, FolderKanban,
-  Home, ListTodo, Menu, NotebookPen, Cloud,
+  ChevronLeft, ChevronRight, Circle, Clock3, CreditCard, FolderKanban,
+  Home, ListTodo, Menu, NotebookPen,
   Plus, Search, Settings2, Sparkles, Target, Timer, Wallet, X, Zap,
   Trash2, Play, Pause, RotateCcw, LogOut, Pencil
 } from "lucide-react";
