@@ -198,7 +198,7 @@ export default function SettingsPage() {
    ]);
    if(workspaceError)throw workspaceError;if(paymentError)throw paymentError;
    const payload=workspace?.payload??{};
-   if(JSON.stringify(payload).length>2*1024*1024)throw new Error("Workspace is above the 2 MB cloud restore-point limit. Use Download backup for a larger export.");
+   if(new TextEncoder().encode(JSON.stringify(payload)).byteLength>2*1024*1024)throw new Error("Workspace is above the 2 MB cloud restore-point limit. Use Download backup for a larger export.");
    const {error}=await client.from("workspace_backups").insert({user_id:userId,payload,payment_methods:paymentData??[]});
    if(error)throw error;
    const {data:rows}=await client.from("workspace_backups").select("id").eq("user_id",userId).order("created_at",{ascending:false});
