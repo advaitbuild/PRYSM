@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { validateWorkspaceBackup } from "@/lib/backup-validation";
 
 type Status = { status: string; integrations: { supabase: boolean; googleOAuth: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
@@ -83,7 +84,7 @@ export default function SettingsPage() {
    ]);
    if(workspaceError)throw workspaceError;
    if(paymentError)throw paymentError;
-   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
+   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000,goals:[],habits:[],categoryBudgets:{},recurringExpenses:[]},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
    const href=URL.createObjectURL(blob);
    const link=document.createElement("a");
@@ -104,9 +105,9 @@ export default function SettingsPage() {
    const backup=JSON.parse(await file.text()) as Record<string,unknown>;
    if(backup.format!=="PRYSM_BACKUP"||backup.version!==1)throw new Error("This is not a supported PRYSM backup.");
    if(backup.userId!==userId)throw new Error("This backup belongs to a different PRYSM account.");
-   const workspace=backup.workspace as Record<string,unknown>|null;
-   const isObjectArray=(value:unknown)=>Array.isArray(value)&&value.every(item=>!!item&&typeof item==="object"&&!Array.isArray(item));
-   if(!workspace||!isObjectArray(workspace.tasks)||!isObjectArray(workspace.projects)||!isObjectArray(workspace.notes)||!isObjectArray(workspace.expenses)||!isObjectArray(workspace.focusSessions)||typeof workspace.monthlyBudget!=="number"||!Number.isFinite(workspace.monthlyBudget)||workspace.monthlyBudget<0)throw new Error("The backup workspace data is incomplete or invalid.");
+   const validation=validateWorkspaceBackup(backup.workspace);
+   if(!validation.ok)throw new Error(validation.error);
+   const workspace=validation.workspace;
    const rawMethods=backup.paymentMethods;
    if(!Array.isArray(rawMethods))throw new Error("The backup payment-method section is invalid.");
    const validKinds=["bank","upi","credit","debit","cash","wallet","netbanking","other"];
