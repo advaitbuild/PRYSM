@@ -18,5 +18,8 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=google_auth_failed", url.origin));
   }
 
-  return NextResponse.redirect(new URL(next, url.origin));
+  const { data: { user } } = await supabase.auth.getUser();
+  const profileName = typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name.trim() : typeof user?.user_metadata?.name === "string" ? user.user_metadata.name.trim() : "";
+  const destination = profileName ? next : "/complete-profile";
+  return NextResponse.redirect(new URL(destination, url.origin));
 }
