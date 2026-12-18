@@ -120,3 +120,46 @@ test("task reminder backup fields remain optional for older workspaces", () => {
   const result = validateWorkspaceBackup({ ...baseWorkspace(), tasks: [{ id: "old-task", title: "Legacy task", due: "Today" }] });
   assert.equal(result.ok, true);
 });
+
+test("older backups receive safe defaults for Kanban and time blocking", () => {
+  const result = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.workspace.kanbanColumns, ["To Do", "In Progress", "On Hold", "Completed"]);
+    assert.deepEqual(result.workspace.timeBlocks, []);
+  }
+});
+
+test("Kanban custom columns and task status are validated and preserved", () => {
+  const workspace = {
+    ...baseWorkspace(),
+    kanbanColumns: ["To Do", "In Progress", "Review", "Completed"],
+    tasks: [{ id: "task-1", title: "Build board", status: "Review", done: false, createdAt: "2026-12-18T08:00:00.000Z" }],
+  };
+  const result = validateWorkspaceBackup(workspace);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.workspace.kanbanColumns, workspace.kanbanColumns);
+    assert.equal(result.workspace.tasks[0].status, "Review");
+  }
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), kanbanColumns: ["To Do", "To Do", "Completed"] }).ok, false);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), kanbanColumns: ["To Do", "Completed"], tasks: [{ id: "t", title: "Invalid", status: "Unknown" }] }).ok, false);
+});
+
+test("time blocks validate dates, times and reject overlapping commitments", () => {
+  const validBlock = { id: "block-1", title: "Deep work", date: "2026-12-18", startTime: "09:00", endTime: "10:30" };
+  const valid = validateWorkspaceBackup({ ...baseWorkspace(), timeBlocks: [validBlock] });
+  assert.equal(valid.ok, true);
+  if (valid.ok) assert.equal(valid.workspace.timeBlocks.length, 1);
+
+  const overlap = validateWorkspaceBackup({
+    ...baseWorkspace(),
+    timeBlocks: [
+      validBlock,
+      { id: "block-2", title: "Meeting", date: "2026-12-18", startTime: "10:00", endTime: "11:00" },
+    ],
+  });
+  assert.equal(overlap.ok, false);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), timeBlocks: [{ ...validBlock, startTime: "13:00", endTime: "12:00" }] }).ok, false);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), timeBlocks: [{ ...validBlock, date: "not-a-date" }] }).ok, false);
+});
