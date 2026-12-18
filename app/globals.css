@@ -563,3 +563,16 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 .settings-google-copy p{margin:5px 0 0}
 .settings-google-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:560px){.settings-google-bottom{align-items:stretch}.settings-google-bottom .primary-button,.settings-google-bottom .outline-button{width:100%;justify-content:center}}
+
+
+/* Task deadline reminder popup */
+.task-reminder-hint{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.task-reminder-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(9,10,16,.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:task-reminder-fade .2s ease}
+.task-reminder-popup{width:min(100%,420px);padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.24);text-align:center;animation:task-reminder-rise .28s cubic-bezier(.2,.8,.2,1)}
+.task-reminder-symbol{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 17px;border-radius:17px;background:rgba(139,112,255,.13);color:#9478ff}
+.task-reminder-popup h3{margin:9px 0 6px;font-size:22px;letter-spacing:-.6px;overflow-wrap:anywhere}
+.task-reminder-popup p{margin:0;color:var(--muted);font-size:12px}
+.task-reminder-actions{display:flex;justify-content:center;gap:9px;margin-top:23px}
+@keyframes task-reminder-fade{from{opacity:0}to{opacity:1}}@keyframes task-reminder-rise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.task-reminder-popup{padding:23px 18px;border-radius:20px}.task-reminder-actions{flex-direction:column-reverse}.task-reminder-actions button{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.task-reminder-overlay,.task-reminder-popup{animation:none}}
