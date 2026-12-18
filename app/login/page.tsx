@@ -54,6 +54,7 @@ export default function LoginPage() {
         ? await client.auth.signUp({ phone: normalizedPhone(), password, options })
         : await client.auth.signUp({ email: value, password, options });
       if (result.error) { setMessage(result.error.message); return; }
+      if (phoneLogin && result.data.session) { window.location.replace("/"); return; }
       if (phoneLogin) {
         setAwaitingOtp(true);
         setMessage("A verification code has been sent by SMS. Enter it below to activate your account.");
