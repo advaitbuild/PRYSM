@@ -209,7 +209,7 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     isOptionalString(trip.notes, 1000) &&
     Array.isArray(trip.itinerary) && trip.itinerary.length <= 1000 && trip.itinerary.every((item) =>
       hasIdAndTitle(item) && isDateKey(item.date) && item.date >= trip.startDate && item.date <= trip.endDate &&
-      (item.time === undefined || (typeof item.time === "string" && /^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time))) &&
+      (item.time === undefined || (typeof item.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time))) &&
       isOptionalString(item.location, 160) && isOptionalString(item.notes, 1000)
     ) &&
     Array.isArray(trip.packing) && trip.packing.length <= 500 && trip.packing.every((item) =>
