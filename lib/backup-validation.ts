@@ -126,14 +126,20 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     isDateKey(block.date) && validTime(block.startTime) && validTime(block.endTime) &&
     (block.startTime as string) < (block.endTime as string) && isOptionalString(block.taskId, 100)
   )) return { ok: false, error: "The backup time blocks are invalid." };
-  for (let i = 0; i < timeBlocks.length; i++) {
-    const current = timeBlocks[i] as JsonRecord;
-    for (let j = i + 1; j < timeBlocks.length; j++) {
-      const other = timeBlocks[j] as JsonRecord;
-      if (current.date === other.date && (current.startTime as string) < (other.endTime as string) && (current.endTime as string) > (other.startTime as string)) {
-        return { ok: false, error: "The backup contains overlapping time blocks." };
-      }
+  const sortedTimeBlocks = (timeBlocks as JsonRecord[]).slice().sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)) || String(a.startTime).localeCompare(String(b.startTime))
+  );
+  let activeDate = "";
+  let furthestEnd = "";
+  for (const block of sortedTimeBlocks) {
+    const date = String(block.date);
+    const startTime = String(block.startTime);
+    const endTime = String(block.endTime);
+    if (date === activeDate && startTime < furthestEnd) {
+      return { ok: false, error: "The backup contains overlapping time blocks." };
     }
+    if (date !== activeDate || endTime > furthestEnd) furthestEnd = endTime;
+    activeDate = date;
   }
 
   return {
