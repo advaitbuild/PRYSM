@@ -5,16 +5,21 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [otp, setOtp] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const [awaitingOtp, setAwaitingOtp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    // Remove the legacy localStorage session after switching to HttpOnly cookie-backed SSR auth.
     window.localStorage.removeItem("sb-qtezdbntmfpfpbvvctjk-auth-token");
   }, []);
+
+  const isPhone = (value: string) => /^\+?[1-9]\d{7,14}$/.test(value.replace(/[\s()-]/g, ""));
+  const normalizedPhone = () => identifier.replace(/[\s()-]/g, "");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,22 +27,40 @@ export default function LoginPage() {
     setBusy(true);
     setMessage("");
     try {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) {
-        setMessage("Supabase is not configured. Please contact the administrator.");
-        return;
-      }
       const client = createClient();
-      const result = mode === "login"
-        ? await client.auth.signInWithPassword({ email: email.trim(), password })
-        : await client.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/auth/callback?next=/" } });
-      if (result.error) {
-        setMessage(result.error.message);
+      if (awaitingOtp) {
+        const { error } = await client.auth.verifyOtp({ phone: normalizedPhone(), token: otp.trim(), type: "sms" });
+        if (error) { setMessage(error.message); return; }
+        window.location.replace("/");
         return;
       }
-      if (mode === "signup" && !result.data.session) {
-        setMessage("Account created. Check your email to confirm your account, then sign in.");
+      const value = identifier.trim();
+      const phoneLogin = isPhone(value);
+      if (mode === "signup" && !name.trim()) { setMessage("Please enter your name."); return; }
+      if (!phoneLogin && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        setMessage("Enter a valid email address or an international mobile number, e.g. +919876543210.");
+        return;
+      }
+      if (mode === "login") {
+        const result = phoneLogin
+          ? await client.auth.signInWithPassword({ phone: normalizedPhone(), password })
+          : await client.auth.signInWithPassword({ email: value, password });
+        if (result.error) { setMessage(result.error.message); return; }
+        window.location.replace("/");
+        return;
+      }
+      const options = { data: { full_name: name.trim() }, ...(phoneLogin ? {} : { emailRedirectTo: window.location.origin + "/auth/callback?next=/" }) };
+      const result = phoneLogin
+        ? await client.auth.signUp({ phone: normalizedPhone(), password, options })
+        : await client.auth.signUp({ email: value, password, options });
+      if (result.error) { setMessage(result.error.message); return; }
+      if (phoneLogin) {
+        setAwaitingOtp(true);
+        setMessage("A verification code has been sent by SMS. Enter it below to activate your account.");
+        return;
+      }
+      if (!result.data.session) {
+        setMessage("Account created. Check your email to confirm your address, then sign in.");
         return;
       }
       window.location.replace("/");
@@ -55,15 +78,17 @@ export default function LoginPage() {
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
         <form className="auth-form" onSubmit={submit}>
-          <label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-          <label>Password<input required minLength={6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
-          <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
+          {mode === "signup" && !awaitingOtp && <label>Your name<input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="How should we address you?" /></label>}
+          <label>{awaitingOtp ? "Mobile verification code" : "Email or mobile number"}<input required autoComplete={awaitingOtp ? "one-time-code" : "username"} inputMode={awaitingOtp ? "numeric" : "email"} value={awaitingOtp ? otp : identifier} onChange={e => awaitingOtp ? setOtp(e.target.value.replace(/\D/g, "").slice(0, 8)) : setIdentifier(e.target.value)} placeholder={awaitingOtp ? "Enter the SMS code" : "you@example.com or +919876543210"} /></label>
+          {!awaitingOtp && <label>Password<input required minLength={6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>}
+          <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : awaitingOtp ? "Verify mobile number" : mode === "login" ? "Sign in" : "Create account"}</button>
         </form>
         {message && <p role="status" className="auth-message">{message}</p>}
-        {mode === "login" && <Link className="auth-switch" href="/forgot-password">Forgot password?</Link>}
-        <button className="auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>
+        {awaitingOtp && <button className="auth-switch" onClick={() => { setAwaitingOtp(false); setOtp(""); setMessage(""); }}>Change mobile number</button>}
+        {mode === "login" && !awaitingOtp && <Link className="auth-switch" href="/forgot-password">Forgot password?</Link>}
+        {!awaitingOtp && <button className="auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); }}>
           {mode === "login" ? "New to PRYSM? Create account" : "Already have an account? Sign in"}
-        </button>
+        </button>}
       </section>
     </main>
   );
