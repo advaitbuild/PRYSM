@@ -149,7 +149,7 @@ export default function Dashboard() {
     if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}
     else{setMonthlyBudget(20000);setBudgetDraft("20000");}
    }else{
-    setTasks([]);setKanbanColumns(["To Do","In Progress","On Hold","Completed"]);setTimeBlocks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setWaterTargetMl(3000);setWaterEntries([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);
+    setTasks([]);setKanbanColumns(["To Do","In Progress","On Hold","Completed"]);setTimeBlocks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);setWaterTargetMl(3000);setWaterEntries([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);
     setMonthlyBudget(20000);setBudgetDraft("20000");
    }
    const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});
