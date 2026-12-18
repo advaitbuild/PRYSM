@@ -80,13 +80,12 @@ export function WeatherHeader() {
     };
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as WeatherLocation;
-        if (typeof parsed.name === "string" && Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) {
-          refresh(parsed);
-        } else {
-          window.localStorage.removeItem(STORAGE_KEY);
-        }
+      const parsed = saved ? JSON.parse(saved) as WeatherLocation : null;
+      if (parsed && (typeof parsed.name !== "string" || !Number.isFinite(parsed.latitude) || !Number.isFinite(parsed.longitude))) {
+        window.localStorage.removeItem(STORAGE_KEY);
+      }
+      if (parsed && parsed.name !== "Current location") {
+        refresh(parsed);
       } else if ("geolocation" in navigator) {
         navigator.geolocation.getCurrentPosition(
           position => refresh({
@@ -94,9 +93,16 @@ export function WeatherHeader() {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
           }),
-          () => { if (active) setNeedsLocation(true); },
+          () => {
+            if (active) {
+              if (parsed) refresh(parsed);
+              else setNeedsLocation(true);
+            }
+          },
           { enableHighAccuracy: false, timeout: 10000, maximumAge: 15 * 60 * 1000 },
         );
+      } else if (parsed) {
+        refresh(parsed);
       } else {
         setNeedsLocation(true);
       }
