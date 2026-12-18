@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, CalendarDays, Calculator, Plus, Trash2, Wallet, Target, CreditCard, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Plus, Trash2, CreditCard } from "lucide-react";
 
 export type FinanceAsset = { id: string; name: string; category: string; kind: "asset" | "liability"; value: number; updatedAt: string };
 export type SavingsGoal = { id: string; title: string; target: number; current: number; targetDate?: string; createdAt: string };
