@@ -62,6 +62,41 @@ export default function SettingsPage() {
   });
  },[supabaseKey,supabaseUrl]);
 
+ async function connectGoogle(){
+  if(googleBusy)return;
+  setGoogleBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const {error}=await client.auth.linkIdentity({
+    provider:"google",
+    options:{
+     redirectTo:window.location.origin+"/auth/callback?next=/settings",
+     scopes:"openid email profile",
+     queryParams:{prompt:"select_account"}
+    }
+   });
+   if(error)setMessage("Google account could not be connected: "+error.message);
+  }catch(error){
+   setMessage("Google account could not be connected: "+(error instanceof Error?error.message:"unknown error"));
+  }finally{setGoogleBusy(false);}
+ }
+ async function disconnectGoogle(){
+  if(!window.confirm("Disconnect this Google sign-in identity from PRYSM? Google service permissions, if any, are managed separately."))return;
+  setGoogleBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const {data,error}=await client.auth.getUserIdentities();
+   if(error)throw error;
+   const identity=data.identities.find(item=>item.provider==="google");
+   if(!identity)throw new Error("No Google identity is linked.");
+   if(data.identities.length<2)throw new Error("Add another sign-in method before disconnecting Google, so you do not lose access to your account.");
+   const {error:unlinkError}=await client.auth.unlinkIdentity(identity);
+   if(unlinkError)throw unlinkError;
+   setGoogleConnected(false);setGoogleEmail("");setMessage("Google sign-in identity disconnected.");
+  }catch(error){
+   setMessage("Could not disconnect Google: "+(error instanceof Error?error.message:"unknown error"));
+  }finally{setGoogleBusy(false);}
+ }
  function resetEditor(){setEditingId(null);setKind("bank");setName("");setBankName("");setLinkedAccountId("");setLast4("");}
  async function saveMethod(e:React.FormEvent){
   e.preventDefault();if(!userId||!name.trim())return;
