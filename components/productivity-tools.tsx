@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Circle, Clock3, GripVertical, Plus, Trash2 } from "lucide-react";
+import { ArrowUp, CheckCircle2, GripVertical, Plus, Trash2 } from "lucide-react";
 
-type BoardTask = { id: string; title: string; area: string; due: string; priority: "High" | "Medium" | "Low"; done: boolean; status?: string; projectId?: string };
+type BoardTask = { id: string; title: string; area: string; due: string; priority: "High" | "Medium" | "Low"; done: boolean; status?: string; createdAt?: string; completedAt?: string; dueTime?: string; projectId?: string };
 type FocusSession = { id: string; date: string; minutes: number; taskTitle?: string };
 export type TimeBlock = { id: string; taskId?: string; title: string; date: string; startTime: string; endTime: string };
 
