@@ -253,7 +253,7 @@ export default function SettingsPage() {
 
   <section className="settings-card" style={{marginTop:14}}>
    <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Backup & recovery</b></div>
-   <p>Download a private JSON backup of your workspace and payment methods, or restore one created by this PRYSM account. Backups are not stored on PRYSM servers.</p>
+   <p>Download a private JSON backup of your workspace and payment methods, or restore one created by this PRYSM account. Downloaded exports stay with you; optional private cloud restore points are stored in your Supabase workspace.</p>
    <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
     <button className="primary-button" type="button" disabled={backupBusy||loading||!userId} onClick={exportBackup}><Download size={15}/>{backupBusy?"Preparing backup…":"Download backup"}</button>
     <label className="outline-button" style={{display:"inline-flex",alignItems:"center",gap:8,cursor:restoreBusy?"wait":"pointer",opacity:restoreBusy?0.6:1}}>
