@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowUpRight, CalendarDays, Check, CheckCircle2, Clock3, FileLock2, FileText, MapPin, Plus, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, Clock3, FileText, MapPin, Plus, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
 
 export type VaultDocument = {
   id: string; title: string; category: string; issuer?: string; referenceNumber?: string;
