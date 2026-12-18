@@ -55,3 +55,19 @@ test("malformed goals, habits, budgets and recurring entries are rejected", () =
   ];
   for (const workspace of invalid) assert.equal(validateWorkspaceBackup(workspace).ok, false);
 });
+
+import { buildExpensesCsv } from "../../lib/finance/csv.ts";
+
+test("finance CSV quotes cells and neutralizes spreadsheet formulas", () => {
+  const csv = buildExpensesCsv([{
+    date: "2026-12-18",
+    title: '=HYPERLINK("https://bad.example","click")',
+    category: "Food, dining",
+    amount: 125.5,
+    paymentMethod: 'UPI "personal"',
+  }]);
+  assert.ok(csv.startsWith("\\uFEFF\"Date\""));
+  assert.ok(csv.includes("'=HYPERLINK(\"\"https://bad.example\"\",\"\"click\"\")"));
+  assert.ok(csv.includes("\"Food, dining\""));
+  assert.ok(csv.includes("\"UPI \"\"personal\"\"\""));
+});
