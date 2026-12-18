@@ -37,7 +37,7 @@ async function getNearestMetar(latitude: number, longitude: number) {
   ].join(",");
   const params = new URLSearchParams({ bbox, hours: "2", format: "json" });
   const response = await fetch(`https://aviationweather.gov/api/data/metar?${params}`, {
-    headers: { Accept: "application/json", "User-Agent": "PRYSM personal weather header (contact: support@prysm.app)" },
+    headers: { Accept: "application/json", "User-Agent": "PRYSM/1.0" },
     cache: "no-store",
     signal: AbortSignal.timeout(9000),
   });
