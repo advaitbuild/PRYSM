@@ -20,7 +20,11 @@ export function KanbanBoard({ tasks, columns, onColumnsChange, onMove, onEdit, o
 }) {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [newColumn, setNewColumn] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("All priorities");
+  const [areaFilter, setAreaFilter] = useState("All categories");
   const safeColumns = columns.length ? columns : ["To Do", "In Progress", "On Hold", "Completed"];
+  const areas = Array.from(new Set(tasks.map((task) => task.area).filter(Boolean))).sort();
+  const visibleTasks = tasks.filter((task) => (priorityFilter === "All priorities" || task.priority === priorityFilter) && (areaFilter === "All categories" || task.area === areaFilter));
   const addColumn = () => {
     const name = newColumn.trim();
     if (!name || safeColumns.some((column) => column.toLowerCase() === name.toLowerCase())) return;
@@ -35,11 +39,11 @@ export function KanbanBoard({ tasks, columns, onColumnsChange, onMove, onEdit, o
   return <section className="productivity-page">
     <div className="productivity-toolbar">
       <div><span className="eyebrow">VISUAL WORKFLOW</span><p>Move work forward. Drag a card between stages or change its status from the card.</p></div>
-      <button className="primary-button" onClick={onAddTask}><Plus size={15}/> Add task</button>
+      <div className="kanban-toolbar-actions"><div className="kanban-filter-row"><label>Priority<select value={priorityFilter} onChange={(event) => setPriorityFilter(event.target.value)}><option>All priorities</option><option>High</option><option>Medium</option><option>Low</option></select></label><label>Category<select value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}><option>All categories</option>{areas.map((area) => <option key={area}>{area}</option>)}</select></label></div><button className="primary-button" onClick={onAddTask}><Plus size={15}/> Add task</button></div>
     </div>
     <div className="kanban-board" aria-label="Kanban board">
       {safeColumns.map((column) => {
-        const items = tasks.filter((task) => statusOf(task) === column);
+        const items = visibleTasks.filter((task) => statusOf(task) === column);
         return <section className="kanban-column" key={column} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (draggedId) onMove(draggedId, column); setDraggedId(null); }}>
           <div className="kanban-column-head"><div><span className="kanban-column-dot"/><b>{column}</b><em>{items.length}</em></div>{column !== "Completed" && safeColumns.length > 2 && <button className="icon-quiet" title={"Remove " + column} aria-label={"Remove " + column} onClick={() => removeColumn(column)}><Trash2 size={13}/></button>}</div>
           <div className="kanban-card-list">
