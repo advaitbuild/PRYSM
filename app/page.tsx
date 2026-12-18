@@ -152,8 +152,11 @@ export default function Dashboard() {
     if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}
     else{setMonthlyBudget(20000);setBudgetDraft("20000");}
    }else{
-    setTasks([]);setKanbanColumns(["To Do","In Progress","On Hold","Completed"]);setTimeBlocks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);setWaterTargetMl(3000);setWaterEntries([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);
-    setMonthlyBudget(20000);setBudgetDraft("20000");
+    setTasks([]);setKanbanColumns(["To Do","In Progress","On Hold","Completed"]);setTimeBlocks([]);
+    setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);
+    setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);
+    setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);
+    setWaterTargetMl(3000);setWaterEntries([]);setMonthlyBudget(20000);setBudgetDraft("20000");
    }
    const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});
    if(!alive)return;
@@ -166,7 +169,7 @@ export default function Dashboard() {
   const {data:listener}=supabase.auth.onAuthStateChange((event)=>{
    if(event==="SIGNED_OUT"){
     setHydrated(false);setCloudUserId(null);setAccountEmail("");setAccountName("Your space");setWaterTargetMl(3000);setWaterEntries([]);setPaymentMethods([]);
-    setTasks([]);setKanbanColumns(["To Do","In Progress","On Hold","Completed"]);setTimeBlocks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);
+    setTasks([]);setKanbanColumns(["To Do","In Progress","On Hold","Completed"]);setTimeBlocks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);
     setMonthlyBudget(20000);setBudgetDraft("20000");
     window.location.replace("/login");
    }
