@@ -27,7 +27,7 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
 
 function parseImdObservation(date?: string, time?: string) {
   if (!date || !time) return null;
-  const value = new Date(`${date.trim()}T${time.trim()}+05:30`);
+  const value = new Date(`${date.trim()}T${time.trim()}Z`);
   return Number.isNaN(value.getTime()) ? null : value;
 }
 
