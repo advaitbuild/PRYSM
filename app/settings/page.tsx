@@ -8,6 +8,7 @@ import { validateWorkspaceBackup } from "@/lib/backup-validation";
 type Status = { status: string; integrations: { supabase: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
 type PaymentMethod = { id:string; kind:Kind; name:string; bank_name:string|null; linked_account_id:string|null; last4:string|null; active:boolean };
+type AutoBackup = { id:string; created_at:string; payload:Record<string,unknown>; payment_methods:unknown[] };
 const labels:Record<Kind,string>={bank:"Bank account",upi:"UPI app",credit:"Credit card",debit:"Debit card",cash:"Cash",wallet:"Wallet",netbanking:"Net banking",other:"Other"};
 const items = [
  { key:"supabase", title:"Cloud workspace", detail:"Secure sign-in and private cloud sync for your workspace data.", icon:Cloud, setup:"Add the Supabase project URL and publishable key to Vercel, then run the SQL files in supabase/." },
@@ -32,12 +33,22 @@ export default function SettingsPage() {
  const [editingId,setEditingId]=useState<string|null>(null);
  const [backupBusy,setBackupBusy]=useState(false);
  const [restoreBusy,setRestoreBusy]=useState(false);
+ const [autoBackups,setAutoBackups]=useState<AutoBackup[]>([]);
+ const [autoBackupLoading,setAutoBackupLoading]=useState(false);
+ const [restorePointBusy,setRestorePointBusy]=useState(false);
  const [theme,setTheme]=useState<"light"|"dark">("light");
  useEffect(()=>{const saved=window.localStorage.getItem("prysm-theme");const next=saved==="dark"?"dark":"light";setTheme(next);document.documentElement.dataset.theme=next;},[]);
  function toggleTheme(event:React.MouseEvent<HTMLButtonElement>){const next=theme==="dark"?"light":"dark";const root=document.documentElement;root.style.setProperty("--theme-x",event.clientX+"px");root.style.setProperty("--theme-y",event.clientY+"px");const apply=()=>{setTheme(next);window.localStorage.setItem("prysm-theme",next);root.dataset.theme=next;};const viewDocument=document as Document & {startViewTransition?:(callback:()=>void)=>{finished:Promise<void>}};if(viewDocument.startViewTransition){viewDocument.startViewTransition(apply);}else apply();}
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+ async function loadAutoBackups(uid:string) {
+  setAutoBackupLoading(true);
+  const {data,error}=await createClient().from("workspace_backups").select("id,created_at,payload,payment_methods").eq("user_id",uid).order("created_at",{ascending:false}).limit(30);
+  if(error){setAutoBackups([]);setMessage("Automatic backup history could not load: "+error.message);}
+  else setAutoBackups((data??[]) as AutoBackup[]);
+  setAutoBackupLoading(false);
+ }
  async function loadMethods(uid:string) {
   const client=createClient();
   const {data,error}=await client.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",uid).order("created_at",{ascending:true});
@@ -57,7 +68,7 @@ export default function SettingsPage() {
    setGoogleConnected(Boolean(googleIdentity));
    const identityEmail = googleIdentity?.identity_data?.email;
    setGoogleEmail(typeof identityEmail === "string" ? identityEmail : "");
-   await loadMethods(user.id);
+   await Promise.all([loadMethods(user.id),loadAutoBackups(user.id)]);
    setLoading(false);
   });
  },[supabaseKey,supabaseUrl]);
@@ -136,7 +147,7 @@ export default function SettingsPage() {
    const link=document.createElement("a");
    link.href=href;link.download="prysm-backup-"+new Date().toISOString().slice(0,10)+".json";
    document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(href);
-   setMessage("Backup downloaded. Store this file somewhere private and secure.");
+   setMessage("Backup downloaded. Workspace data and document metadata are included; private vault file binaries remain in Storage.");
   }catch(error){
    setMessage("Backup could not be created: "+(error instanceof Error?error.message:"unknown error"));
   }finally{setBackupBusy(false);}
@@ -176,6 +187,43 @@ export default function SettingsPage() {
    setMessage("Restore failed: "+(error instanceof Error?error.message:"unknown error")+". No existing payment methods were deleted; if the workspace save completed, refresh to verify it.");
   }finally{setRestoreBusy(false);}
  }
+ async function createRestorePoint(){
+  if(!userId)return;
+  setRestorePointBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const [{data:workspace,error:workspaceError},{data:paymentData,error:paymentError}]=await Promise.all([
+    client.from("workspace_state").select("payload").eq("user_id",userId).maybeSingle(),
+    client.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active,created_at,updated_at").eq("owner_id",userId).order("created_at",{ascending:true})
+   ]);
+   if(workspaceError)throw workspaceError;if(paymentError)throw paymentError;
+   const payload=workspace?.payload??{};
+   if(JSON.stringify(payload).length>2*1024*1024)throw new Error("Workspace is above the 2 MB cloud restore-point limit. Use Download backup for a larger export.");
+   const {error}=await client.from("workspace_backups").insert({user_id:userId,payload,payment_methods:paymentData??[]});
+   if(error)throw error;
+   const {data:rows}=await client.from("workspace_backups").select("id").eq("user_id",userId).order("created_at",{ascending:false});
+   const excess=(rows??[]).slice(30).map((row:{id:string})=>row.id);
+   if(excess.length)await client.from("workspace_backups").delete().eq("user_id",userId).in("id",excess);
+   await loadAutoBackups(userId);setMessage("A private cloud restore point has been created.");
+  }catch(error){setMessage("Restore point could not be created: "+(error instanceof Error?error.message:"unknown error"));}
+  finally{setRestorePointBusy(false);}
+ }
+ async function restoreCloudBackup(id:string){
+  if(!userId)return;
+  try{
+   const {data,error}=await createClient().from("workspace_backups").select("payload,payment_methods").eq("id",id).eq("user_id",userId).maybeSingle();
+   if(error)throw error;if(!data)throw new Error("Restore point not found for this account.");
+   const backup={format:"PRYSM_BACKUP",version:1,userId,workspace:data.payload,paymentMethods:data.payment_methods};
+   const file=new File([JSON.stringify(backup)],"prysm-cloud-restore.json",{type:"application/json"});
+   await restoreBackup(file);
+  }catch(error){setMessage("Cloud restore failed: "+(error instanceof Error?error.message:"unknown error"));}
+ }
+ async function deleteAutoBackup(id:string){
+  if(!userId||!window.confirm("Delete this restore point permanently?"))return;
+  const {error}=await createClient().from("workspace_backups").delete().eq("id",id).eq("user_id",userId);
+  if(error)setMessage("Restore point could not be deleted: "+error.message);
+  else{setAutoBackups(previous=>previous.filter(item=>item.id!==id));setMessage("Restore point deleted.");}
+ }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
   <section className="settings-card settings-preferences"><div><div className="settings-preference-icon">{theme==="dark"?<Moon size={18}/>:<Sun size={18}/>}</div><div><b>Appearance</b><p>Choose a comfortable look across your entire workspace.</p></div></div><button type="button" className="outline-button theme-toggle" onClick={toggleTheme}>{theme==="dark"?"Dark mode":"Light mode"} <span className="theme-switch"><i/></span></button></section>
@@ -214,6 +262,14 @@ export default function SettingsPage() {
     </label>
    </div>
    <p style={{fontSize:12,marginBottom:0}}>Restore only accepts a backup from the currently signed-in account. It replaces workspace data after confirmation and merges payment methods without deleting existing records. Keep multiple dated backups in a private location.</p>
+  </section>
+
+  <section className="settings-card auto-backup-card" style={{marginTop:14}}>
+   <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Automatic cloud restore points</b></div>
+   <p>PRYSM creates a private restore point before the first workspace change in each 24-hour period. It keeps up to 30 restore points per account; automatic snapshots are skipped when the previous workspace payload exceeds 2 MB.</p>
+   <button className="primary-button" type="button" disabled={restorePointBusy||loading||!userId} onClick={createRestorePoint}>{restorePointBusy?"Creating…":"Create restore point now"}</button>
+   <div className="auto-backup-list">{autoBackupLoading?<p>Loading restore history…</p>:autoBackups.length===0?<p>No cloud restore points yet. PRYSM will create one automatically after your next workspace update, or you can create one now.</p>:autoBackups.map(item=><div className="auto-backup-row" key={item.id}><div><b>{new Date(item.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</b><small>Workspace data + payment methods · private to this account</small></div><button className="outline-button" type="button" disabled={restoreBusy} onClick={()=>void restoreCloudBackup(item.id)}>Restore</button><button className="icon-quiet" type="button" aria-label="Delete restore point" onClick={()=>void deleteAutoBackup(item.id)}><X size={15}/></button></div>)}</div>
+   <p style={{fontSize:11,marginBottom:0}}>Cloud restore points include document metadata, not the private file binaries. File access remains protected by the Document Vault's Storage policies. Keep occasional downloaded backups as an additional copy.</p>
   </section>
 
   <button className="settings-signout" onClick={async()=>{if(supabaseUrl&&supabaseKey){await createClient().auth.signOut();window.location.href="/login";}}}><LogOut size={16}/> Sign out</button>
