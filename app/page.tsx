@@ -140,7 +140,7 @@ export default function Dashboard() {
    if(!user){window.location.replace("/login");return;}
    setAccountEmail(user.email??user.phone??"");
    const profileName=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim():"";
-   setAccountName(profileName||user.email?.split("@")[0]||"Your space");
+   if(!profileName){window.location.replace("/complete-profile");return;}\n   setAccountName(profileName);
    const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
    if(cloudError){setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");return;}
@@ -274,7 +274,7 @@ export default function Dashboard() {
  const todayTasks=tasks.filter(t=>!t.done&&(dateInputValue(t.due)===todayDate||isOverdue(t)));
  const upcomingItems=[...tasks.filter(t=>!t.done&&dateInputValue(t.due)>todayDate).map(t=>({id:t.id,title:t.title,date:dateInputValue(t.due),kind:"Task",area:t.area})),...projects.filter(p=>p.due&&p.due>=todayDate).map(p=>({id:p.id,title:p.name,date:p.due!,kind:"Project",area:p.category}))].filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);
  const activeProjects=projects.filter(p=>{const linked=tasks.filter(t=>t.projectId===p.id);return linked.some(t=>!t.done)||(p.due&&p.due>=todayDate)||(!linked.length&&projectProgress(p)<100);}).slice(0,4);
- const greeting=new Date().getHours()<12?"Good morning":new Date().getHours()<17?"Good afternoon":"Good evening";
+ const greeting=new Date().getHours()<12?"Morning":new Date().getHours()<17?"Afternoon":"Evening";
  const dateHeading=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  function exportFinanceCsv(){
   const csv=buildExpensesCsv(financeExpenses.map(expense=>({
