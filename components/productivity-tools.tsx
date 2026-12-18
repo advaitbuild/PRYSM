@@ -113,10 +113,13 @@ export function ProductivityAnalytics({ tasks, focusSessions, blocks }: { tasks:
   const recentDays = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today + "T12:00:00"); date.setDate(date.getDate() - (6 - index));
     const key = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
-    return { key, label: date.toLocaleDateString("en-IN", { weekday: "short" }), minutes: focusSessions.filter((session) => session.date === key).reduce((sum, session) => sum + session.minutes, 0), blocks: blocks.filter((block) => block.date === key).length };
+    return { key, label: date.toLocaleDateString("en-IN", { weekday: "short" }), minutes: focusSessions.filter((session) => session.date === key).reduce((sum, session) => sum + session.minutes, 0), completed: tasks.filter((task) => task.completedAt?.slice(0, 10) === key).length, blocks: blocks.filter((block) => block.date === key).length };
   });
   const maxMinutes = Math.max(60, ...recentDays.map((day) => day.minutes));
   const rate = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  const weeklyCompleted = recentDays.reduce((sum, day) => sum + day.completed, 0);
+  const productiveDays = recentDays.filter((day) => day.completed > 0 || day.minutes > 0).length;
+  const monthlyCompleted = tasks.filter((task) => task.completedAt?.slice(0, 7) === today.slice(0, 7)).length;
   return <section className="productivity-page">
     <div className="productivity-toolbar"><div><span className="eyebrow">YOUR MOMENTUM</span><p>A clear picture of completed work, pending tasks and time invested in focus.</p></div></div>
     <div className="analytics-metrics">
@@ -125,7 +128,7 @@ export function ProductivityAnalytics({ tasks, focusSessions, blocks }: { tasks:
       <div className="surface analytics-metric"><span>OVERDUE</span><strong>{overdue}</strong><small>Unfinished past-due tasks</small></div>
       <div className="surface analytics-metric"><span>FOCUS TIME</span><strong>{(focusMinutes / 60).toFixed(1)}h</strong><small>{focusSessions.length} completed sessions</small></div>
     </div>
-    <div className="surface analytics-chart"><div className="surface-head"><div><div className="eyebrow">LAST 7 DAYS</div><h3>Focus activity</h3></div><span>Minutes</span></div><div className="analytics-bars">{recentDays.map((day) => <div className="analytics-bar" key={day.key}><b>{day.minutes || "—"}</b><div className="analytics-bar-track"><i style={{ height: Math.max(day.minutes ? 5 : 0, day.minutes / maxMinutes * 100) + "%" }}/></div><small>{day.label}</small><em>{day.blocks} blocks</em></div>)}</div></div>
-    <div className="surface analytics-note"><CheckCircle2 size={17}/><p>Analytics are calculated from your PRYSM workspace. Historical completion trends will become more meaningful as tasks and focus sessions are tracked over time.</p></div>
+    <div className="surface analytics-chart"><div className="surface-head"><div><div className="eyebrow">LAST 7 DAYS</div><h3>Focus activity</h3></div><span>Minutes</span></div><div className="analytics-bars">{recentDays.map((day) => <div className="analytics-bar" key={day.key}><b>{day.minutes || "—"}</b><div className="analytics-bar-track"><i style={{ height: Math.max(day.minutes ? 5 : 0, day.minutes / maxMinutes * 100) + "%" }}/></div><small>{day.label}</small><em>{day.completed} done · {day.blocks} blocks</em></div>)}</div></div>
+    <div className="analytics-period-summary"><div className="surface"><span>COMPLETED · LAST 7 DAYS</span><strong>{weeklyCompleted}</strong></div><div className="surface"><span>PRODUCTIVE DAYS · LAST 7 DAYS</span><strong>{productiveDays}/7</strong></div><div className="surface"><span>COMPLETED · THIS MONTH</span><strong>{monthlyCompleted}</strong></div></div>\n    <div className="surface analytics-note"><CheckCircle2 size={17}/><p>Completion history starts tracking when a task is marked complete. Older tasks remain included in the overall completion rate, but are not assigned invented historical dates.</p></div>
   </section>;
 }
