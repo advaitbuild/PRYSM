@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Moon, Sun, Keyboard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 
@@ -29,6 +29,9 @@ export default function SettingsPage() {
  const [editingId,setEditingId]=useState<string|null>(null);
  const [backupBusy,setBackupBusy]=useState(false);
  const [restoreBusy,setRestoreBusy]=useState(false);
+ const [theme,setTheme]=useState<"light"|"dark">("light");
+ useEffect(()=>{const saved=window.localStorage.getItem("prysm-theme");const next=saved==="dark"?"dark":"light";setTheme(next);document.documentElement.dataset.theme=next;},[]);
+ function toggleTheme(){const next=theme==="dark"?"light":"dark";setTheme(next);window.localStorage.setItem("prysm-theme",next);document.documentElement.dataset.theme=next;}
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -132,6 +135,8 @@ export default function SettingsPage() {
  }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
+  <section className="settings-card settings-preferences"><div><div className="settings-preference-icon">{theme==="dark"?<Moon size={18}/>:<Sun size={18}/>}</div><div><b>Appearance</b><p>Choose a comfortable look across your entire workspace.</p></div></div><button type="button" className="outline-button theme-toggle" onClick={toggleTheme}>{theme==="dark"?"Dark mode":"Light mode"} <span className="theme-switch"><i/></span></button></section>
+  <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
   <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=status?.integrations[item.key]??false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={19}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p style={{margin:"8px 0 0",fontSize:11}}>{item.setup}</p>}</div></section>})}</div>
 
   <section className="settings-card payment-settings-card">
