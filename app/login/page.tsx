@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -12,6 +12,35 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "google_auth_failed") {
+      setMessage("Google sign-in could not be completed. Please try again.");
+    }
+  }, []);
+
+  async function continueWithGoogle() {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const client = createClient();
+      const { error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + "/auth/callback?next=/",
+          scopes: "openid email profile",
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) setMessage(error.message);
+    } catch {
+      setMessage("Google sign-in is not available right now. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,6 +101,10 @@ export default function LoginPage() {
         <div className="auth-brand">PRYSM</div>
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
+        <button type="button" className="auth-google" onClick={continueWithGoogle} disabled={busy}>
+          <GoogleMark /> <span>{busy ? "Connecting…" : "Continue with Google"}</span>
+        </button>
+        <div className="auth-divider"><span>or continue with email</span></div>
         <form className="auth-form" onSubmit={submit}>
           {mode === "signup" && <label>Your name<input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="How should we address you?" /></label>}
           <label>Email address<input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
@@ -87,4 +120,8 @@ export default function LoginPage() {
       </section>
     </main>
   );
+}
+
+function GoogleMark() {
+  return <svg aria-hidden="true" viewBox="0 0 48 48" width="18" height="18"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.9c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.38 37.98 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.45-4.88 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>;
 }

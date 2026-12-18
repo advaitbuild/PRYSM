@@ -549,3 +549,17 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 
 /* Circular appearance reveal, anchored to the toggle interaction. */
 ::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal .78s cubic-bezier(.2,.75,.25,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
+
+
+/* Google OAuth controls */
+.auth-google{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid var(--line,rgba(128,128,128,.28));border-radius:13px;background:var(--surface,rgba(255,255,255,.72));color:var(--text,#202124);font:inherit;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.auth-google:hover{background:var(--surface-hover,rgba(128,128,128,.1));border-color:rgba(128,128,128,.5);transform:translateY(-1px)}
+.auth-google:disabled{opacity:.6;cursor:wait;transform:none}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:var(--muted,#888);font-size:11px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:var(--line,rgba(128,128,128,.22))}
+.google-connection-card{margin-bottom:14px}
+.settings-google-top{display:flex;gap:13px;align-items:flex-start}
+.settings-google-copy{flex:1}
+.settings-google-copy p{margin:5px 0 0}
+.settings-google-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:560px){.settings-google-bottom{align-items:stretch}.settings-google-bottom .primary-button,.settings-google-bottom .outline-button{width:100%;justify-content:center}}
