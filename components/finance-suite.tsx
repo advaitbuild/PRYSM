@@ -29,7 +29,7 @@ export function FinanceSuite({ assets, setAssets, savingsGoals, setSavingsGoals,
   const assetsTotal = assets.filter(x=>x.kind==="asset").reduce((s,x)=>s+x.value,0);
   const liabilitiesTotal = assets.filter(x=>x.kind==="liability").reduce((s,x)=>s+x.value,0);
   const netWorth = assetsTotal-liabilitiesTotal;
-  useEffect(() => { setSnapshots(previous => { const last=previous[previous.length-1]; if(last?.date===todayKey() && last.value===netWorth) return previous; return [...previous, {date:todayKey(), value:netWorth}].slice(-365); }); }, [netWorth, setSnapshots]);
+  useEffect(() => { setSnapshots(previous => { const last=previous[previous.length-1]; if(last?.date===todayKey()) { if(last.value===netWorth) return previous; return [...previous.slice(0,-1), {date:todayKey(), value:netWorth}]; } return [...previous, {date:todayKey(), value:netWorth}].slice(-365); }); }, [netWorth, setSnapshots]);
   const activeSubscriptions = subscriptions.filter(x=>x.active);
   const monthlySubscriptions = activeSubscriptions.reduce((s,x)=>s+monthlyCost(x),0);
   const selectedExpenses = expenses.filter(x=>dateKey(x.date)===selectedDate);
@@ -38,7 +38,7 @@ export function FinanceSuite({ assets, setAssets, savingsGoals, setSavingsGoals,
   const calculatorResult = useMemo(() => {
     const p=Math.max(0,Number(principal)||0), annual=Math.max(0,Number(rate)||0)/100, n=Math.max(1,Number(years)||1), months=Math.round(n*12), monthlyRate=annual/12, contribution=Math.max(0,Number(monthly)||0);
     if(calculator==="EMI" || calculator==="Loan payoff") { const emi=monthlyRate===0?p/months:p*monthlyRate*Math.pow(1+monthlyRate,months)/(Math.pow(1+monthlyRate,months)-1); return {primary:emi,secondary:emi*months-p,label:"Monthly EMI",detail:"Total interest over the selected tenure"}; }
-    if(calculator==="SIP") { const fv=monthlyRate===0?contribution*months:contribution*(Math.pow(1+monthlyRate,months)-1)/monthlyRate; return {primary:fv,secondary:fv-contribution*months,label:"Estimated SIP value",detail:"Estimated growth (illustrative, not guaranteed)"}; }
+    if(calculator==="SIP" || calculator==="Savings projection") { const fv=monthlyRate===0?contribution*months:contribution*(Math.pow(1+monthlyRate,months)-1)/monthlyRate; return {primary:fv,secondary:fv-contribution*months,label:"Estimated SIP value",detail:"Estimated growth (illustrative, not guaranteed)"}; }
     const comp=Math.max(1,Number(compoundN)||1); const fv=p*Math.pow(1+annual/comp,comp*n); return {primary:fv,secondary:fv-p,label:calculator==="FD maturity"?"Maturity value":"Future value",detail:"Estimated interest earned"};
   },[calculator,principal,rate,years,monthly,compoundN]);
   const resetForm=()=>{setName("");setAmount("");setCategory("Savings");setKind("asset");setTargetDate("");setFrequency("monthly");setNextDate(todayKey());};
