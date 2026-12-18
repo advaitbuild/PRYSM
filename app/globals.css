@@ -654,3 +654,9 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 .analytics-period-summary span{font-size:9px;letter-spacing:.8px;color:var(--muted);font-weight:700}
 .analytics-period-summary strong{font-size:23px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
 @media(max-width:620px){.analytics-period-summary{grid-template-columns:1fr 1fr}.analytics-period-summary .surface:last-child{grid-column:1/-1}}
+
+.kanban-toolbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kanban-filter-row{display:flex;align-items:center;gap:7px}
+.kanban-filter-row label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}
+.kanban-filter-row select{max-width:140px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:10px}
+@media(max-width:620px){.kanban-toolbar-actions{width:100%;justify-content:space-between}.kanban-filter-row{flex:1}.kanban-filter-row label{flex:1;min-width:0}.kanban-filter-row select{width:100%;max-width:none;min-width:0}}
