@@ -576,3 +576,75 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 @keyframes task-reminder-fade{from{opacity:0}to{opacity:1}}@keyframes task-reminder-rise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.task-reminder-popup{padding:23px 18px;border-radius:20px}.task-reminder-actions{flex-direction:column-reverse}.task-reminder-actions button{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.task-reminder-overlay,.task-reminder-popup{animation:none}}
+
+/* Selected productivity suite */
+.productivity-page{display:grid;gap:18px;min-width:0}
+.productivity-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.productivity-toolbar p{margin:6px 0 0;color:var(--muted);font-size:12px}
+.kanban-board{display:grid;grid-auto-columns:minmax(238px,1fr);grid-auto-flow:column;gap:12px;overflow-x:auto;padding:2px 2px 12px;align-items:start}
+.kanban-column{min-height:310px;padding:12px;border:1px solid var(--line);border-radius:17px;background:var(--surface-soft,rgba(255,255,255,.025))}
+.kanban-column-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.kanban-column-head>div{display:flex;align-items:center;gap:9px;min-width:0}
+.kanban-column-head b{font-size:12px;font-weight:650}
+.kanban-column-head em{font-style:normal;font-size:10px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:3px 7px;border-radius:99px}
+.kanban-column-dot{width:7px;height:7px;border-radius:50%;background:#8d78ef;box-shadow:0 0 0 4px rgba(141,120,239,.1)}
+.kanban-card-list{display:grid;gap:9px}
+.kanban-card{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 4px 16px rgba(0,0,0,.04);cursor:grab;min-width:0}
+.kanban-card.is-dragging{opacity:.48;transform:scale(.98)}
+.kanban-card-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted)}
+.kanban-card-title{display:block;width:100%;padding:9px 0 7px;text-align:left;color:var(--text);font-size:13px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.kanban-card-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px}
+.kanban-card-actions{display:flex;align-items:center;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.kanban-card-actions select{flex:1;min-width:0;border:0;background:transparent;color:var(--muted);font-size:10px;outline:none}
+.kanban-empty{display:grid;place-items:center;min-height:88px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:11px;text-align:center;padding:12px}
+.kanban-add-column{display:flex;gap:7px;align-items:center;min-width:230px;padding:10px;border:1px dashed var(--line);border-radius:15px}
+.kanban-add-column input{width:100%;min-width:0;border:0;background:transparent;color:var(--text);font-size:12px;outline:none}
+.kanban-add-column .outline-button{white-space:nowrap}
+.timeblock-layout{display:grid;grid-template-columns:minmax(250px,.8fr) minmax(0,1.4fr);gap:16px}
+.timeblock-form,.timeblock-agenda{padding:20px}
+.timeblock-form h3{margin:7px 0 18px;font-size:19px;letter-spacing:-.5px}
+.timeblock-form label,.timeblock-date{display:grid;gap:7px;margin:12px 0;color:var(--muted);font-size:11px}
+.timeblock-form input,.timeblock-form select,.timeblock-date input{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.timeblock-time-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.timeblock-form .primary-button{width:100%;justify-content:center;margin-top:10px}
+.form-error{color:#e37b7b;font-size:11px}
+.timeblock-agenda .surface-head h3{margin:5px 0 0;font-size:17px}
+.timeblock-row{display:grid;grid-template-columns:52px 8px minmax(0,1fr) 28px;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}
+.timeblock-row:last-child{border-bottom:0}
+.timeblock-time{display:grid;gap:3px;font-variant-numeric:tabular-nums}
+.timeblock-time b{font-size:12px;color:var(--text)}
+.timeblock-time span{font-size:10px;color:var(--muted)}
+.timeblock-mark{height:34px;width:3px;border-radius:5px;background:#8d78ef}
+.timeblock-copy{display:grid;gap:4px;min-width:0}
+.timeblock-copy b{font-size:12px;overflow-wrap:anywhere}
+.timeblock-copy small{font-size:10px;color:var(--muted)}
+.analytics-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.analytics-metric{padding:18px;display:grid;gap:8px}
+.analytics-metric>span{font-size:9px;letter-spacing:1px;color:var(--muted);font-weight:700}
+.analytics-metric strong{font-size:29px;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.analytics-metric small{font-size:10px;color:var(--muted)}
+.analytics-chart{padding:20px}
+.analytics-chart .surface-head h3{margin:5px 0 0;font-size:17px}
+.analytics-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;align-items:end;min-height:190px;padding-top:22px}
+.analytics-bar{display:grid;grid-template-rows:16px 112px 16px 14px;justify-items:center;align-items:end;gap:7px;min-width:0}
+.analytics-bar>b{font-size:9px;color:var(--muted);font-weight:600}
+.analytics-bar-track{height:100%;width:min(100%,28px);display:flex;align-items:flex-end;overflow:hidden;border-radius:8px;background:var(--surface-soft,rgba(255,255,255,.035))}
+.analytics-bar-track i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#a48cff,#6d5bd0);min-height:0}
+.analytics-bar small{font-size:10px;color:var(--muted)}
+.analytics-bar em{font-size:9px;color:var(--muted);font-style:normal;white-space:nowrap}
+.analytics-note{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;color:var(--muted)}
+.analytics-note svg{flex:0 0 auto;color:#8e79e9}
+.analytics-note p{margin:0;font-size:11px;line-height:1.6}
+.milestone-add-advanced{display:grid;grid-template-columns:minmax(130px,1.5fr) minmax(110px,1fr) minmax(120px,1fr) auto;gap:7px}
+.milestone-add-advanced input,.milestone-add-advanced select{min-width:0;width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:11px}
+.milestone-row-advanced{align-items:start;gap:9px}
+.milestone-row-main{display:grid;gap:4px;min-width:0}
+.milestone-row-main>small{padding-left:25px;color:var(--muted);font-size:10px}
+.milestone-subtasks{display:grid;gap:7px;margin:7px 0 3px 25px}
+.milestone-subtasks>label{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+.milestone-subtasks input[type=checkbox]{accent-color:#8d78ef}
+.milestone-subtasks form{display:flex;gap:5px}
+.milestone-subtasks form input{min-width:0;flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:10px}
+.milestone-subtasks form button{width:28px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);display:grid;place-items:center}
+@media(max-width:900px){.timeblock-layout{grid-template-columns:1fr}.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.kanban-board{grid-auto-columns:minmax(82vw,1fr)}.productivity-toolbar{align-items:flex-start}.timeblock-form,.timeblock-agenda,.analytics-chart{padding:15px}.analytics-metrics{gap:8px}.analytics-metric{padding:13px}.analytics-metric strong{font-size:25px}.analytics-bars{gap:5px}.analytics-bar-track{width:22px}.analytics-bar em{font-size:8px}.milestone-add-advanced{grid-template-columns:1fr 1fr}.milestone-add-advanced input:first-child{grid-column:1/-1}.milestone-row-advanced{grid-template-columns:minmax(0,1fr) 26px}}
