@@ -11,7 +11,7 @@ type ExpenseRow = { id: string; title: string; category: string; amount: number;
 const todayKey = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-"); };
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number.isFinite(n) ? n : 0);
 const monthlyCost = (s: FinanceSubscription) => s.frequency === "yearly" ? s.amount / 12 : s.frequency === "weekly" ? s.amount * 52 / 12 : s.amount;
-const dateKey = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : value === "Today" ? todayKey() : "";
+const dateKey = (value: string) => { if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value; const d=new Date(todayKey()+"T12:00:00"); if(value==="Yesterday") d.setDate(d.getDate()-1); else if(value==="Tomorrow") d.setDate(d.getDate()+1); else if(value!=="Today") return ""; return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); };
 const tabs = ["Net Worth", "Savings Goals", "Subscriptions", "Spending Calendar", "Calculators"] as const;
 
 export function FinanceSuite({ assets, setAssets, savingsGoals, setSavingsGoals, subscriptions, setSubscriptions, expenses, snapshots, setSnapshots }: {
@@ -38,7 +38,7 @@ export function FinanceSuite({ assets, setAssets, savingsGoals, setSavingsGoals,
   const calculatorResult = useMemo(() => {
     const p=Math.max(0,Number(principal)||0), annual=Math.max(0,Number(rate)||0)/100, n=Math.max(1,Number(years)||1), months=Math.round(n*12), monthlyRate=annual/12, contribution=Math.max(0,Number(monthly)||0);
     if(calculator==="EMI" || calculator==="Loan payoff") { const emi=monthlyRate===0?p/months:p*monthlyRate*Math.pow(1+monthlyRate,months)/(Math.pow(1+monthlyRate,months)-1); return {primary:emi,secondary:emi*months-p,label:"Monthly EMI",detail:"Total interest over the selected tenure"}; }
-    if(calculator==="SIP" || calculator==="Savings projection") { const fv=monthlyRate===0?contribution*months:contribution*(Math.pow(1+monthlyRate,months)-1)/monthlyRate; return {primary:fv,secondary:fv-contribution*months,label:"Estimated SIP value",detail:"Estimated growth (illustrative, not guaranteed)"}; }
+    if(calculator==="SIP" || calculator==="Savings projection") { const fv=monthlyRate===0?contribution*months:contribution*(Math.pow(1+monthlyRate,months)-1)/monthlyRate; return {primary:fv,secondary:fv-contribution*months,label:calculator==="SIP"?"Estimated SIP value":"Projected savings",detail:"Estimated growth (illustrative, not guaranteed)"}; }
     const comp=Math.max(1,Number(compoundN)||1); const fv=p*Math.pow(1+annual/comp,comp*n); return {primary:fv,secondary:fv-p,label:calculator==="FD maturity"?"Maturity value":"Future value",detail:"Estimated interest earned"};
   },[calculator,principal,rate,years,monthly,compoundN]);
   const resetForm=()=>{setName("");setAmount("");setCategory("Savings");setKind("asset");setTargetDate("");setFrequency("monthly");setNextDate(todayKey());};
