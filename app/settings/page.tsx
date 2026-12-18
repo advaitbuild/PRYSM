@@ -87,7 +87,7 @@ export default function SettingsPage() {
    ]);
    if(workspaceError)throw workspaceError;
    if(paymentError)throw paymentError;
-   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000,goals:[],habits:[],categoryBudgets:{},recurringExpenses:[]},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
+   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000,goals:[],habits:[],categoryBudgets:{},recurringExpenses:[],waterTargetMl:3000,waterEntries:[]},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
    const href=URL.createObjectURL(blob);
    const link=document.createElement("a");
