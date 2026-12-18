@@ -2,7 +2,7 @@ name: PRYSM CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
 
@@ -32,5 +32,5 @@ jobs:
       - name: Build
         run: npm run build
       - name: Production security smoke tests
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npm run test:smoke
