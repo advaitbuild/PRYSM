@@ -880,3 +880,109 @@ html:not([data-theme="dark"]) .sidebar-dock .nav-link:hover{transform:translateY
  html:not([data-theme="dark"]) .sidebar-dock .nav-link{width:100%;height:34px;min-height:34px;justify-content:flex-start;border-radius:10px}
  html:not([data-theme="dark"]) .sidebar-dock .nav-link.selected{background:#17171c;color:#fff}
 }
+
+
+/* PRYSM refinement: a composed pearl light theme, non-overlapping desktop dock,
+   and a deliberate 1.8s appearance transition. */
+:root{
+ color-scheme:light;
+ --bg:#f4f2f7;
+ --paper:#fff;
+ --panel:#fff;
+ --line:#e7e3ed;
+ --text:#292633;
+ --muted:#777382;
+ --accent:#746887;
+ --violet:#8879a5;
+ --shadow:0 10px 32px rgba(48,37,66,.055);
+}
+body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(188,174,219,.17),transparent 38%),
+  radial-gradient(ellipse at 92% 18%,rgba(214,190,211,.14),transparent 34%),
+  #f4f2f7;
+ color:var(--text);
+}
+.app-shell{background:transparent}
+.topbar{
+ background:rgba(250,249,252,.86);
+ border-color:rgba(224,219,232,.9);
+}
+.page-content{isolation:isolate}
+.surface,.metric-card,.settings-card,.auth-card{
+ background:linear-gradient(148deg,#fff 0%,#fdfcff 100%);
+ border-color:#e8e4ed;
+ box-shadow:0 9px 28px rgba(49,39,65,.045),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.hero-banner{
+ background:
+  radial-gradient(ellipse at 82% 18%,rgba(184,168,211,.25),transparent 42%),
+  linear-gradient(120deg,#eeebf4 0%,#f8f6fa 54%,#eeebf3 100%);
+ border:1px solid #e7e1ed;
+ color:#302b3a;
+}
+.hero-copy h2{color:#302b3a}
+.hero-copy h2 span{color:#81768f}
+.nav-link{color:#777382}
+.nav-link:hover,.nav-link.selected{
+ background:#eeeaf4;
+ color:#393246;
+}
+.nav-link.selected{box-shadow:inset 2px 0 #8979a5}
+.metric-icon,.project-symbol,.promo-icon{
+ background:#f0edf5!important;
+ color:#665a79!important;
+}
+.primary-button,.auth-submit,.settings-signout{
+ background:#393246;
+ border-color:#393246;
+ color:#fff;
+}
+.primary-button:hover{background:#51465f;border-color:#51465f}
+.outline-button{border-color:#d9d3e2;color:#494253}
+.outline-button:hover{background:#f1eef5}
+.global-search{
+ background:rgba(255,255,255,.88);
+ border-color:#e6e1eb;
+}
+.task-row,.note-row,.project-mini,.expense-row{border-color:#eeebf1}
+.thin-progress{background:#eae6ef}
+.thin-progress i{background:linear-gradient(90deg,#9a8bb5,#766887)}
+.sidebar-dock:hover,.sidebar-dock:has(.nav-link:focus-visible){
+ background:rgba(255,255,255,.96);
+ border-color:#e7e2ed;
+ box-shadow:0 18px 48px rgba(43,34,58,.15);
+}
+@media(min-width:761px){
+ .app-shell{padding-left:62px;transition:padding-left .34s cubic-bezier(.2,.75,.25,1)}
+ .app-shell:has(.sidebar-dock:hover),
+ .app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:214px}
+}
+@media(max-width:760px){
+ body{background:#f4f2f7}
+ .app-shell{padding-left:0}
+}
+html[data-theme="dark"] body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(93,78,125,.13),transparent 38%),
+  radial-gradient(ellipse at 92% 18%,rgba(91,67,91,.10),transparent 34%),
+  var(--bg);
+}
+html[data-theme="dark"] .app-shell{background:transparent}
+html[data-theme="dark"] .sidebar-dock:hover,
+html[data-theme="dark"] .sidebar-dock:has(.nav-link:focus-visible){
+ background:rgba(27,28,32,.97);
+ border-color:var(--line);
+}
+@media(prefers-reduced-motion:no-preference){
+ body,.app-shell,.main-area,.sidebar,.topbar,.page-content,
+ .surface,.metric-card,.settings-card,.auth-card,.hero-banner,
+ .nav-link,.global-search,.global-search input,.account-menu,
+ .dialog,.command-box,.notification-dialog,.outline-button,
+ .primary-button,.metric-icon,.project-symbol,.task-row,.note-row{
+  transition-property:background-color,color,border-color,box-shadow;
+  transition-duration:1.75s;
+  transition-timing-function:cubic-bezier(.2,.7,.2,1);
+ }
+}
+::view-transition-new(root){animation:prysm-theme-reveal 1.8s cubic-bezier(.16,.72,.22,1);z-index:2}
