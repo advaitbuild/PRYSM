@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Moon, Sun, Keyboard } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 
@@ -36,9 +36,6 @@ export default function SettingsPage() {
  const [autoBackups,setAutoBackups]=useState<AutoBackup[]>([]);
  const [autoBackupLoading,setAutoBackupLoading]=useState(false);
  const [restorePointBusy,setRestorePointBusy]=useState(false);
- const [theme,setTheme]=useState<"light"|"dark">("light");
- useEffect(()=>{const saved=window.localStorage.getItem("prysm-theme");const next=saved==="dark"?"dark":"light";setTheme(next);document.documentElement.dataset.theme=next;},[]);
- function toggleTheme(event:React.MouseEvent<HTMLButtonElement>){const next=theme==="dark"?"light":"dark";const root=document.documentElement;root.style.setProperty("--theme-x",event.clientX+"px");root.style.setProperty("--theme-y",event.clientY+"px");const apply=()=>{setTheme(next);window.localStorage.setItem("prysm-theme",next);root.dataset.theme=next;};const viewDocument=document as Document & {startViewTransition?:(callback:()=>void)=>{finished:Promise<void>}};if(viewDocument.startViewTransition){viewDocument.startViewTransition(apply);}else apply();}
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -226,7 +223,6 @@ export default function SettingsPage() {
  }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
-  <section className="settings-card settings-preferences"><div><div className="settings-preference-icon">{theme==="dark"?<Moon size={18}/>:<Sun size={18}/>}</div><div><b>Appearance</b><p>Choose a comfortable look across your entire workspace.</p></div></div><button type="button" className="outline-button theme-toggle" onClick={toggleTheme}>{theme==="dark"?"Dark mode":"Light mode"} <span className="theme-switch"><i/></span></button></section>
   <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
   <section className="settings-card google-connection-card">
    <div className="settings-google-top"><div className="settings-icon"><Mail size={19}/></div><div className="settings-google-copy"><b>Google account</b><p>Use Google to sign in and link it to your existing PRYSM account. Calendar, Gmail, Drive and other data permissions will be requested separately when those features are added.</p></div></div>
