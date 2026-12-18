@@ -445,3 +445,13 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .paused-recurring-note button{background:none;border:0;color:#44444b;text-decoration:underline;cursor:pointer;font:inherit}
 @media(max-width:900px){.finance-advanced-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.finance-toolbar-actions{width:100%}.finance-toolbar-actions input{flex:1;min-width:0}.finance-toolbar-actions .outline-button{padding:8px 10px}.recurring-panel{padding:15px}.recurring-row{gap:7px;flex-wrap:wrap}.recurring-info{flex:1 1 calc(100% - 55px)}.recurring-next{margin-left:41px;text-align:left}.recurring-paid{margin-left:auto}.recurring-panel>.surface-head{align-items:flex-start}.recurring-panel>.surface-head .outline-button{padding:7px 9px;font-size:9px}.finance-trend-chart{gap:6px}.finance-trend-value{font-size:7px}}
+
+
+/* Keep long forms and command search usable on short mobile screens. */
+.dialog{max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}
+.command-box{max-height:calc(100dvh - 34px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:520px){
+ .overlay{padding:10px}
+ .dialog{padding:18px;border-radius:14px}
+ .command-overlay{padding:12vh 10px 10px}
+}
