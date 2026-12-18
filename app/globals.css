@@ -356,3 +356,50 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .settings-payment-form input,.settings-payment-form select{width:100%;min-width:0;height:40px;padding:0 11px;border:1px solid #dedee4;border-radius:8px;background:#fff;color:#1d1d1f;font-size:12px}
 .settings-payment-actions{display:flex;gap:9px;flex-wrap:wrap}
 @media(max-width:600px){.settings-payment-form{grid-template-columns:minmax(0,1fr)}.settings-form-heading,.settings-payment-actions{grid-column:1}.settings-payment-title{gap:10px}.settings-method-row{gap:7px;padding:10px}.settings-method-action{width:29px;height:29px}}
+
+/* Reminders, global search, goals and habits */
+.reminder-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 14px}
+.reminder-summary>.surface{display:grid;gap:7px;padding:19px}
+.reminder-summary strong{font-size:27px;letter-spacing:-.8px;color:#202024}
+.reminder-summary small{font-size:9px;color:#86868b}
+.reminder-list,.notification-settings{padding:20px;margin-bottom:14px}
+.reminder-list>.surface-head,.notification-settings{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.reminder-list>.surface-head{margin-bottom:12px}
+.reminder-list>.surface-head h3,.notification-settings h3{font-size:14px;margin:5px 0 0}
+.reminder-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #f0f0f2;min-width:0}
+.reminder-mark{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:9px;background:#f3f3f5;color:#55555b}
+.reminder-mark.overdue{background:#fff1ed;color:#b54728}
+.reminder-copy{display:grid;gap:4px;flex:1;min-width:0}
+.reminder-copy b{font-size:11px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reminder-copy small{font-size:9px;color:#86868b}
+.reminder-date{font-size:9px;color:#6e6e73;white-space:nowrap}
+.reminder-date.overdue{color:#b54728;font-weight:600}
+.notification-settings{padding:18px 20px}
+.notification-settings>div{min-width:0}
+.notification-settings p{font-size:10px;color:#86868b;line-height:1.6;margin:6px 0 0}
+.notification-settings .outline-button{flex:none}
+.goal-habit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.goal-panel,.habit-panel{padding:20px;min-width:0}
+.goal-panel>.surface-head,.habit-panel>.surface-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.goal-panel .surface-head h3,.habit-panel .surface-head h3{font-size:14px;margin:5px 0 0}
+.goal-row{padding:15px 0;border-top:1px solid #f0f0f2}
+.goal-row-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.goal-row-head>div{display:grid;gap:5px;min-width:0}
+.goal-row-head b{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.goal-row-head small{font-size:9px;color:#86868b}
+.goal-row-head>strong{font-size:11px}
+.goal-progress{height:7px;border-radius:8px;background:#eeeef1;overflow:hidden;margin:12px 0}
+.goal-progress i{display:block;height:100%;border-radius:8px;background:#62626b}
+.goal-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.goal-actions .outline-button{padding:6px 10px;font-size:9px}
+.habit-row{display:flex;align-items:center;gap:11px;padding:13px 0;border-top:1px solid #f0f0f2;min-width:0}
+.habit-check{width:34px;height:34px;display:grid;place-items:center;flex:none;border:1px solid #e4e4e8;border-radius:10px;background:#fff;color:#777780;cursor:pointer}
+.habit-check.done{border-color:#d2e8d9;background:#eef8f1;color:#247747}
+.habit-copy{display:grid;gap:4px;flex:1;min-width:0}
+.habit-copy b{font-size:11px;font-weight:550;overflow-wrap:anywhere}
+.habit-copy small{font-size:9px;color:#86868b}
+.command-item>span{display:grid;gap:3px;min-width:0;flex:1;text-align:left}
+.command-item>span b{font-size:11px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.command-item>span small{font-size:9px;color:#86868b}
+@media(max-width:760px){.goal-habit-grid{grid-template-columns:1fr}.reminder-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.reminder-summary>.surface{padding:12px}.reminder-summary strong{font-size:21px}.reminder-summary small{font-size:8px}.reminder-list,.notification-settings,.goal-panel,.habit-panel{padding:15px}}
+@media(max-width:520px){.reminder-row{gap:8px}.reminder-mark{width:30px;height:30px}.reminder-date{font-size:8px}.notification-settings{align-items:flex-start;flex-direction:column}.notification-settings .outline-button{width:100%;justify-content:center}.reminder-list>.surface-head{align-items:flex-start}.goal-actions{justify-content:flex-start}}
