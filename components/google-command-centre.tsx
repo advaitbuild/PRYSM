@@ -176,8 +176,8 @@ export default function GoogleCommandCentre() {
     finally { setLoading(false); }
   }
   async function changeTaskList(id: string) {
-    setTaskListId(id); setLoading(true); setError("");
-    try { const result = await api({ service: "tasks", action: "list", listId: id }); setItems(result.items ?? []); }
+    setTaskListId(id); setLoading(true); setError(""); setNextPageToken(null);
+    try { const result = await api({ service: "tasks", action: "list", listId: id }); setItems(result.items ?? []); setNextPageToken(result.nextPageToken ?? null); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load this task list."); }
     finally { setLoading(false); }
   }
