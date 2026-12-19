@@ -46,7 +46,8 @@ export default function GoogleCommandCentre() {
   const [showComposer, setShowComposer] = useState(false);
   const [detail, setDetail] = useState<Item | null>(null);
   const [taskLists, setTaskLists] = useState<Item[]>([]);
-  const [taskListId, setTaskListId] = useState("@default");\n  const [editingId, setEditingId] = useState<string | null>(null);
+  const [taskListId, setTaskListId] = useState("@default");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ title: "", to: "", subject: "", message: "", start: "", end: "", location: "", due: "" });
 
   const current = modules.find(m => m.id === active)!;
@@ -134,7 +135,13 @@ export default function GoogleCommandCentre() {
     } catch (e) { setError(e instanceof Error ? e.message : "Action could not be completed."); }
     finally { setLoading(false); }
   }
-  async function changeTaskList(id: string) {\n    setTaskListId(id); setLoading(true); setError("");\n    try { const result = await api({ service: "tasks", action: "list", listId: id }); setItems(result.items ?? []); }\n    catch (e) { setError(e instanceof Error ? e.message : "Could not load this task list."); }\n    finally { setLoading(false); }\n  }\n  async function completeTask(item: Item) {
+  async function changeTaskList(id: string) {
+    setTaskListId(id); setLoading(true); setError("");
+    try { const result = await api({ service: "tasks", action: "list", listId: id }); setItems(result.items ?? []); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not load this task list."); }
+    finally { setLoading(false); }
+  }
+  async function completeTask(item: Item) {
     try { await post({ service: "tasks", action: "complete", listId: taskListId, id: item.id, done: item.status !== "completed" }); await load("tasks"); setNotice(item.status === "completed" ? "Task reopened." : "Task completed."); }
     catch (e) { setError(e instanceof Error ? e.message : "Task update failed."); }
   }
