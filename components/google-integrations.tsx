@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";\nimport Link from "next/link";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, CheckCircle2, CircleAlert, Unplug, ChevronDown, Layers3 } from "lucide-react";
 
 const services = [
@@ -72,7 +73,8 @@ export default function GoogleIntegrations() {
         {loading ? "Checking" : allConnected ? "All linked" : connectedCount ? connectedCount + " of 7 linked" : "Not connected"}
       </span>
     </div>
-    <div className="google-workspace-actions">\n      <Link className="primary-button google-connect-all" href="/workspace" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Open Command Centre ↗</Link>
+    <div className="google-workspace-actions">
+      <Link className="primary-button google-connect-all" href="/workspace" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Open Command Centre ↗</Link>
       <button className="primary-button google-connect-all" type="button" disabled={loading || busy || allConnected} onClick={() => connect("all")}>
         {allConnected ? "All services connected" : connectedCount ? "Connect remaining services" : "Connect all services"}
       </button>
