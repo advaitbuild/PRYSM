@@ -29,7 +29,7 @@ The `google_connections` migration must be applied before enabling the connectio
 
 - Calendar: event read/write.
 - Gmail: read/modify and send.
-- Drive: browse metadata and read-only file content (`drive.metadata.readonly`, `drive.readonly`, plus `drive.file`). Full Drive read access is a restricted scope and may require Google OAuth verification before public release.
+- Drive: browse metadata and read-only file content (`drive.readonly`). Full Drive read access is a restricted scope and may require Google OAuth verification before public release.
 - Tasks: read/write task lists and tasks.
 - Sheets: read/write spreadsheets.
 - Docs: read/write documents.
