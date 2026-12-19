@@ -549,7 +549,7 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 @media(prefers-reduced-motion:reduce){.water-fill,.water-day-track i{transition:none}.water-fill:before{animation:none}}
 
 /* Slower circular appearance reveal, anchored to the toggle interaction. */
-::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal 2.4s cubic-bezier(.16,.72,.22,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
+::view-transition-old(root){animation:none;z-index:1}::view-transition-new(root){animation:prysm-theme-reveal 4.6s cubic-bezier(.35,0,.2,1);z-index:2}@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
 
 
 /* Google OAuth controls */
@@ -1074,4 +1074,29 @@ html[data-theme="dark"] .delete-account-message{border-color:rgba(210,123,123,.2
 }
 @media(prefers-reduced-motion:reduce){
  .sidebar.sidebar-dock,.sidebar-dock .nav-link,.sidebar-dock .nav-link span,.google-manage-toggle svg{transition:none!important}
+}
+
+
+/* Minimal weather header: area, city and temperature only. */
+.weather-trigger{gap:8px;padding:0 11px;min-height:34px}
+.weather-trigger .weather-area{max-width:92px;color:var(--muted);font-size:9px}
+.weather-trigger .weather-city{max-width:108px;color:var(--text);font-size:10px;font-weight:550}
+.weather-trigger strong{font-size:12px;white-space:nowrap}
+.weather-popover{gap:11px}
+.weather-popover-head b{font-size:30px}
+.weather-popover-head small{font-size:10px}
+.weather-source-note,.weather-attribution{display:none!important}
+.settings-privacy-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:14px}
+.settings-privacy-copy{display:flex;align-items:center;gap:12px;min-width:0}
+.settings-privacy-copy>div:last-child{min-width:0}
+.settings-privacy-copy b{font-size:12px}
+.settings-privacy-copy p{margin:4px 0 0;font-size:10px;line-height:1.5;color:var(--muted)}
+.settings-privacy-link{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:var(--text);font-size:10px;font-weight:650;text-decoration:none;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.settings-privacy-link:hover{background:var(--surface-hover)}
+@media(max-width:560px){
+ .weather-trigger{gap:5px;padding:0 7px}
+ .weather-trigger .weather-area{max-width:55px}
+ .weather-trigger .weather-city{max-width:66px}
+ .settings-privacy-card{align-items:flex-start;flex-direction:column}
+ .settings-privacy-link{margin-left:48px}
 }
