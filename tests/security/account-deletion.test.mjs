@@ -13,6 +13,7 @@ const settingsSource = await readFile(
 
 test("account deletion authenticates the caller and verifies the exact account name", () => {
   assert.match(functionSource, /admin\.auth\.getUser\(token\)/);
+  assert.match(functionSource, /admin\.auth\.admin\.signOut\(token\)/);
   assert.match(functionSource, /body\.confirmationName !== accountName/);
   assert.match(functionSource, /admin\.auth\.admin\.deleteUser\(user\.id\)/);
 });
