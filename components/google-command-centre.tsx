@@ -105,7 +105,13 @@ export default function GoogleCommandCentre() {
         setDetail({ ...item, body: result });
       } else if (active === "drive") {
         const result = await api({ service: "drive", action: "get", id: item.id });
-        setDetail({ ...item, ...result });
+        const mimeType = String(result.mimeType ?? item.mimeType ?? "");
+        const previewable = mimeType.startsWith("text/") || mimeType.startsWith("image/") ||
+          mimeType === "application/pdf" || mimeType === "application/vnd.google-apps.document";
+        const preview = previewable
+          ? await api({ service: "drive", action: "preview", id: item.id, mimeType })
+          : null;
+        setDetail({ ...item, ...result, preview });
       } else setDetail(item);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open item."); }
   }
@@ -122,8 +128,11 @@ export default function GoogleCommandCentre() {
       if (active === "calendar") {
         if (!form.title || !form.start || !form.end) throw new Error("Add an event title, start and end time.");
         const event = { summary: form.title, location: form.location, start: { dateTime: new Date(form.start).toISOString() }, end: { dateTime: new Date(form.end).toISOString() } };
-        await post({ service: "calendar", action: "create", event });
-        setNotice("Event added to Google Calendar.");
+        await post(editingId
+          ? { service: "calendar", action: "update", id: editingId, event }
+          : { service: "calendar", action: "create", event });
+        setNotice(editingId ? "Calendar event updated." : "Event added to Google Calendar.");
+        setEditingId(null);
       } else if (active === "gmail") {
         await post({ service: "gmail", action: "send", to: form.to, subject: form.subject, message: form.message });
         setNotice("Email sent.");
