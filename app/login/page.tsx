@@ -17,6 +17,8 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("error") === "google_auth_failed") {
       setMessage("Google sign-in could not be completed. Please try again.");
+    } else if (params.get("account") === "deleted") {
+      setMessage("Your PRYSM account and associated data have been permanently deleted.");
     }
   }, []);
 
