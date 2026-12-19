@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
     } else if (service === "docs" && action === "list") {
       const url = new URL("/drive/v3/files", API);
       const term = q(params.get("q"), "", 200).replace(/[\\\\'"]/g, " ");
-      url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.document' and trashed = false" + (term ? " and name contains '" + term + "'" : ""), pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink)" }).toString();
+      url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.document' and trashed = false" + (term ? " and name contains '" + term + "'" : ""), pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink),nextPageToken", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
       data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "docs" && action === "read") {
       data = await googleRequest(user.id, "/v1/documents/" + encodeURIComponent(q(params.get("id"), "", 256)));
