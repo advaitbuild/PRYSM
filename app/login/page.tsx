@@ -101,7 +101,7 @@ export default function LoginPage() {
         <div className="auth-brand">PRYSM</div>
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
-                <form className="auth-form" onSubmit={submit}>
+        <form className="auth-form" onSubmit={submit}>
           {mode === "signup" && <label>Your name <span className="auth-subtitle">(required)</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" /></label>}
           <label>Email address<input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
           {mode === "signup" && <label>Phone number <span className="auth-subtitle">(optional)</span><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>}
@@ -109,10 +109,13 @@ export default function LoginPage() {
           <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
         </form>
         {message && <p role="status" className="auth-message">{message}</p>}
-        {mode === "login" && <Link className="auth-switch" href="/forgot-password">Forgot password?</Link>}
-        <button className="auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); setPhone(""); }}>
-          {mode === "login" ? "New to PRYSM? Create account" : "Already have an account? Sign in"}
-        </button>
+        <div className="auth-actions">
+          {mode === "login" && <Link className="auth-action-link" href="/forgot-password">Forgot password?</Link>}
+          <span>{mode === "login" ? "New to PRYSM?" : "Already have an account?"}</span>
+          <button type="button" className="auth-action-link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); setPhone(""); }}>
+            {mode === "login" ? "Create account" : "Sign in"}
+          </button>
+        </div>
         <div className="auth-divider auth-google-divider"><span>or</span></div>
         <button type="button" className="auth-google auth-google-bottom" onClick={continueWithGoogle} disabled={busy}>
           <GoogleMark /> <span>{busy ? "Connecting…" : mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
