@@ -23,7 +23,7 @@ Set these for Production (and Preview only if preview OAuth is required):
 
 ## Supabase
 
-Run `supabase/migrations/20261219_google_connections.sql` in the Supabase SQL Editor before enabling the connection flow.
+The `google_connections` migration must be applied before enabling the connection flow. If it has not already been applied in your project, run `supabase/migrations/20261219_google_connections.sql` in the Supabase SQL Editor. Do not apply the same migration twice.
 
 ## Requested service scopes
 
