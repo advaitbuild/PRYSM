@@ -11,7 +11,11 @@ export async function GET(request: NextRequest) {
   if (error || !user) return NextResponse.redirect(new URL("/login", request.url));
 
   const service = request.nextUrl.searchParams.get("service");
-  if (!isGoogleService(service)) return NextResponse.json({ error: "Unknown Google service." }, { status: 400 });
+  const connectAll = service === "all";
+  if (!connectAll && !isGoogleService(service)) return NextResponse.json({ error: "Unknown Google service." }, { status: 400 });
+  const requestedScopes = connectAll
+    ? Object.values(GOOGLE_SERVICES).flatMap(item => item.scopes)
+    : GOOGLE_SERVICES[service as keyof typeof GOOGLE_SERVICES].scopes;
 
   try {
     const { clientId, redirectUri } = googleOAuthConfig();
@@ -25,7 +29,7 @@ export async function GET(request: NextRequest) {
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: ["openid", "email", "profile", ...GOOGLE_SERVICES[service].scopes].join(" "),
+      scope: ["openid", "email", "profile", ...requestedScopes].join(" "),
       access_type: "offline",
       include_granted_scopes: "true",
       state,

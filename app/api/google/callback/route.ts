@@ -23,7 +23,8 @@ export async function GET(request: NextRequest) {
   const returnedState = request.nextUrl.searchParams.get("state");
   const storedState = request.cookies.get("prysm_google_oauth_state")?.value ?? "";
   const [expectedState, service] = storedState.split(":");
-  if (!code || !returnedState || !expectedState || returnedState !== expectedState || !isGoogleService(service ?? null)) {
+  const connectAll = service === "all";
+  if (!code || !returnedState || !expectedState || returnedState !== expectedState || (!connectAll && !isGoogleService(service ?? null))) {
     return fail("oauth_state_invalid");
   }
 
@@ -71,12 +72,12 @@ export async function GET(request: NextRequest) {
       encrypted_tokens: encryptGoogleTokens(tokens),
       google_email: profile.email ?? user.email ?? null,
       granted_scopes: scopes,
-      connected_services: [...new Set([...(existing?.connected_services ?? []), service])],
+      connected_services: [...new Set([...(existing?.connected_services ?? []), ...(connectAll ? ["calendar", "gmail", "drive", "tasks", "sheets", "docs", "contacts"] : [service!])])],
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (saveError) throw saveError;
 
-    const response = NextResponse.redirect(new URL("/settings?google_connected=" + service, origin));
+    const response = NextResponse.redirect(new URL("/settings?google_connected=" + (connectAll ? "all" : service), origin));
     response.cookies.delete("prysm_google_oauth_state");
     return response;
   } catch (cause) {
