@@ -39,6 +39,7 @@ function dateLabel(value?: string) {
 }
 
 export default function GoogleCommandCentre() {
+  const [pendingItemId, setPendingItemId] = useState<string | null>(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("item"));
   const [active, setActive] = useState<Module>(() => {
     if (typeof window === "undefined") return "calendar";
     const requested = new URLSearchParams(window.location.search).get("module");
@@ -144,6 +145,15 @@ export default function GoogleCommandCentre() {
       } else setDetail(item);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open item."); }
   }
+
+  useEffect(() => {
+    if (!pendingItemId || loading) return;
+    const target = items.find(item => item.id === pendingItemId);
+    if (target) {
+      setPendingItemId(null);
+      void openItem(target);
+    }
+  }, [items, loading, pendingItemId]);
 
   async function post(payload: Item) {
     const response = await fetch("/api/google/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
