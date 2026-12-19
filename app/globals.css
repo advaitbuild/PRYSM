@@ -1557,3 +1557,68 @@ html[data-theme="dark"] .google-home-apps button.unavailable{background:#282d39;
   }
   .calendar-page-content .calendar-agenda-row{padding:7px 0!important}
 }
+
+
+/* PRYSM micro-interactions: event-led motion, with the existing palette preserved. */
+.notification-trigger{overflow:visible;isolation:isolate}
+.notification-trigger svg{transform-origin:50% 12%}
+.notification-trigger.is-ringing svg{animation:prysm-bell-ring .95s cubic-bezier(.36,.07,.19,.97) both}
+.notification-trigger i{animation:prysm-badge-pop .28s cubic-bezier(.2,.8,.2,1) both}
+.notification-trigger:not(.is-ringing) i{animation:prysm-dot-pulse 2.8s ease-in-out infinite}
+@keyframes prysm-bell-ring{
+  0%,100%{transform:rotate(0)}
+  12%,36%,60%,84%{transform:rotate(13deg)}
+  24%,48%,72%,92%{transform:rotate(-13deg)}
+}
+@keyframes prysm-badge-pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes prysm-dot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(190,91,91,0)}50%{box-shadow:0 0 0 4px rgba(190,91,91,.12)}}
+
+/* Screen changes enter with a short, restrained lift. */
+.page-view-enter{animation:prysm-page-enter .34s cubic-bezier(.2,.72,.25,1) both}
+@keyframes prysm-page-enter{from{opacity:0;transform:translate3d(0,7px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+
+/* Quiet hover feedback: lift and border emphasis only while interacted with. */
+.metric-card,.surface,.google-home-card,.overview-quick-actions{
+  transition:transform .22s cubic-bezier(.2,.7,.25,1),box-shadow .22s ease,border-color .22s ease,background-color .22s ease;
+}
+.metric-card:hover,.surface:hover,.google-home-card:hover,.overview-quick-actions:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 28px rgba(24,25,32,.075);
+}
+button,.nav-link,.icon-quiet,.text-action,.primary-button,.outline-button{
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .16s cubic-bezier(.2,.7,.25,1),background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+button:active:not(:disabled){transform:scale(.97)}
+.nav-link{transition:transform .2s ease,background-color .22s ease,color .22s ease,box-shadow .22s ease}
+.nav-link.selected{animation:prysm-nav-select .24s ease-out}
+@keyframes prysm-nav-select{from{box-shadow:inset 0 0 0 1px transparent}to{box-shadow:inset 2px 0 var(--text)}}
+
+/* Calendar month changes and date selection. */
+.calendar-grid{animation:prysm-calendar-enter .26s ease both}
+@keyframes prysm-calendar-enter{from{opacity:0;transform:translateX(7px)}to{opacity:1;transform:translateX(0)}}
+.calendar-day{transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s cubic-bezier(.2,.7,.25,1),box-shadow .2s ease}
+.calendar-day:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 4px 12px rgba(30,30,40,.08)}
+.calendar-day.is-selected{animation:prysm-date-select .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes prysm-date-select{from{transform:scale(.96)}to{transform:scale(1)}}
+
+/* Task completion and quick-action press feedback. */
+.agenda-check,.google-home-task-check{transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s ease,background-color .2s ease}
+.agenda-check:active,.google-home-task-check:active{transform:scale(.86)}
+.agenda-check svg,.google-home-task-check svg{animation:prysm-check-in .22s ease both}
+@keyframes prysm-check-in{from{opacity:.35;transform:scale(.65)}to{opacity:1;transform:scale(1)}}
+
+/* Toasts and notification rows arrive softly rather than snapping in. */
+.toast-enter{animation:prysm-toast-enter .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes prysm-toast-enter{from{opacity:0;transform:translate3d(0,10px,0) scale(.98)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+.notification-item{animation:prysm-notification-enter .24s ease both}
+.notification-item:nth-child(2){animation-delay:35ms}
+.notification-item:nth-child(3){animation-delay:70ms}
+.notification-item:nth-child(4){animation-delay:105ms}
+@keyframes prysm-notification-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+@media(prefers-reduced-motion:reduce){
+  .notification-trigger.is-ringing svg,.notification-trigger i,.page-view-enter,.calendar-grid,.calendar-day.is-selected,.nav-link.selected,.toast-enter,.notification-item,.agenda-check svg,.google-home-task-check svg{animation:none!important}
+  .notification-trigger:not(.is-ringing) i{animation:none!important}
+  .metric-card,.surface,.google-home-card,.overview-quick-actions,button,.nav-link,.calendar-day{transition:none!important}
+}
