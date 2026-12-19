@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       access_type: "offline",
       include_granted_scopes: "true",
       state,
-      ...(hasRefreshToken ? {} : { prompt: "consent" }),
+      prompt: "consent",
     });
     const response = NextResponse.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params.toString());
     response.cookies.set("prysm_google_oauth_state", state + ":" + service, {
