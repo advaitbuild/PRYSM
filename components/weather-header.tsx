@@ -80,7 +80,8 @@ export function WeatherHeader() {
       const data = await response.json() as { results?: Array<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }> };
       const match = data.results?.[0];
       if (!match) {
-        setMessage("No matching city found.");
+        setMessage("No matching city found. Check the spelling or try a nearby town.");
+        setBusy(false);
         return;
       }
       const location = {
@@ -103,9 +104,10 @@ export function WeatherHeader() {
     };
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) as WeatherLocation : null;
+      let parsed = saved ? JSON.parse(saved) as WeatherLocation : null;
       if (parsed && (typeof parsed.name !== "string" || !Number.isFinite(parsed.latitude) || !Number.isFinite(parsed.longitude))) {
         window.localStorage.removeItem(STORAGE_KEY);
+        parsed = null;
       }
       if (parsed) {
         // Reuse the last selected location silently. Geolocation permission is
