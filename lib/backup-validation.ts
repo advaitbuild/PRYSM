@@ -142,8 +142,42 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     activeDate = date;
   }
 
+  const financeAssets = value.financeAssets ?? [];
+  if (!Array.isArray(financeAssets) || financeAssets.length > 2000 || !financeAssets.every((item) =>
+    isRecord(item) && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 100 &&
+    typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 120 &&
+    typeof item.category === "string" && item.category.length > 0 && item.category.length <= 80 &&
+    (item.kind === "asset" || item.kind === "liability") &&
+    typeof item.value === "number" && Number.isFinite(item.value) && item.value > 0 && item.value <= 1_000_000_000_000 &&
+    isDateKey(item.updatedAt)
+  )) return { ok: false, error: "The backup net worth entries are invalid." };
+
+  const savingsGoals = value.savingsGoals ?? [];
+  if (!Array.isArray(savingsGoals) || savingsGoals.length > 500 || !savingsGoals.every((goal) =>
+    hasIdAndTitle(goal) &&
+    typeof goal.target === "number" && Number.isFinite(goal.target) && goal.target > 0 && goal.target <= 1_000_000_000_000 &&
+    typeof goal.current === "number" && Number.isFinite(goal.current) && goal.current >= 0 && goal.current <= goal.target &&
+    isDateKey(goal.createdAt) && (goal.targetDate === undefined || isDateKey(goal.targetDate))
+  )) return { ok: false, error: "The backup savings goals are invalid." };
+
+  const financeSubscriptions = value.financeSubscriptions ?? [];
+  const subscriptionFrequencies = ["monthly", "yearly", "weekly"];
+  if (!Array.isArray(financeSubscriptions) || financeSubscriptions.length > 1000 || !financeSubscriptions.every((item) =>
+    isRecord(item) && typeof item.id === "string" && item.id.length > 0 && item.id.length <= 100 &&
+    typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 120 &&
+    typeof item.category === "string" && item.category.length > 0 && item.category.length <= 80 &&
+    typeof item.amount === "number" && Number.isFinite(item.amount) && item.amount > 0 && item.amount <= 1_000_000_000 &&
+    typeof item.frequency === "string" && subscriptionFrequencies.includes(item.frequency) &&
+    isDateKey(item.nextDate) && typeof item.active === "boolean"
+  )) return { ok: false, error: "The backup subscription entries are invalid." };
+
+  const netWorthSnapshots = value.netWorthSnapshots ?? [];
+  if (!Array.isArray(netWorthSnapshots) || netWorthSnapshots.length > 365 || !netWorthSnapshots.every((item) =>
+    isRecord(item) && isDateKey(item.date) && typeof item.value === "number" && Number.isFinite(item.value) && Math.abs(item.value) <= 1_000_000_000_000
+  )) return { ok: false, error: "The backup net worth history is invalid." };
+
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots },
   };
 }
