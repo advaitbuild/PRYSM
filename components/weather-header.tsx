@@ -24,7 +24,6 @@ export function WeatherHeader() {
   const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [needsLocation, setNeedsLocation] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const loadWeather = useCallback(async (location: WeatherLocation) => {
@@ -59,7 +58,6 @@ export function WeatherHeader() {
         isModel: Boolean(data.isModel),
       };
       setWeather(next);
-      setNeedsLocation(false);
       try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(location)); } catch { /* Weather still works when storage is unavailable. */ }
     } catch {
       setMessage("Weather unavailable. Try again.");
@@ -114,10 +112,8 @@ export function WeatherHeader() {
         // requested only after the user presses "Detect my location".
         refresh(parsed);
       } else {
-        setNeedsLocation(true);
       }
     } catch {
-      setNeedsLocation(true);
     }
     return () => { active = false; };
   }, [loadWeather]);
@@ -138,7 +134,6 @@ export function WeatherHeader() {
 
   const requestLocation = () => {
     if (!("geolocation" in navigator)) {
-      setNeedsLocation(true);
       setMessage("Location detection is not supported. Search for a city instead.");
       setOpen(true);
       return;
@@ -147,13 +142,11 @@ export function WeatherHeader() {
     setMessage("");
     navigator.geolocation.getCurrentPosition(
       position => {
-        const location = { name: "Current location", latitude: position.coords.latitude, longitude: position.coords.longitude };
-        setNeedsLocation(false);
+        const location = { name: "My Location", latitude: position.coords.latitude, longitude: position.coords.longitude };
         void loadWeather(location);
       },
       error => {
         setBusy(false);
-        setNeedsLocation(true);
         const explanation = error.code === 1
           ? "Location access was blocked. Allow it in your browser's site settings, then try again or search for a city."
           : error.code === 3
@@ -167,7 +160,7 @@ export function WeatherHeader() {
 
   const locationParts = weather?.location.name.split(",").map(part => part.trim()) ?? [];
   const cityName = locationParts[0] ?? "Set city";
-  const areaName = locationParts.length > 1 ? locationParts[1] : weather?.location.name === "Current location" ? "Nearby" : "Area";
+  const areaName = locationParts.length > 1 ? locationParts[1] : weather?.location.name === "My Location" ? "Nearby" : "Area";
 
   return (
     <div className="weather-header" ref={panelRef}>
@@ -185,7 +178,7 @@ export function WeatherHeader() {
           <label htmlFor="prysm-weather-city">Use a city instead</label>
           <div><Search size={14}/><input id="prysm-weather-city" value={city} onChange={event => setCity(event.target.value)} placeholder="Search city or town" maxLength={80}/><button type="submit" disabled={busy || !city.trim()}>Set</button></div>
         </form>
-        {needsLocation && <button type="button" className="weather-location-action" onClick={requestLocation} disabled={busy}><MapPin size={13}/> {busy ? "Detecting location…" : "Detect my location"}</button>}
+        <button type="button" className="weather-location-action" onClick={requestLocation} disabled={busy}><MapPin size={13}/> {busy ? "Detecting location…" : "My Location"}</button>
         {message && <p className="weather-message" role="status">{message}</p>}
       </div>}
     </div>
