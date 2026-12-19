@@ -4,7 +4,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, CalendarDays, Check, Clock3, FileText, HardDrive, Mail, RefreshCw, ShieldCheck, Sparkles, SquareArrowOutUpRight } from "lucide-react";
 
 type GoogleStatus = { connected: boolean; email: string | null; services: string[] };
-type GoogleItem = Record<string, any>;
+type GoogleItem = {
+  id?: string;
+  title?: string;
+  summary?: string;
+  subject?: string;
+  from?: string;
+  snippet?: string;
+  location?: string;
+  status?: string;
+  due?: string;
+  name?: string;
+  mimeType?: string;
+  modifiedTime?: string;
+  webViewLink?: string;
+  start?: { dateTime?: string; date?: string };
+};
 
 const serviceNames = ["calendar", "gmail", "drive", "tasks", "sheets", "docs", "contacts"] as const;
 
