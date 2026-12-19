@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
       } else {
         const url = new URL("/v1/people/me/connections", API);
         url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos" }).toString();
-        data = await googleRequest(user.id, url.pathname + url.search);
+        const people = await googleRequest(user.id, url.pathname + url.search) as { connections?: Record<string, unknown>[] };\n        data = { results: people.connections ?? [] };
       }
     } else throw new Error("Unsupported Google Workspace action.");
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
