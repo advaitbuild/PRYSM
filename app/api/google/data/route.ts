@@ -78,9 +78,9 @@ export async function GET(request: NextRequest) {
     } else if (service === "calendar" && action === "get") {
       data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(q(params.get("id"), "", 256)));
     } else if (service === "gmail" && action === "list") {
-      const query = new URLSearchParams({ maxResults: "30", q: params.get("q")?.trim() ? q(params.get("q"), "") : "in:inbox", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) });
+      const query = new URLSearchParams({ maxResults: "20", q: params.get("q")?.trim() ? q(params.get("q"), "") : "in:inbox", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) });
       const list = await googleRequest(user.id, "/gmail/v1/users/me/messages?" + query) as { messages?: { id: string; threadId: string }[]; resultSizeEstimate?: number; nextPageToken?: string };
-      const messages = await Promise.all((list.messages ?? []).slice(0, 30).map(async item => {
+      const messages = await Promise.all((list.messages ?? []).slice(0, 20).map(async item => {
         const msg = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + item.id + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date") as { id: string; threadId: string; snippet?: string; payload?: { headers?: { name: string; value: string }[] }; labelIds?: string[] };
         const headers = Object.fromEntries((msg.payload?.headers ?? []).map(h => [h.name.toLowerCase(), h.value]));
         return { id: msg.id, threadId: msg.threadId, snippet: msg.snippet ?? "", labels: msg.labelIds ?? [], from: headers.from ?? "", to: headers.to ?? "", subject: headers.subject ?? "(no subject)", date: headers.date ?? "" };
@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
     } else if (service === "contacts" && action === "list") {
       if (params.get("q")?.trim()) {
         const url = new URL("/v1/people:searchContacts", API);
-        url.search = new URLSearchParams({ query: q(params.get("q"), ""), readMask: "names,emailAddresses,phoneNumbers,photos", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
+        url.search = new URLSearchParams({ query: q(params.get("q"), ""), pageSize: "30", readMask: "names,emailAddresses,phoneNumbers,photos", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
         const found = await googleRequest(user.id, url.pathname + url.search) as { results?: { person?: Record<string, unknown> }[]; nextPageToken?: string };
         data = { results: (found.results ?? []).map(result => result.person).filter(Boolean), nextPageToken: found.nextPageToken ?? null };
       } else {
