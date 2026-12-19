@@ -11,7 +11,7 @@
 
 Google sign-in and Google service access are separate permissions. The Google Workspace connection uses a server-side encrypted token vault in Supabase, with per-user ownership checks. Open **Google Workspace** from the main sidebar (or Settings) to use:
 - Calendar: upcoming events, create and edit.
-- Gmail: inbox, search, read, compose and reply.
+- Gmail: read-only inbox access, search, read, compose and reply.
 - Drive: browse, search and preview supported files.
 - Tasks: browse lists, create tasks, complete and reopen tasks.
 - Sheets and Docs: browse, preview content and open in Google.
