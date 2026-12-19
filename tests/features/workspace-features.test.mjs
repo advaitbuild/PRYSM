@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { addDaysToDateKey, advanceRecurringDate } from "../../lib/finance/recurring.ts";
+import { validateWorkspaceBackup } from "../../lib/backup-validation.ts";
+
+const baseWorkspace = () => ({
+  tasks: [], projects: [], notes: [], expenses: [], focusSessions: [], monthlyBudget: 20000,
+});
+
+test("monthly recurrence preserves the intended month-end day", () => {
+  assert.equal(advanceRecurringDate("2026-01-31", "monthly", "2026-02-28", 31), "2026-03-31");
+});
+
+test("yearly recurrence handles leap-day schedules", () => {
+  assert.equal(advanceRecurringDate("2028-02-29", "yearly", "2029-02-28", 29), "2030-02-28");
+});
+
+test("weekly recurrence catches up past overdue cycles", () => {
+  assert.equal(advanceRecurringDate("2026-01-01", "weekly", "2026-01-20"), "2026-01-22");
+});
+
+test("date arithmetic advances calendar days across month and year boundaries", () => {
+  assert.equal(addDaysToDateKey("2026-12-31", 1), "2027-01-01");
+  assert.equal(addDaysToDateKey("2026-02-31", 1), "2026-02-31");
+});
+
+test("older backups default new feature collections safely", () => {
+  const result = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.workspace.goals, []);
+    assert.deepEqual(result.workspace.habits, []);
+    assert.deepEqual(result.workspace.categoryBudgets, {});
+    assert.deepEqual(result.workspace.recurringExpenses, []);
+  }
+});
+
+test("valid new feature data passes backup validation", () => {
+  const workspace = {
+    ...baseWorkspace(),
+    goals: [{ id: "goal-1", title: "Read", target: 10, current: 3, unit: "pages", createdAt: "2026-12-01", month: "2026-12" }],
+    habits: [{ id: "habit-1", title: "Walk", completedDates: ["2026-12-17"] }],
+    categoryBudgets: { Food: 5000 },
+    recurringExpenses: [{ id: "rec-1", title: "Rent", category: "Bills", amount: 10000, frequency: "monthly", nextDate: "2026-12-31", dayOfMonth: 31, active: true }],
+  };
+  assert.equal(validateWorkspaceBackup(workspace).ok, true);
+});
+
+test("malformed goals, habits, budgets and recurring entries are rejected", () => {
+  const invalid = [
+    { ...baseWorkspace(), goals: [{ id: "g", title: "Goal", target: -1, current: 0, unit: "times", createdAt: "2026-12-01" }] },
+    { ...baseWorkspace(), habits: [{ id: "h", title: "Habit", completedDates: ["not-a-date"] }] },
+    { ...baseWorkspace(), categoryBudgets: { Food: Number.NaN } },
+    { ...baseWorkspace(), recurringExpenses: [{ id: "r", title: "Rent", category: "Bills", amount: 100, frequency: "daily", nextDate: "2026-12-01", active: true }] },
+  ];
+  for (const workspace of invalid) assert.equal(validateWorkspaceBackup(workspace).ok, false);
+});
+
+import { buildExpensesCsv } from "../../lib/finance/csv.ts";
+
+test("finance CSV quotes cells and neutralizes spreadsheet formulas", () => {
+  const csv = buildExpensesCsv([{
+    date: "2026-12-18",
+    title: '=HYPERLINK("https://bad.example","click")',
+    category: "Food, dining",
+    amount: 125.5,
+    paymentMethod: 'UPI "personal"',
+  }]);
+  assert.ok(csv.startsWith("\uFEFF\"Date\""));
+  assert.ok(csv.includes("'=HYPERLINK(\"\"https://bad.example\"\",\"\"click\"\")"));
+  assert.ok(csv.includes("\"Food, dining\""));
+  assert.ok(csv.includes("\"UPI \"\"personal\"\"\""));
+  assert.ok(csv.includes("\r\n"));
+});

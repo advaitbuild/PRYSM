@@ -25,6 +25,8 @@ jobs:
         run: npm audit --audit-level=high
       - name: Security regression tests
         run: npm run test:security
+      - name: Feature regression tests
+        run: npm run test:features
       - name: Lint
         run: npm run lint
       - name: Build

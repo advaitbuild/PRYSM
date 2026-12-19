@@ -7,7 +7,7 @@
 3. Select **Download backup**.
 4. Store the JSON file in a private location you control. Keep more than one dated copy.
 
-The export contains the signed-in account ID, workspace data (tasks, projects, notes, expenses, focus sessions and budget), and saved payment-method labels and metadata. It does not contain your password, Supabase session token, or bank/card credentials.
+The export contains the signed-in account ID, workspace data (tasks, projects, notes, expenses, focus sessions, monthly and category budgets, recurring expense schedules, goals and habits), and saved payment-method labels and metadata. It does not contain your password, Supabase session token, or bank/card credentials.
 
 ## Restore a backup
 

@@ -1,0 +1,102 @@
+type JsonRecord = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is JsonRecord =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
+const isDateKey = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
+const isMonthKey = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+
+const isOptionalString = (value: unknown, maxLength = 200) =>
+  value === undefined || (typeof value === "string" && value.length <= maxLength);
+
+const hasIdAndTitle = (value: unknown): value is JsonRecord =>
+  isRecord(value) &&
+  typeof value.id === "string" && value.id.length > 0 && value.id.length <= 100 &&
+  typeof value.title === "string" && value.title.trim().length > 0 && value.title.length <= 200;
+
+export type BackupWorkspaceValidation =
+  | { ok: true; workspace: JsonRecord }
+  | { ok: false; error: string };
+
+export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidation {
+  if (!isRecord(value)) return { ok: false, error: "The backup workspace data is invalid." };
+
+  const requiredArrays = ["tasks", "projects", "notes", "expenses", "focusSessions"];
+  for (const key of requiredArrays) {
+    const entries = value[key];
+    if (!Array.isArray(entries) || entries.length > 10000 ||
+      !entries.every((entry) => isRecord(entry))) {
+      return { ok: false, error: "The backup workspace data is incomplete or invalid." };
+    }
+  }
+
+  if (typeof value.monthlyBudget !== "number" ||
+      !Number.isFinite(value.monthlyBudget) ||
+      value.monthlyBudget < 0 || value.monthlyBudget > 1_000_000_000) {
+    return { ok: false, error: "The backup monthly budget is invalid." };
+  }
+
+  const goals = value.goals ?? [];
+  if (!Array.isArray(goals) || goals.length > 500 || !goals.every((goal) =>
+    hasIdAndTitle(goal) &&
+    typeof goal.target === "number" && Number.isFinite(goal.target) && goal.target > 0 && goal.target <= 1_000_000_000 &&
+    typeof goal.current === "number" && Number.isFinite(goal.current) && goal.current >= 0 && goal.current <= goal.target &&
+    typeof goal.unit === "string" && goal.unit.length <= 30 &&
+    isDateKey(goal.createdAt) &&
+    (goal.month === undefined || isMonthKey(goal.month))
+  )) {
+    return { ok: false, error: "The backup goals are invalid." };
+  }
+
+  const habits = value.habits ?? [];
+  if (!Array.isArray(habits) || habits.length > 500 || !habits.every((habit) =>
+    hasIdAndTitle(habit) &&
+    Array.isArray(habit.completedDates) && habit.completedDates.length <= 3660 &&
+    habit.completedDates.every(isDateKey) &&
+    new Set(habit.completedDates).size === habit.completedDates.length
+  )) {
+    return { ok: false, error: "The backup habits are invalid." };
+  }
+
+  const categoryBudgets = value.categoryBudgets ?? {};
+  if (!isRecord(categoryBudgets) || Object.keys(categoryBudgets).length > 50 ||
+      !Object.entries(categoryBudgets).every(([category, amount]) =>
+        category.length > 0 && category.length <= 80 &&
+        typeof amount === "number" && Number.isFinite(amount) &&
+        amount >= 0 && amount <= 1_000_000_000
+      )) {
+    return { ok: false, error: "The backup category budgets are invalid." };
+  }
+
+  const recurringExpenses = value.recurringExpenses ?? [];
+  const frequencies = ["weekly", "monthly", "yearly"];
+  if (!Array.isArray(recurringExpenses) || recurringExpenses.length > 500 ||
+      !recurringExpenses.every((item) =>
+        isRecord(item) &&
+        typeof item.id === "string" && item.id.length > 0 && item.id.length <= 100 &&
+        typeof item.title === "string" && item.title.trim().length > 0 && item.title.length <= 200 &&
+        typeof item.category === "string" && item.category.length > 0 && item.category.length <= 80 &&
+        typeof item.amount === "number" && Number.isFinite(item.amount) && item.amount > 0 && item.amount <= 1_000_000_000 &&
+        typeof item.frequency === "string" && frequencies.includes(item.frequency) &&
+        isDateKey(item.nextDate) &&
+        typeof item.active === "boolean" &&
+        (item.dayOfMonth === undefined || (typeof item.dayOfMonth === "number" && Number.isInteger(item.dayOfMonth) && item.dayOfMonth >= 1 && item.dayOfMonth <= 31)) &&
+        (item.lastPaidDate === undefined || isDateKey(item.lastPaidDate)) &&
+        isOptionalString(item.paymentMode) &&
+        isOptionalString(item.paymentMethodId, 100) &&
+        isOptionalString(item.paymentMethodLabel)
+      )) {
+    return { ok: false, error: "The backup recurring expenses are invalid." };
+  }
+
+  return {
+    ok: true,
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses },
+  };
+}
