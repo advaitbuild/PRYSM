@@ -152,9 +152,9 @@ export function WeatherHeader() {
       error => {
         setBusy(false);
         setNeedsLocation(true);
-        const explanation = error.code === error.PERMISSION_DENIED
+        const explanation = error.code === 1
           ? "Location access was blocked. Allow it in your browser's site settings, then try again or search for a city."
-          : error.code === error.TIMEOUT
+          : error.code === 3
             ? "Location detection timed out. Try again or search for a city."
             : "Your location is unavailable right now. Try again or search for a city.";
         setMessage(explanation);
