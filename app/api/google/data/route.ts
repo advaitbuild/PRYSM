@@ -1,0 +1,145 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { decryptGoogleTokens, encryptGoogleTokens } from "@/lib/google-oauth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Tokens = { access_token: string; refresh_token: string; expires_at?: number; scope?: string; token_type?: string };
+const API = "https://www.googleapis.com";
+
+async function googleRequest(userId: string, path: string, init: RequestInit = {}) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("google_connections").select("encrypted_tokens").eq("user_id", userId).maybeSingle();
+  if (error || !data?.encrypted_tokens) throw new Error("Connect Google Workspace in Settings first.");
+  let tokens = decryptGoogleTokens<Tokens>(data.encrypted_tokens);
+  if (!tokens.refresh_token) throw new Error("Google connection needs to be refreshed. Reconnect Google Workspace in Settings.");
+  if (!tokens.expires_at || tokens.expires_at < Date.now() + 60_000) {
+    const { clientId, clientSecret } = { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET };
+    if (!clientId || !clientSecret) throw new Error("Google OAuth is not configured.");
+    const refreshed = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: tokens.refresh_token, grant_type: "refresh_token" }),
+      cache: "no-store",
+    });
+    const result = await refreshed.json() as { access_token?: string; expires_in?: number; scope?: string; token_type?: string; error?: string };
+    if (!refreshed.ok || !result.access_token) throw new Error("Google session expired. Reconnect Google Workspace in Settings.");
+    tokens = { ...tokens, ...result, refresh_token: tokens.refresh_token, expires_at: Date.now() + (result.expires_in ?? 3600) * 1000 };
+    const { error: saveError } = await supabase.from("google_connections").update({ encrypted_tokens: encryptGoogleTokens(tokens), updated_at: new Date().toISOString() }).eq("user_id", userId);
+    if (saveError) throw new Error("Could not securely refresh the Google connection.");
+  }
+  const response = await fetch(API + path, {
+    ...init,
+    headers: { Authorization: "Bearer " + tokens.access_token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
+    cache: "no-store",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = (payload as { error?: { message?: string } }).error?.message;
+    throw new Error(message || "Google API request failed (" + response.status + ").");
+  }
+  return payload;
+}
+
+function q(value: string | null, fallback: string, max = 300) {
+  return (value ?? fallback).trim().slice(0, max);
+}
+function encodeMime(to: string, subject: string, body: string, threadId?: string, replyTo?: string) {
+  const raw = ["To: " + to, "Subject: " + subject, ...(replyTo ? ["In-Reply-To: " + replyTo, "References: " + replyTo] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: 8bit", "", body].join("\r\n");
+  return { raw: Buffer.from(raw, "utf8").toString("base64url"), ...(threadId ? { threadId } : {}) };
+}
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const params = request.nextUrl.searchParams;
+  const service = q(params.get("service"), "", 20);
+  const action = q(params.get("action"), "list", 30);
+  try {
+    let data: unknown;
+    if (service === "calendar" && action === "list") {
+      const now = new Date();
+      const until = new Date(now.getTime() + 30 * 86400000);
+      const url = new URL("/calendar/v3/calendars/primary/events", API);
+      url.search = new URLSearchParams({ timeMin: q(params.get("from"), now.toISOString()), timeMax: q(params.get("to"), until.toISOString()), singleEvents: "true", orderBy: "startTime", maxResults: "50", ...(params.get("q") ? { q: q(params.get("q"), "") } : {}) }).toString();
+      data = await googleRequest(user.id, url.pathname + url.search);
+    } else if (service === "calendar" && action === "get") {
+      data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(q(params.get("id"), "", 256)));
+    } else if (service === "gmail" && action === "list") {
+      const query = new URLSearchParams({ maxResults: "30", ...(params.get("q") ? { q: q(params.get("q"), "") } : {}) });
+      const list = await googleRequest(user.id, "/gmail/v1/users/me/messages?" + query) as { messages?: { id: string; threadId: string }[]; resultSizeEstimate?: number };
+      const messages = await Promise.all((list.messages ?? []).slice(0, 30).map(async item => {
+        const msg = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + item.id + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date") as { id: string; threadId: string; snippet?: string; payload?: { headers?: { name: string; value: string }[] }; labelIds?: string[] };
+        const headers = Object.fromEntries((msg.payload?.headers ?? []).map(h => [h.name.toLowerCase(), h.value]));
+        return { id: msg.id, threadId: msg.threadId, snippet: msg.snippet ?? "", labels: msg.labelIds ?? [], from: headers.from ?? "", to: headers.to ?? "", subject: headers.subject ?? "(no subject)", date: headers.date ?? "" };
+      }));
+      data = { messages, resultSizeEstimate: list.resultSizeEstimate ?? messages.length };
+    } else if (service === "gmail" && action === "read") {
+      data = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?format=full");
+    } else if (service === "drive" && action === "list") {
+      const query = q(params.get("q"), "trashed = false", 500);
+      const url = new URL("/drive/v3/files", API);
+      url.search = new URLSearchParams({ q: query.includes("trashed") ? query : "(" + query + ") and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink,iconLink,size,description),nextPageToken" }).toString();
+      data = await googleRequest(user.id, url.pathname + url.search);
+    } else if (service === "drive" && action === "get") {
+      data = await googleRequest(user.id, "/drive/v3/files/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?fields=id,name,mimeType,modifiedTime,webViewLink,description,size,webContentLink");
+    } else if (service === "tasks" && action === "lists") {
+      data = await googleRequest(user.id, "/tasks/v1/users/@me/lists?maxResults=100");
+    } else if (service === "tasks" && action === "list") {
+      data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(q(params.get("listId"), "@default", 256)) + "/tasks?showCompleted=true&showHidden=true&maxResults=100");
+    } else if (service === "sheets" && action === "list") {
+      const url = new URL("/drive/v3/files", API);
+      url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink)" }).toString();
+      data = await googleRequest(user.id, url.pathname + url.search);
+    } else if (service === "sheets" && action === "read") {
+      data = await googleRequest(user.id, "/v4/spreadsheets/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?includeGridData=false");
+    } else if (service === "docs" && action === "list") {
+      const url = new URL("/drive/v3/files", API);
+      url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.document' and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink)" }).toString();
+      data = await googleRequest(user.id, url.pathname + url.search);
+    } else if (service === "docs" && action === "read") {
+      data = await googleRequest(user.id, "/v1/documents/" + encodeURIComponent(q(params.get("id"), "", 256)));
+    } else if (service === "contacts" && action === "list") {
+      const url = new URL("/v1/people/me/connections", API);
+      url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos", ...(params.get("q") ? { search: q(params.get("q"), "") } : {}) }).toString();
+      data = await googleRequest(user.id, url.pathname + url.search);
+    } else throw new Error("Unsupported Google Workspace action.");
+    return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Google request failed." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    const service = String(body.service ?? "");
+    const action = String(body.action ?? "");
+    let data: unknown;
+    const json = (value: unknown) => JSON.stringify(value);
+    if (service === "calendar" && (action === "create" || action === "update")) {
+      const event = body.event as Record<string, unknown>;
+      const id = encodeURIComponent(String(body.id ?? ""));
+      data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events" + (action === "update" ? "/" + id : ""), { method: action === "create" ? "POST" : "PATCH", body: json(event) });
+    } else if (service === "gmail" && (action === "send" || action === "reply")) {
+      const to = String(body.to ?? "").trim();
+      const subject = String(body.subject ?? "").trim();
+      const message = String(body.message ?? "").trim();
+      if (!to || !message || !to.includes("@")) throw new Error("Enter a valid recipient and message.");
+      const threadId = action === "reply" ? String(body.threadId ?? "") : "";
+      const mime = encodeMime(to, subject, message, threadId || undefined, typeof body.replyTo === "string" ? body.replyTo : undefined);
+      data = await googleRequest(user.id, "/gmail/v1/users/me/messages/send", { method: "POST", body: json(mime) });
+    } else if (service === "tasks" && action === "create") {
+      data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(String(body.listId ?? "@default")) + "/tasks", { method: "POST", body: json({ title: String(body.title ?? "").trim(), ...(body.notes ? { notes: String(body.notes) } : {}), ...(body.due ? { due: new Date(String(body.due)).toISOString() } : {}) }) });
+    } else if (service === "tasks" && action === "complete") {
+      data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(String(body.listId ?? "@default")) + "/tasks/" + encodeURIComponent(String(body.id ?? "")), { method: "PATCH", body: json({ status: body.done ? "completed" : "needsAction" }) });
+    } else throw new Error("Unsupported Google Workspace action.");
+    return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Google action failed." }, { status: 400 });
+  }
+}
