@@ -116,7 +116,8 @@ export async function GET(request: NextRequest) {
       if (params.get("q")?.trim()) {
         const url = new URL("/v1/people:searchContacts", API);
         url.search = new URLSearchParams({ query: q(params.get("q"), ""), readMask: "names,emailAddresses,phoneNumbers,photos" }).toString();
-        data = await googleRequest(user.id, url.pathname + url.search);
+        const found = await googleRequest(user.id, url.pathname + url.search) as { results?: { person?: Record<string, unknown> }[] };
+        data = { results: (found.results ?? []).map(result => result.person).filter(Boolean) };
       } else {
         const url = new URL("/v1/people/me/connections", API);
         url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos" }).toString();
