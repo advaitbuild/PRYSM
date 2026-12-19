@@ -36,9 +36,19 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     }
   }
 
+  const kanbanColumns = value.kanbanColumns ?? ["To Do", "In Progress", "On Hold", "Completed"];
+  if (!Array.isArray(kanbanColumns) || kanbanColumns.length < 2 || kanbanColumns.length > 12 ||
+      !kanbanColumns.every((column) => typeof column === "string" && column.trim().length > 0 && column.length <= 32) ||
+      new Set(kanbanColumns.map((column) => String(column).toLowerCase())).size !== kanbanColumns.length ||
+      !kanbanColumns.includes("Completed")) {
+    return { ok: false, error: "The backup Kanban columns are invalid." };
+  }
   const taskEntries = value.tasks as JsonRecord[];
   const reminderOffsets = [5, 10, 15, 20, 25, 30];
   if (!taskEntries.every((task) =>
+    (task.status === undefined || (typeof task.status === "string" && kanbanColumns.includes(task.status))) &&
+    (task.createdAt === undefined || (typeof task.createdAt === "string" && !Number.isNaN(Date.parse(task.createdAt)))) &&
+    (task.completedAt === undefined || (typeof task.completedAt === "string" && !Number.isNaN(Date.parse(task.completedAt)))) &&
     (task.dueTime === undefined || (typeof task.dueTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime))) &&
     (task.reminderMinutes === undefined || (reminderOffsets.includes(task.reminderMinutes as number) && typeof task.dueTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(task.dueTime) && isDateKey(task.due))) &&
     (task.reminderFiredAt === undefined || (typeof task.reminderFiredAt === "string" && !Number.isNaN(Date.parse(task.reminderFiredAt))))
@@ -108,8 +118,32 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     return { ok: false, error: "The backup recurring expenses are invalid." };
   }
 
+  const timeBlocks = value.timeBlocks ?? [];
+  const validTime = (time: unknown) => typeof time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+  if (!Array.isArray(timeBlocks) || timeBlocks.length > 10000 || !timeBlocks.every((block) =>
+    isRecord(block) && typeof block.id === "string" && block.id.length > 0 && block.id.length <= 100 &&
+    typeof block.title === "string" && block.title.trim().length > 0 && block.title.length <= 200 &&
+    isDateKey(block.date) && validTime(block.startTime) && validTime(block.endTime) &&
+    (block.startTime as string) < (block.endTime as string) && isOptionalString(block.taskId, 100)
+  )) return { ok: false, error: "The backup time blocks are invalid." };
+  const sortedTimeBlocks = (timeBlocks as JsonRecord[]).slice().sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)) || String(a.startTime).localeCompare(String(b.startTime))
+  );
+  let activeDate = "";
+  let furthestEnd = "";
+  for (const block of sortedTimeBlocks) {
+    const date = String(block.date);
+    const startTime = String(block.startTime);
+    const endTime = String(block.endTime);
+    if (date === activeDate && startTime < furthestEnd) {
+      return { ok: false, error: "The backup contains overlapping time blocks." };
+    }
+    if (date !== activeDate || endTime > furthestEnd) furthestEnd = endTime;
+    activeDate = date;
+  }
+
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks },
   };
 }
