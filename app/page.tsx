@@ -334,7 +334,7 @@ export default function Dashboard() {
  if(!hydrated)return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">PRYSM</div><h1>Loading your workspace.</h1><p className="auth-subtitle">Verifying your account and securely loading your cloud data…</p></section></main>;
  return <main className={`app-shell ${view==="Focus"&&distractionFree?"focus-distraction":""}`}>
   <aside className={`sidebar sidebar-dock ${mobileOpen?"sidebar-open":""}`} aria-label="Main navigation">
-   <div className="brand" aria-label="PRYSM"><span className="brand-mark"><span/></span><span className="brand-wordmark">PRYSM</span></div>
+   <div className="brand" aria-label="PRYSM"><span className="brand-wordmark">PRYSM</span></div>
    <nav>{nav.map(item=><button key={item.name} aria-label={item.name} className={`nav-link ${view===item.name?"selected":""}`} onClick={()=>{go(item.name);setMobileOpen(false)}}><item.icon size={17}/><span>{item.name}</span>{item.badge&&<em>{item.badge}</em>}</button>)}</nav>
   </aside>
   <section className="main-area">
