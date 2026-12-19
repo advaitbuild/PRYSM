@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CloudSun, MapPin, RefreshCw, Search } from "lucide-react";
+import { MapPin, RefreshCw, Search } from "lucide-react";
 
 type WeatherLocation = { name: string; latitude: number; longitude: number };
 type WeatherState = {
