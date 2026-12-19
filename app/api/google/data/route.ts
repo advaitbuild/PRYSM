@@ -78,12 +78,18 @@ export async function GET(request: NextRequest) {
     } else if (service === "gmail" && action === "read") {
       data = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?format=full");
     } else if (service === "drive" && action === "list") {
-      const query = q(params.get("q"), "trashed = false", 500);
+      const term = q(params.get("q"), "", 200).replace(/[\\\\'"]/g, " ");
+      const query = term ? "name contains '" + term + "' or fullText contains '" + term + "'" : "trashed = false";
       const url = new URL("/drive/v3/files", API);
       url.search = new URLSearchParams({ q: query.includes("trashed") ? query : "(" + query + ") and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink,iconLink,size,description),nextPageToken" }).toString();
       data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "drive" && action === "get") {
       data = await googleRequest(user.id, "/drive/v3/files/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?fields=id,name,mimeType,modifiedTime,webViewLink,description,size,webContentLink");
+    } else if (service === "drive" && action === "preview") {
+      const id = encodeURIComponent(q(params.get("id"), "", 256));
+      const mimeType = q(params.get("mimeType"), "text/plain", 100);
+      const isGoogleFile = mimeType.startsWith("application/vnd.google-apps.");
+      data = await googleRequest(user.id, isGoogleFile ? "/drive/v3/files/" + id + "/export?mimeType=text/plain" : "/drive/v3/files/" + id + "?alt=media");
     } else if (service === "tasks" && action === "lists") {
       data = await googleRequest(user.id, "/tasks/v1/users/@me/lists?maxResults=100");
     } else if (service === "tasks" && action === "list") {
@@ -101,9 +107,15 @@ export async function GET(request: NextRequest) {
     } else if (service === "docs" && action === "read") {
       data = await googleRequest(user.id, "/v1/documents/" + encodeURIComponent(q(params.get("id"), "", 256)));
     } else if (service === "contacts" && action === "list") {
-      const url = new URL("/v1/people/me/connections", API);
-      url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos", ...(params.get("q") ? { search: q(params.get("q"), "") } : {}) }).toString();
-      data = await googleRequest(user.id, url.pathname + url.search);
+      if (params.get("q")?.trim()) {
+        const url = new URL("/v1/people:searchContacts", API);
+        url.search = new URLSearchParams({ query: q(params.get("q"), ""), readMask: "names,emailAddresses,phoneNumbers,photos" }).toString();
+        data = await googleRequest(user.id, url.pathname + url.search);
+      } else {
+        const url = new URL("/v1/people/me/connections", API);
+        url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos" }).toString();
+        data = await googleRequest(user.id, url.pathname + url.search);
+      }
     } else throw new Error("Unsupported Google Workspace action.");
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
