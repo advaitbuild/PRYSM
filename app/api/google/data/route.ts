@@ -21,6 +21,7 @@ async function googleRequest(userId: string, path: string, init: RequestInit = {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: tokens.refresh_token, grant_type: "refresh_token" }),
       cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     });
     const result = await refreshed.json() as { access_token?: string; expires_in?: number; scope?: string; token_type?: string; error?: string };
     if (!refreshed.ok || !result.access_token) throw new Error("Google session expired. Reconnect Google Workspace in Settings.");
@@ -32,6 +33,7 @@ async function googleRequest(userId: string, path: string, init: RequestInit = {
     ...init,
     headers: { Authorization: "Bearer " + tokens.access_token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
   const contentType = response.headers.get("content-type") ?? "";
   if (path.includes("alt=media") || path.includes("/export?")) {
