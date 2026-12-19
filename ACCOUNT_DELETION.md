@@ -7,6 +7,7 @@ PRYSM account deletion is handled by the Supabase Edge Function
 
 - The function requires an authenticated Supabase access token.
 - It resolves the account from that token on the server.
+- All refresh-token sessions are revoked before account data is removed.
 - The supplied confirmation name must exactly match the account's stored
   `full_name` / `name` metadata (or email when no name exists).
 - The function removes the account's private Document Vault files, all
