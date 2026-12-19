@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     } else if (service === "calendar" && action === "get") {
       data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(q(params.get("id"), "", 256)));
     } else if (service === "gmail" && action === "list") {
-      const query = new URLSearchParams({ maxResults: "30", ...(params.get("q") ? { q: q(params.get("q"), "") } : {}) });
+      const query = new URLSearchParams({ maxResults: "30", q: params.get("q")?.trim() ? q(params.get("q"), "") : "in:inbox" });
       const list = await googleRequest(user.id, "/gmail/v1/users/me/messages?" + query) as { messages?: { id: string; threadId: string }[]; resultSizeEstimate?: number };
       const messages = await Promise.all((list.messages ?? []).slice(0, 30).map(async item => {
         const msg = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + item.id + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date") as { id: string; threadId: string; snippet?: string; payload?: { headers?: { name: string; value: string }[] }; labelIds?: string[] };
