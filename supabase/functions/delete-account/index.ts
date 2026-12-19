@@ -89,6 +89,7 @@ Deno.serve(async (request) => {
       ["workspace_state", "user_id"],
       ["payment_methods", "owner_id"],
       ["integration_connections", "owner_id"],
+      ["google_connections", "user_id"],
       ["expenses", "owner_id"],
       ["notes", "owner_id"],
       ["tasks", "owner_id"],
