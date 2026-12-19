@@ -1276,3 +1276,104 @@ html[data-theme="dark"] .auth-action-link{color:#c7b5e7}
 html[data-theme="dark"] .sidebar-dock .brand{color:#f0eff2}
 html[data-theme="dark"] .sidebar-dock .brand-mark{border-color:#b6a1d9}
 html[data-theme="dark"] .sidebar-dock .brand-mark span{background:#b6a1d9}
+
+
+/* Stable PRYSM dock: anchor to viewport edges, never vertically translate the whole rail. */
+@media(min-width:761px){
+ .app-shell{display:block!important;padding-left:74px!important}
+ .sidebar.sidebar-dock{
+  position:fixed!important;z-index:60!important;left:12px!important;top:14px!important;bottom:14px!important;
+  transform:none!important;width:48px!important;height:auto!important;min-height:0!important;max-height:none!important;
+  flex:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;
+  align-items:stretch!important;overflow:hidden!important;padding:10px 6px!important;
+  border:1px solid rgba(224,220,213,.92)!important;border-radius:17px!important;
+  background:rgba(255,255,255,.86)!important;box-shadow:0 14px 42px rgba(35,31,24,.09)!important;
+  backdrop-filter:blur(24px) saturate(155%)!important;
+  transition:width .26s cubic-bezier(.2,.7,.2,1),background .26s,border-color .26s,box-shadow .26s!important;
+ }
+ .sidebar.sidebar-dock .brand{height:40px!important;min-height:40px!important;flex:0 0 40px!important;width:100%!important;justify-content:center!important;padding:0!important;margin:0 0 12px!important;overflow:hidden!important}
+ .sidebar.sidebar-dock nav{display:grid!important;grid-auto-rows:min-content!important;align-content:start!important;gap:5px!important;width:100%!important;min-height:0!important;flex:1 1 auto!important;overflow-x:hidden!important;overflow-y:auto!important;padding:0!important}
+ .sidebar.sidebar-dock .nav-link{width:34px!important;min-width:34px!important;min-height:38px!important;height:38px!important;justify-content:center!important;margin:0 auto!important;padding:0 8px!important;border-radius:11px!important}
+ .sidebar.sidebar-dock .nav-link span,.sidebar.sidebar-dock .nav-link em{display:none!important}
+ .sidebar.sidebar-dock:hover,.sidebar.sidebar-dock:focus-within{width:218px!important;background:rgba(255,255,255,.96)!important;border-color:#ded8e8!important;box-shadow:0 18px 52px rgba(35,31,24,.14)!important}
+ .sidebar.sidebar-dock:hover .brand,.sidebar.sidebar-dock:focus-within .brand{justify-content:flex-start!important;padding:0 9px!important}
+ .sidebar.sidebar-dock:hover .brand-wordmark,.sidebar.sidebar-dock:focus-within .brand-wordmark{max-width:120px!important;opacity:1!important}
+ .sidebar.sidebar-dock:hover .nav-link,.sidebar.sidebar-dock:focus-within .nav-link{width:100%!important;min-width:0!important;justify-content:flex-start!important;margin:0!important;padding:0 10px!important}
+ .sidebar.sidebar-dock:hover .nav-link span,.sidebar.sidebar-dock:focus-within .nav-link span{display:block!important;flex:1!important}
+ .sidebar.sidebar-dock:hover .nav-link em,.sidebar.sidebar-dock:focus-within .nav-link em{display:inline-flex!important}
+ html[data-theme="dark"] .sidebar.sidebar-dock{background:rgba(25,29,39,.94)!important;border-color:#303442!important;box-shadow:0 16px 46px rgba(0,0,0,.28)!important}
+ html[data-theme="dark"] .sidebar.sidebar-dock:hover,html[data-theme="dark"] .sidebar.sidebar-dock:focus-within{background:rgba(28,31,42,.98)!important;border-color:#514760!important}
+}
+@media(max-width:760px){
+ .app-shell{display:block!important;padding-left:0!important}
+ .sidebar.sidebar-dock{position:fixed!important;z-index:70!important;left:8px!important;top:50%!important;bottom:auto!important;right:auto!important;width:230px!important;height:min(680px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;min-height:0!important;transform:translate(-115%,-50%)!important;overflow:hidden!important;padding:12px 9px!important;border-radius:18px!important;background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:0 18px 55px rgba(0,0,0,.2)!important;transition:transform .28s cubic-bezier(.2,.7,.2,1)!important}
+ .sidebar.sidebar-dock.sidebar-open{transform:translate(0,-50%)!important}
+ .sidebar.sidebar-dock .brand{display:flex!important;justify-content:flex-start!important;height:42px!important;min-height:42px!important;margin:0 8px 14px!important;padding:0!important}
+ .sidebar.sidebar-dock .brand-wordmark{display:inline!important;max-width:none!important;opacity:1!important}
+ .sidebar.sidebar-dock nav{display:grid!important;grid-auto-rows:min-content!important;gap:4px!important;overflow-y:auto!important;min-height:0!important;flex:1!important}
+ .sidebar.sidebar-dock .nav-link{width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;justify-content:flex-start!important;margin:0!important;padding:0 11px!important}
+ .sidebar.sidebar-dock .nav-link span{display:block!important;flex:1!important}
+ .sidebar.sidebar-dock .nav-link em{display:inline-flex!important}
+}
+.google-home{margin:4px 0 24px;padding:20px 21px 16px;border:1px solid #e7e3dc;border-radius:19px;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(250,249,247,.94));box-shadow:0 10px 32px rgba(38,32,25,.045);color:#25241f}
+.google-home-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.google-home-title{display:flex;align-items:center;gap:12px;min-width:0}
+.google-home-symbol{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#eee9f5;color:#705b96;flex:none}
+.google-home-eyebrow{font-size:8px;letter-spacing:1.8px;color:#928a9d;font-weight:700}
+.google-home-title h2{font-size:17px;letter-spacing:-.55px;margin:2px 0 0;font-weight:650}
+.google-home-title p{font-size:10px;color:#89867f;margin:2px 0 0;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.google-home-actions{display:flex;align-items:center;gap:9px;flex:none}
+.google-home-status{font-size:9px;color:#72856e;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.google-home-status i{width:6px;height:6px;border-radius:50%;background:#76a477;box-shadow:0 0 0 3px rgba(118,164,119,.13)}
+.google-home-refresh,.google-home-open{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e5e1da;border-radius:9px;background:rgba(255,255,255,.72);color:#59564f;padding:0 10px;font-size:10px;font-weight:600}
+.google-home-refresh{width:32px;padding:0}.google-home-refresh:disabled{opacity:.45}
+.google-home-open{background:#292932;color:#fff;border-color:#292932}.google-home-open:hover{background:#4a4558}
+.google-home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.google-home-card{min-width:0;min-height:172px;padding:13px 13px 10px;border:1px solid #ebe8e2;border-radius:13px;background:rgba(255,255,255,.82);display:flex;flex-direction:column}
+.google-home-card-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;min-width:0}
+.google-home-app-icon{width:29px;height:29px;border-radius:9px;display:grid;place-items:center;flex:none}
+.google-home-app-icon.agenda{background:#edf0f6;color:#5f6d91}.google-home-app-icon.inbox{background:#f5ece9;color:#a56c5c}.google-home-app-icon.tasks{background:#edf2e9;color:#6e8562}.google-home-app-icon.drive{background:#f3efe7;color:#9a7b4d}
+.google-home-card-head>div{display:grid;min-width:0;gap:1px;flex:1}.google-home-card-head b{font-size:11px;font-weight:650}.google-home-card-head small{font-size:8px;color:#969188;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.google-home-count{font-size:10px;font-variant-numeric:tabular-nums;color:#827c72;background:#f2f0ec;border-radius:7px;padding:3px 6px}
+.google-home-row{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 0;border-top:1px solid #f1efeb;color:inherit;text-decoration:none}
+.google-home-row-main{display:grid;gap:2px;min-width:0;flex:1}
+.google-home-row-main b{font-size:9px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.google-home-row-main small{font-size:8px;color:#918d85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.google-home-time{width:43px;flex:none;font-size:8px;color:#77668f;font-variant-numeric:tabular-nums}
+.google-home-unread-dot{width:6px;height:6px;border-radius:50%;background:#b87a68;flex:none}
+.google-home-empty{font-size:9px;color:#99958d;padding:13px 0}
+.google-home-card-foot{display:flex;align-items:center;gap:5px;margin-top:auto;padding-top:9px;font-size:8px;color:#9a968e;border-top:1px solid #f1efeb}
+.google-home-task-check{width:19px;height:19px;display:grid;place-items:center;flex:none;border:1px solid #d9d4cb;border-radius:50%;background:transparent;color:#7e9272}
+.google-home-task-check:hover{background:#edf2e9;border-color:#9cab91}
+.google-home-file-row>svg:first-child{color:#8c7ba5;flex:none}.google-home-file-row>svg:last-child{color:#a09b91;flex:none}.google-home-file-row:hover .google-home-row-main b{color:#705b96}
+.google-home-apps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.google-home-apps span{font-size:8px;padding:4px 7px;border:1px solid #e9e6e0;border-radius:6px;color:#aaa49a;background:rgba(255,255,255,.55)}
+.google-home-apps span.available{color:#6d7868;border-color:#e2e8dd;background:#f4f7f1}
+.google-home-attention,.google-home-partial{display:flex;align-items:center;gap:8px;margin-top:11px;padding:9px 11px;border-radius:9px;background:#f8f3ec;color:#78634c;font-size:9px}
+.google-home-attention-dot{width:6px;height:6px;border-radius:50%;background:#c08a52;flex:none}.google-home-attention span:last-child{color:#97836b}
+.google-home-partial{background:#f4f1f7;color:#75638b}.google-home-partial a{color:#67528a;text-decoration:underline}
+.google-home-connect{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border:1px solid #ebe7e0;border-radius:12px;background:#fff}
+.google-home-connect>div{display:grid;gap:3px}.google-home-connect b{font-size:11px}.google-home-connect span{font-size:9px;color:#918d85}.google-home-connect a{font-size:10px;font-weight:650;color:#6d598e;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.google-home-error{font-size:9px;color:#a65e54;margin:0 0 10px}.google-home-loading{height:172px;display:flex;align-items:center;justify-content:center;gap:9px;color:#979188;font-size:10px}
+.google-home-loading span{width:13px;height:13px;border:1.5px solid #ded8e7;border-top-color:#806ba4;border-radius:50%;animation:prysm-google-spin .8s linear infinite}
+@keyframes prysm-google-spin{to{transform:rotate(360deg)}}
+html[data-theme="dark"] .google-home{background:linear-gradient(135deg,rgba(28,31,42,.96),rgba(23,26,35,.96));border-color:#343744;color:#f0eff2;box-shadow:0 10px 34px rgba(0,0,0,.2)}
+html[data-theme="dark"] .google-home-symbol{background:#342e43;color:#cbb9e8}
+html[data-theme="dark"] .google-home-title p,html[data-theme="dark"] .google-home-card-head small,html[data-theme="dark"] .google-home-row-main small,html[data-theme="dark"] .google-home-empty,html[data-theme="dark"] .google-home-card-foot{color:#9899a5}
+html[data-theme="dark"] .google-home-status{color:#a6c49e}
+html[data-theme="dark"] .google-home-refresh{background:#242835;border-color:#3a3e4b;color:#ddd9e6}
+html[data-theme="dark"] .google-home-open{background:#c7b5e7;color:#241f2e;border-color:#c7b5e7}
+html[data-theme="dark"] .google-home-card{background:rgba(34,38,50,.9);border-color:#363b48}
+html[data-theme="dark"] .google-home-count{background:#303442;color:#c6c2cf}
+html[data-theme="dark"] .google-home-row,html[data-theme="dark"] .google-home-card-foot{border-color:#343946}
+html[data-theme="dark"] .google-home-apps span{background:#242835;border-color:#3a3e4b;color:#898b98}
+html[data-theme="dark"] .google-home-apps span.available{background:#27332c;border-color:#3a4a3d;color:#b2c9a9}
+html[data-theme="dark"] .google-home-attention{background:#393128;color:#e0c49e}
+html[data-theme="dark"] .google-home-partial{background:#302a3a;color:#c8b6e2}
+html[data-theme="dark"] .google-home-connect{background:#222633;border-color:#393e4c}
+html[data-theme="dark"] .google-home-connect span{color:#a2a2ad}
+html[data-theme="dark"] .google-home-connect a,html[data-theme="dark"] .google-home-partial a{color:#cbb9e8}
+html[data-theme="dark"] .google-home-error{color:#e39b91}
+@media(max-width:1100px){.google-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.google-home{padding:16px;margin:2px 0 20px}.google-home-head{align-items:flex-start}.google-home-title{align-items:flex-start}.google-home-title h2{font-size:15px}.google-home-actions{gap:6px}.google-home-status{display:none}.google-home-grid{grid-template-columns:1fr 1fr}.google-home-card{min-height:165px;padding:11px}.google-home-connect{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.google-home-head{flex-wrap:wrap}.google-home-actions{width:100%;justify-content:flex-end}.google-home-grid{grid-template-columns:1fr}.google-home-card{min-height:145px}.google-home-apps{gap:5px}}
