@@ -198,3 +198,43 @@ test("invalid finance planning values are rejected in backups", () => {
   ];
   for (const workspace of invalid) assert.equal(validateWorkspaceBackup(workspace).ok, false);
 });
+
+test("older backups receive safe defaults for private vault and travel planner", () => {
+  const result = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.deepEqual(result.workspace.vaultDocuments, []);
+    assert.deepEqual(result.workspace.travelTrips, []);
+  }
+});
+
+test("valid private document metadata and travel plans pass backup validation", () => {
+  const workspace = {
+    ...baseWorkspace(),
+    vaultDocuments: [{
+      id: "doc-1", title: "Vehicle insurance", category: "Insurance",
+      issuer: "Insurer", referenceNumber: "POL-123", expiresOn: "2027-01-31",
+      storagePath: "123e4567-e89b-42d3-a456-426614174000/doc-1-policy.pdf",
+      fileName: "policy.pdf", mimeType: "application/pdf", size: 120000,
+      uploadedAt: "2026-12-18T10:00:00.000Z",
+    }],
+    travelTrips: [{
+      id: "trip-1", name: "Goa weekend", destination: "Goa",
+      startDate: "2027-01-10", endDate: "2027-01-12", budget: 25000,
+      itinerary: [{ id: "plan-1", title: "Beach visit", date: "2027-01-10", time: "10:30", location: "Candolim" }],
+      packing: [{ id: "pack-1", title: "Sunglasses", done: false }],
+      expenses: [{ id: "travel-exp-1", title: "Hotel", amount: 8000, date: "2027-01-10" }],
+    }],
+  };
+  assert.equal(validateWorkspaceBackup(workspace).ok, true);
+});
+
+test("invalid private vault file metadata and travel date ranges are rejected", () => {
+  const invalid = [
+    { ...baseWorkspace(), vaultDocuments: [{ id: "d", title: "File", category: "Other", storagePath: "../private.pdf", fileName: "x.pdf", mimeType: "application/pdf", size: 100, uploadedAt: "2026-12-18T10:00:00Z" }] },
+    { ...baseWorkspace(), vaultDocuments: [{ id: "d", title: "File", category: "Other", storagePath: "123e4567-e89b-42d3-a456-426614174000/file.pdf", fileName: "x.pdf", mimeType: "application/pdf", size: 7 * 1024 * 1024, uploadedAt: "2026-12-18T10:00:00Z" }] },
+    { ...baseWorkspace(), travelTrips: [{ id: "t", name: "Trip", destination: "Goa", startDate: "2027-01-12", endDate: "2027-01-10", budget: 1000, itinerary: [], packing: [], expenses: [] }] },
+    { ...baseWorkspace(), travelTrips: [{ id: "t", name: "Trip", destination: "Goa", startDate: "2027-01-10", endDate: "2027-01-12", budget: 1000, itinerary: [{ id: "i", title: "Plan", date: "2027-01-13" }], packing: [], expenses: [] }] },
+  ];
+  for (const workspace of invalid) assert.equal(validateWorkspaceBackup(workspace).ok, false);
+});
