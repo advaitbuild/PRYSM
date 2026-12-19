@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, ArrowLeft, Send, Check, Clock3, X, ChevronRight, LoaderCircle } from "lucide-react";
 
 type Module = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
