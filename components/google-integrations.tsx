@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, CheckCircle2, CircleAlert, Unplug } from "lucide-react";
+import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, CheckCircle2, CircleAlert, Unplug, ChevronDown, Layers3 } from "lucide-react";
 
 const services = [
-  { id: "calendar", name: "Google Calendar", detail: "Calendar event permission", icon: CalendarDays },
-  { id: "gmail", name: "Gmail", detail: "Gmail read and send permissions", icon: Mail },
-  { id: "drive", name: "Google Drive", detail: "Access to files selected or created by PRYSM", icon: HardDrive },
-  { id: "tasks", name: "Google Tasks", detail: "Google Tasks permission", icon: ListTodo },
-  { id: "sheets", name: "Google Sheets", detail: "Google Sheets permission", icon: Sheet },
-  { id: "docs", name: "Google Docs", detail: "Google Docs permission", icon: FileText },
-  { id: "contacts", name: "Google Contacts", detail: "Read-only contact permission", icon: Contact },
+  { id: "calendar", name: "Google Calendar", detail: "Calendar events", icon: CalendarDays },
+  { id: "gmail", name: "Gmail", detail: "Read and send email", icon: Mail },
+  { id: "drive", name: "Google Drive", detail: "Selected PRYSM files", icon: HardDrive },
+  { id: "tasks", name: "Google Tasks", detail: "Tasks and lists", icon: ListTodo },
+  { id: "sheets", name: "Google Sheets", detail: "Spreadsheets", icon: Sheet },
+  { id: "docs", name: "Google Docs", detail: "Documents", icon: FileText },
+  { id: "contacts", name: "Google Contacts", detail: "Read-only contacts", icon: Contact },
 ] as const;
 
 type Status = { connected: boolean; email: string | null; services: string[] };
@@ -19,15 +19,17 @@ export default function GoogleIntegrations() {
   const [status, setStatus] = useState<Status>({ connected: false, email: null, services: [] });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [message, setMessage] = useState("");
+  const connectedCount = services.filter(service => status.services.includes(service.id)).length;
+  const allConnected = connectedCount === services.length;
 
   async function refresh() {
     setLoading(true);
     try {
       const response = await fetch("/api/google/status", { cache: "no-store" });
       if (!response.ok) throw new Error("Google connection status could not be loaded.");
-      const data = await response.json() as Status;
-      setStatus(data);
+      setStatus(await response.json() as Status);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not load Google connections.");
     } finally {
@@ -58,28 +60,40 @@ export default function GoogleIntegrations() {
     }
   }
 
-  return <section className="settings-card" style={{ marginTop: 14 }}>
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-      <div><b>Google Workspace services</b><p>Connect services individually. PRYSM asks only for the permissions required by each service.</p></div>
-      <span className="settings-status" style={{ color: status.connected ? "#287d4d" : "#86868b" }}>
-        {status.connected ? <CheckCircle2 size={15}/> : <CircleAlert size={15}/>} {loading ? "Checking…" : status.connected ? "Account connected" : "Not connected"}
+  return <section className="settings-card google-workspace-card" style={{ marginTop: 14 }}>
+    <div className="google-workspace-heading">
+      <div className="google-workspace-mark"><Layers3 size={18}/></div>
+      <div className="google-workspace-summary">
+        <b>Google Workspace</b>
+        <p>{loading ? "Checking your connection…" : status.connected ? status.email ? "Connected to " + status.email : "Google account connected" : "Connect your Google account to PRYSM."}</p>
+      </div>
+      <span className={"google-workspace-state " + (status.connected ? "is-connected" : "")}>
+        {status.connected ? <CheckCircle2 size={14}/> : <CircleAlert size={14}/>}
+        {loading ? "Checking" : allConnected ? "All linked" : connectedCount ? connectedCount + " of 7 linked" : "Not connected"}
       </span>
     </div>
-    {status.email && <p style={{ fontSize: 12, marginTop: 4 }}>Connected account: {status.email}</p>}
-    <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+    <div className="google-workspace-actions">
+      <button className="primary-button google-connect-all" type="button" disabled={loading || busy || allConnected} onClick={() => connect("all")}>
+        {allConnected ? "All services connected" : connectedCount ? "Connect remaining services" : "Connect all services"}
+      </button>
+      <button className="google-manage-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+        Manage services <ChevronDown size={15} className={expanded ? "is-rotated" : ""}/>
+      </button>
+    </div>
+    {expanded && <div className="google-service-list">
       {services.map(service => {
         const Icon = service.icon;
         const connected = status.services.includes(service.id);
-        return <div key={service.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid var(--border-subtle, rgba(128,128,128,.18))" }}>
-          <div className="settings-icon"><Icon size={18}/></div>
-          <div style={{ flex: 1, minWidth: 0 }}><b>{service.name}</b><p style={{ margin: "3px 0 0", fontSize: 12 }}>{service.detail}</p></div>
-          <span className="settings-status" style={{ color: connected ? "#287d4d" : "#86868b", whiteSpace: "nowrap" }}>{connected ? "Connected" : "Not linked"}</span>
-          <button className={connected ? "outline-button" : "primary-button"} type="button" disabled={loading || busy} onClick={() => connect(service.id)}>{connected ? "Add permissions" : "Connect"}</button>
+        return <div className="google-service-row" key={service.id}>
+          <div className="google-service-icon"><Icon size={16}/></div>
+          <div className="google-service-copy"><b>{service.name}</b><small>{service.detail}</small></div>
+          <span className={"google-service-status " + (connected ? "is-connected" : "")}>{connected ? "Connected" : "Not linked"}</span>
+          <button className="outline-button google-service-action" type="button" disabled={loading || busy} onClick={() => connect(service.id)}>{connected ? "Add access" : "Connect"}</button>
         </div>;
       })}
-    </div>
-    {status.connected && <div style={{ marginTop: 14 }}><button className="outline-button" type="button" disabled={busy} onClick={() => void disconnect()}><Unplug size={14}/> {busy ? "Disconnecting…" : "Disconnect all Google services"}</button></div>}
+    </div>}
+    {status.connected && <div className="google-disconnect-row"><button className="outline-button" type="button" disabled={busy} onClick={() => void disconnect()}><Unplug size={14}/> {busy ? "Disconnecting…" : "Disconnect Google services"}</button></div>}
     {message && <p className="settings-message" role="status">{message}</p>}
-    <p className="settings-help-copy">Google may show additional verification notices for sensitive permissions. You can disconnect the integration at any time.</p>
+    <p className="settings-help-copy">Google will show one consent screen for the selected permissions. You can change access or disconnect at any time.</p>
   </section>;
 }
