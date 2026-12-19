@@ -115,7 +115,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         <footer className="mt-14 border-t border-white/10 pt-6 text-xs leading-6 text-slate-500">
-          <p>© 2026 PRYSM. This page is provided for transparency about PRYSM's privacy practices.</p>
+          <p>© 2026 PRYSM. This page is provided for transparency about PRYSM&apos;s privacy practices.</p>
           <Link href="/login" className="mt-2 inline-block text-slate-300 underline decoration-white/20 underline-offset-4 hover:text-white">Return to PRYSM</Link>
         </footer>
       </div>
