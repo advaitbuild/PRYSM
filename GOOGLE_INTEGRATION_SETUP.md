@@ -38,3 +38,5 @@ The Google Command Centre is available from the main sidebar at **Google Workspa
 - Contacts: read-only.
 
 The PRYSM Settings screen supports connecting all services together or adding access for an individual service. After granting new scopes, reconnect the relevant service so Google can refresh the stored consent. Google may require verification for sensitive or restricted scopes; in particular, full Drive read access can require restricted-scope verification and a security assessment before public release.
+
+**OAuth testing-mode limitation:** Google expires authorizations for External apps in Testing after seven days, including refresh tokens. For uninterrupted long-term use, move the consent configuration to Production and complete any verification required for the requested sensitive or restricted scopes. The full Drive `drive.readonly` scope is restricted; server-side access to restricted data may also require a Google-approved security assessment.
