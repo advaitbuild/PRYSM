@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard, Trash2, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 
@@ -22,6 +22,11 @@ export default function SettingsPage() {
  const [googleBusy,setGoogleBusy]=useState(false);
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
  const [userId,setUserId]=useState<string|null>(null);
+ const [accountName,setAccountName]=useState("");
+ const [deleteOpen,setDeleteOpen]=useState(false);
+ const [deleteName,setDeleteName]=useState("");
+ const [deleteConfirmed,setDeleteConfirmed]=useState(false);
+ const [deleteBusy,setDeleteBusy]=useState(false);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
@@ -39,6 +44,21 @@ export default function SettingsPage() {
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+ async function deleteAccount(){
+  if(!userId||deleteName!==accountName||!deleteConfirmed||deleteBusy)return;
+  setDeleteBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const {error}=await client.functions.invoke("delete-account",{body:{confirmationName:deleteName}});
+   if(error)throw error;
+   const {error:signOutError}=await client.auth.signOut({scope:"local"});
+   if(signOutError)throw signOutError;
+   window.location.replace("/login?account=deleted");
+  }catch(error){
+   setMessage("Account deletion could not be completed: "+(error instanceof Error?error.message:"Please try again."));
+   setDeleteBusy(false);
+  }
+ }
  async function loadAutoBackups(uid:string) {
   setAutoBackupLoading(true);
   const {data,error}=await createClient().from("workspace_backups").select("id,created_at,payload,payment_methods").eq("user_id",uid).order("created_at",{ascending:false}).limit(30);
@@ -60,6 +80,8 @@ export default function SettingsPage() {
    const user=data.session?.user;
    if(!user){window.location.href="/login";return;}
    setUserId(user.id);
+   const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name;
+   setAccountName(typeof metadataName === "string" && metadataName.trim() ? metadataName.trim() : (user.email ?? "your account"));
    const { data: identityData } = await client.auth.getUserIdentities();
    const googleIdentity = identityData?.identities?.find(identity => identity.provider === "google");
    setGoogleConnected(Boolean(googleIdentity));
@@ -249,7 +271,7 @@ export default function SettingsPage() {
 
   <section className="settings-card" style={{marginTop:14}}>
    <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Backup & recovery</b></div>
-   <p>Download a private JSON backup of your workspace and payment methods, or restore one created by this PRYSM account. Downloaded exports stay with you; optional private cloud restore points are stored in your Supabase workspace.</p>
+   <p>Save a copy of your workspace or restore a previous PRYSM backup.</p>
    <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
     <button className="primary-button" type="button" disabled={backupBusy||loading||!userId} onClick={exportBackup}><Download size={15}/>{backupBusy?"Preparing backup…":"Download backup"}</button>
     <label className="outline-button" style={{display:"inline-flex",alignItems:"center",gap:8,cursor:restoreBusy?"wait":"pointer",opacity:restoreBusy?0.6:1}}>
@@ -257,20 +279,33 @@ export default function SettingsPage() {
      <input type="file" accept="application/json,.json" disabled={restoreBusy||loading||!userId} style={{display:"none"}} onChange={e=>{const file=e.target.files?.[0]??null;e.currentTarget.value="";void restoreBackup(file);}}/>
     </label>
    </div>
-   <p style={{fontSize:12,marginBottom:0}}>Restore only accepts a backup from the currently signed-in account. It replaces workspace data after confirmation and merges payment methods without deleting existing records. Keep multiple dated backups in a private location.</p>
+   <p className="settings-help-copy">Restore replaces workspace data and merges payment methods. It never removes existing payment methods.</p>
   </section>
 
   <section className="settings-card auto-backup-card" style={{marginTop:14}}>
    <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Automatic cloud restore points</b></div>
-   <p>PRYSM creates a private restore point before the first workspace change in each 24-hour period. It keeps up to 30 restore points per account; automatic snapshots are skipped when the previous workspace payload exceeds 2 MB.</p>
+   <p>PRYSM saves up to 30 private restore points, automatically before your first workspace change each day. Automatic saves skip workspaces larger than 2 MB.</p>
    <button className="primary-button" type="button" disabled={restorePointBusy||loading||!userId} onClick={createRestorePoint}>{restorePointBusy?"Creating…":"Create restore point now"}</button>
    <div className="auto-backup-list">{autoBackupLoading?<p>Loading restore history…</p>:autoBackups.length===0?<p>No cloud restore points yet. PRYSM will create one automatically after your next workspace update, or you can create one now.</p>:autoBackups.map(item=><div className="auto-backup-row" key={item.id}><div><b>{new Date(item.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</b><small>Workspace data + payment methods · private to this account</small></div><button className="outline-button" type="button" disabled={restoreBusy} onClick={()=>void restoreCloudBackup(item.id)}>Restore</button><button className="icon-quiet" type="button" aria-label="Delete restore point" onClick={()=>void deleteAutoBackup(item.id)}><X size={15}/></button></div>)}</div>
-   <p style={{fontSize:11,marginBottom:0}}>Cloud restore points include document metadata, not the private file binaries. File access remains protected by the Document Vault&apos;s Storage policies. Keep occasional downloaded backups as an additional copy.</p>
+   <p className="settings-help-copy">Private vault files are not included. Keep a downloaded backup as an extra copy.</p>
   </section>
 
-  <button className="settings-signout" onClick={async()=>{if(supabaseUrl&&supabaseKey){await createClient().auth.signOut();window.location.href="/login";}}}><LogOut size={16}/> Sign out</button>
+  <section className="settings-card settings-danger-card">
+   <div className="settings-danger-heading"><div className="settings-danger-icon"><AlertTriangle size={18}/></div><div><b>Delete account</b><p>Permanently remove your PRYSM account and its associated data.</p></div></div>
+   <button className="settings-delete-trigger" type="button" onClick={()=>{setDeleteName("");setDeleteConfirmed(false);setDeleteOpen(true);}}><Trash2 size={15}/> Delete account</button>
+  </section>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Smartphone size={18}/><b>Installable app</b></div><p style={{marginBottom:0}}>PRYSM can be installed from your browser on supported desktop and mobile devices.</p></section>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Wallet size={18}/><b>Banking & payments</b></div><p style={{marginBottom:0}}>No bank credentials are collected. Indian bank aggregation requires a compliant Account Aggregator provider, user consent and a dedicated integration.</p></section>
   <p style={{color:"#86868b",fontSize:12,marginTop:20}}>Guides: <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/BACKUP_RECOVERY.md">Backup & recovery</Link> · <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/INTEGRATIONS.md">Integrations</Link></p>
- </div></main>
+ </div>
+ {deleteOpen&&<div className="overlay delete-account-overlay" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteOpen(false);}}>
+  <section className="dialog delete-account-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title">
+   <div className="dialog-head"><div><div className="eyebrow">PERMANENT ACTION</div><h3 id="delete-account-title">Delete your account?</h3></div><button type="button" className="icon-quiet" aria-label="Close" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}><X size={18}/></button></div>
+   <p>This permanently deletes your PRYSM account, workspace data, payment methods, cloud backups and private documents. This cannot be undone.</p>
+   <label className="delete-account-name">Type your account name exactly: <strong>{accountName}</strong><input autoComplete="off" value={deleteName} onChange={event=>setDeleteName(event.target.value)} placeholder="Enter your account name"/></label>
+   <label className="delete-account-check"><input type="checkbox" checked={deleteConfirmed} onChange={event=>setDeleteConfirmed(event.target.checked)}/> I understand that my account and associated data will be permanently deleted.</label>
+   <div className="dialog-actions"><button type="button" className="outline-button" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}>Cancel</button><button type="button" className="settings-delete-confirm" disabled={deleteBusy||deleteName!==accountName||!deleteConfirmed} onClick={()=>void deleteAccount()}>{deleteBusy?"Deleting account…":"Delete permanently"}</button></div>
+  </section>
+ </div>}
+ </main>
 }
