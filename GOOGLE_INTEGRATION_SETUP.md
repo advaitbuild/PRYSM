@@ -25,14 +25,14 @@ Set these for Production (and Preview only if preview OAuth is required):
 
 The `google_connections` migration must be applied before enabling the connection flow. If it has not already been applied in your project, run `supabase/migrations/20261219_google_connections.sql` in the Supabase SQL Editor. Do not apply the same migration twice.
 
-## Requested service scopes
+## Requested service scopes\n\nThe live Command Centre is available from the main sidebar at **Google Workspace** after the user connects their Google account.
 
 - Calendar: event read/write.
 - Gmail: read/modify and send.
-- Drive: app-created or user-selected files only (`drive.file`).
+- Drive: browse metadata and read-only file content (`drive.metadata.readonly`, `drive.readonly`, plus `drive.file`). Full Drive read access is a restricted scope and may require Google OAuth verification before public release.
 - Tasks: read/write task lists and tasks.
 - Sheets: read/write spreadsheets.
 - Docs: read/write documents.
 - Contacts: read-only.
 
-Request one service at a time. Google may require OAuth verification for sensitive or restricted scopes. Do not request full Drive access when the narrower `drive.file` scope is sufficient.
+The PRYSM Settings screen supports connecting all services together or adding access for an individual service. After granting new scopes, reconnect the relevant service so Google can refresh the stored consent. Google may require verification for sensitive or restricted scopes; in particular, full Drive read access can require restricted-scope verification and a security assessment before public release.
