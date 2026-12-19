@@ -24,6 +24,7 @@ const sections = [
       "The current Google integration provides the secure connection and disconnection foundation. Reading, importing, synchronising, or modifying Google service content is not represented as available until the relevant feature is implemented and presented in PRYSM.",
       "PRYSM does not use Google user data for advertising, sell it, or use it to build advertising profiles. Google user data is not used to train or improve general-purpose AI or machine-learning models.",
       "PRYSM does not transfer Google user data to third parties for their own purposes. Data may be processed by infrastructure providers only as needed to operate, secure, and store PRYSM, or where disclosure is required by law.",
+      "PRYSM\u2019s use and transfer of information received from Google APIs will comply with the Google API Services User Data Policy, including its Limited Use requirements. Google user data is used only to provide or improve user-facing features that are visible and requested by you, to maintain and improve security, to comply with applicable law, or for the other limited purposes expressly permitted by that policy.",
     ],
   },
   {
