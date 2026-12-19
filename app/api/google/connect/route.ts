@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { googleOAuthConfig, GOOGLE_SERVICES, isGoogleService } from "@/lib/google-oauth";
+import { decryptGoogleTokens, googleOAuthConfig, GOOGLE_SERVICES, isGoogleService } from "@/lib/google-oauth";
 
 export const runtime = "nodejs";
 
@@ -15,6 +15,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const { clientId, redirectUri } = googleOAuthConfig();
+    const { data: existing } = await supabase.from("google_connections")
+      .select("encrypted_tokens").eq("user_id", user.id).maybeSingle();
+    const hasRefreshToken = existing?.encrypted_tokens
+      ? Boolean(decryptGoogleTokens<{ refresh_token?: string }>(existing.encrypted_tokens).refresh_token)
+      : false;
     const state = randomBytes(32).toString("hex");
     const params = new URLSearchParams({
       client_id: clientId,
@@ -24,6 +29,7 @@ export async function GET(request: NextRequest) {
       access_type: "offline",
       include_granted_scopes: "true",
       state,
+      ...(hasRefreshToken ? {} : { prompt: "consent" }),
     });
     const response = NextResponse.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params.toString());
     response.cookies.set("prysm_google_oauth_state", state + ":" + service, {
