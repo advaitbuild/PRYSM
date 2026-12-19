@@ -27,6 +27,7 @@ export default function SettingsPage() {
  const [deleteName,setDeleteName]=useState("");
  const [deleteConfirmed,setDeleteConfirmed]=useState(false);
  const [deleteBusy,setDeleteBusy]=useState(false);
+ const [deleteMessage,setDeleteMessage]=useState("");
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
@@ -46,16 +47,15 @@ export default function SettingsPage() {
 
  async function deleteAccount(){
   if(!userId||deleteName!==accountName||!deleteConfirmed||deleteBusy)return;
-  setDeleteBusy(true);setMessage("");
+  setDeleteBusy(true);setDeleteMessage("");setMessage("");
   try{
    const client=createClient();
    const {error}=await client.functions.invoke("delete-account",{body:{confirmationName:deleteName}});
    if(error)throw error;
-   const {error:signOutError}=await client.auth.signOut({scope:"local"});
-   if(signOutError)throw signOutError;
+   await client.auth.signOut({scope:"local"}).catch(()=>undefined);
    window.location.replace("/login?account=deleted");
   }catch(error){
-   setMessage("Account deletion could not be completed: "+(error instanceof Error?error.message:"Please try again."));
+   setDeleteMessage("Account deletion could not be completed: "+(error instanceof Error?error.message:"Please try again."));
    setDeleteBusy(false);
   }
  }
@@ -292,7 +292,7 @@ export default function SettingsPage() {
 
   <section className="settings-card settings-danger-card">
    <div className="settings-danger-heading"><div className="settings-danger-icon"><AlertTriangle size={18}/></div><div><b>Delete account</b><p>Permanently remove your PRYSM account and its associated data.</p></div></div>
-   <button className="settings-delete-trigger" type="button" onClick={()=>{setDeleteName("");setDeleteConfirmed(false);setDeleteOpen(true);}}><Trash2 size={15}/> Delete account</button>
+   <button className="settings-delete-trigger" type="button" onClick={()=>{setDeleteName("");setDeleteConfirmed(false);setDeleteMessage("");setDeleteOpen(true);}}><Trash2 size={15}/> Delete account</button>
   </section>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Smartphone size={18}/><b>Installable app</b></div><p style={{marginBottom:0}}>PRYSM can be installed from your browser on supported desktop and mobile devices.</p></section>
   <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Wallet size={18}/><b>Banking & payments</b></div><p style={{marginBottom:0}}>No bank credentials are collected. Indian bank aggregation requires a compliant Account Aggregator provider, user consent and a dedicated integration.</p></section>
@@ -303,6 +303,7 @@ export default function SettingsPage() {
    <div className="dialog-head"><div><div className="eyebrow">PERMANENT ACTION</div><h3 id="delete-account-title">Delete your account?</h3></div><button type="button" className="icon-quiet" aria-label="Close" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}><X size={18}/></button></div>
    <p>This permanently deletes your PRYSM account, workspace data, payment methods, cloud backups and private documents. This cannot be undone.</p>
    <label className="delete-account-name">Type your account name exactly: <strong>{accountName}</strong><input autoComplete="off" value={deleteName} onChange={event=>setDeleteName(event.target.value)} placeholder="Enter your account name"/></label>
+   {deleteMessage&&<p className="delete-account-message" role="alert">{deleteMessage}</p>}
    <label className="delete-account-check"><input type="checkbox" checked={deleteConfirmed} onChange={event=>setDeleteConfirmed(event.target.checked)}/> I understand that my account and associated data will be permanently deleted.</label>
    <div className="dialog-actions"><button type="button" className="outline-button" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}>Cancel</button><button type="button" className="settings-delete-confirm" disabled={deleteBusy||deleteName!==accountName||!deleteConfirmed} onClick={()=>void deleteAccount()}>{deleteBusy?"Deleting account…":"Delete permanently"}</button></div>
   </section>
