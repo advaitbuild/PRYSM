@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Wallet, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard, Trash2, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 import GoogleIntegrations from "@/components/google-integrations";
@@ -296,9 +296,10 @@ export default function SettingsPage() {
    <div className="settings-danger-heading"><div className="settings-danger-icon"><AlertTriangle size={18}/></div><div><b>Delete account</b><p>Permanently remove your PRYSM account and its associated data.</p></div></div>
    <button className="settings-delete-trigger" type="button" onClick={()=>{setDeleteName("");setDeleteConfirmed(false);setDeleteMessage("");setDeleteOpen(true);}}><Trash2 size={15}/> Delete account</button>
   </section>
-  <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Smartphone size={18}/><b>Installable app</b></div><p style={{marginBottom:0}}>PRYSM can be installed from your browser on supported desktop and mobile devices.</p></section>
-  <section className="settings-card" style={{marginTop:14}}><div style={{display:"flex",gap:10,alignItems:"center"}}><Wallet size={18}/><b>Banking & payments</b></div><p style={{marginBottom:0}}>No bank credentials are collected. Indian bank aggregation requires a compliant Account Aggregator provider, user consent and a dedicated integration.</p></section>
-  <p style={{color:"#86868b",fontSize:12,marginTop:20}}>Guides: <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/BACKUP_RECOVERY.md">Backup & recovery</Link> · <Link className="settings-link" href="https://github.com/advaitbuild/PRYSM/blob/main/INTEGRATIONS.md">Integrations</Link></p>
+  <section className="settings-card settings-privacy-card">
+   <div className="settings-privacy-copy"><div className="settings-icon"><Cloud size={18}/></div><div><b>Privacy & security</b><p>See what PRYSM stores, how connected Google data is handled, and how to manage your information.</p></div></div>
+   <Link className="settings-privacy-link" href="/privacy">Read Privacy Policy <span aria-hidden="true">↗</span></Link>
+  </section>
  </div>
  {deleteOpen&&<div className="overlay delete-account-overlay" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteOpen(false);}}>
   <section className="dialog delete-account-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-account-title">
