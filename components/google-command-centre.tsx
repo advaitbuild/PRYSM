@@ -21,9 +21,29 @@ const inputStyle: React.CSSProperties = { width: "100%", background: "rgba(255,2
 const buttonStyle: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid var(--line,rgba(255,255,255,.14))", borderRadius: 10, padding: "9px 12px", background: "rgba(255,255,255,.06)", color: "inherit", cursor: "pointer", fontSize: 12, fontWeight: 600 };
 const muted: React.CSSProperties = { opacity: .58, fontSize: 12 };
 
-function decodeBody(data?: string) {
+function decodeBody(data?: string, mimeType = "text/plain") {
   if (!data) return "";
-  try { return decodeURIComponent(Array.from(atob(data.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(data.length / 4) * 4, "=")), c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join("")); } catch { return ""; }
+  try {
+    const normalized = data.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(data.length / 4) * 4, "=");
+    const binary = atob(normalized);
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+    const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+    if (!mimeType.toLowerCase().includes("html") && !/<(?:html|body|div|p|table|style|script)\\b/i.test(decoded)) return decoded;
+    const documentNode = new DOMParser().parseFromString(decoded, "text/html");
+    documentNode.querySelectorAll("script,style,head,meta,link,iframe,object").forEach(node => node.remove());
+    documentNode.querySelectorAll("br").forEach(node => node.replaceWith(documentNode.createTextNode("\\n")));
+    documentNode.querySelectorAll("p,div,section,article,tr,li,h1,h2,h3").forEach(node => node.append(documentNode.createTextNode("\\n")));
+    return (documentNode.body.textContent ?? "").replace(/\\u00a0/g, " ").replace(/[ \\t]+\\n/g, "\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+  } catch { return ""; }
+}
+function messageBody(payload: Item) {
+  const parts: Item[] = [];
+  const visit = (part: Item) => { parts.push(part); (part.parts ?? []).forEach(visit); };
+  visit(payload);
+  const plain = parts.find(part => part.mimeType === "text/plain" && part.body?.data);
+  const html = parts.find(part => part.mimeType === "text/html" && part.body?.data);
+  const fallback = parts.find(part => part.body?.data);
+  return plain ? decodeBody(plain.body.data, "text/plain") : html ? decodeBody(html.body.data, "text/html") : fallback ? decodeBody(fallback.body.data, fallback.mimeType) : "";
 }
 function textFromDoc(content: Item[] = []): string {
   return content.map(node => {
@@ -124,9 +144,8 @@ export default function GoogleCommandCentre() {
       if (active === "gmail") {
         const result = await api({ service: "gmail", action: "read", id: item.id });
         const payload = result.payload ?? {};
-        const findBody = (part: Item): string => part.body?.data ? decodeBody(part.body.data) : (part.parts ?? []).map(findBody).join("\n");
         const headers = Object.fromEntries((payload.headers ?? []).map((h: Item) => [String(h.name).toLowerCase(), h.value]));
-        setDetail({ ...item, ...headers, body: findBody(payload) || result.snippet, threadId: result.threadId, messageId: result.id });
+        setDetail({ ...item, ...headers, body: messageBody(payload) || result.snippet || "This message has no readable text content.", threadId: result.threadId, messageId: result.id });
       } else if (active === "docs") {
         const result = await api({ service: "docs", action: "read", id: item.id });
         setDetail({ ...item, body: textFromDoc(result.body?.content ?? []) });
