@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 import PWARegister from "./pwa-register";
+import ThemeManager from "@/components/ThemeManager";
 
 export const metadata: Metadata = {
   title: "PRYSM — Personal Command Centre",
@@ -17,6 +18,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
+        <ThemeManager />
         <PWARegister />
         {children}
       </body>

@@ -22,62 +22,40 @@ export async function middleware(request: NextRequest) {
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
-  // Next.js reads the CSP request header; x-nonce is available to app code if needed.
   requestHeaders.set("x-nonce", nonce);
   const nextRequest = { headers: requestHeaders };
   const withReportOnlyCsp = (response: NextResponse) => {
     response.headers.set("Content-Security-Policy-Report-Only", csp);
-    response.headers.set(
-      "Reporting-Endpoints",
-      `csp-endpoint="${new URL("/api/csp-report", request.url).toString()}"`
-    );
+    response.headers.set("Reporting-Endpoints", `csp-endpoint="${new URL("/api/csp-report", request.url).toString()}"`);
     return response;
   };
-  const nextResponse = () =>
-    withReportOnlyCsp(NextResponse.next({ request: nextRequest }));
-
+  const nextResponse = () => withReportOnlyCsp(NextResponse.next({ request: nextRequest }));
   requestHeaders.set("Content-Security-Policy", csp);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
   if (!supabaseUrl || !supabaseKey) {
-    return withReportOnlyCsp(
-      new NextResponse("Authentication service is not configured.", { status: 503 })
-    );
+    return withReportOnlyCsp(new NextResponse("Authentication service is not configured.", { status: 503 }));
   }
 
   let response = nextResponse();
-
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
-    auth: {
-      flowType: "pkce",
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: false,
-    },
+    auth: { flowType: "pkce", autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
     cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
+      getAll() { return request.cookies.getAll(); },
       setAll(cookiesToSet, cacheHeaders) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         requestHeaders.set("cookie", request.cookies.toString());
         response = nextResponse();
-        cookiesToSet.forEach(({ name, value, options }) => {
-          response.cookies.set(name, value, options);
-        });
-        if (cacheHeaders) {
-          Object.entries(cacheHeaders).forEach(([name, value]) => {
-            response.headers.set(name, value);
-          });
-        }
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        if (cacheHeaders) Object.entries(cacheHeaders).forEach(([name, value]) => response.headers.set(name, value));
       },
     },
   });
 
-  const { data, error } = await supabase.auth.getClaims();
-  const userId = error ? null : data?.claims?.sub;
+  // getUser() supplies the authoritative email_confirmed_at field.
+  const { data: { user }, error } = await supabase.auth.getUser();
+  const userId = !error && user?.email_confirmed_at ? user.id : null;
   const pathname = request.nextUrl.pathname;
   const isProtected = pathname === "/" || pathname.startsWith("/settings");
 
@@ -88,13 +66,11 @@ export async function middleware(request: NextRequest) {
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
     return withReportOnlyCsp(redirect);
   }
-
   if (pathname === "/login" && userId) {
     const redirect = NextResponse.redirect(new URL("/", request.url));
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
     return withReportOnlyCsp(redirect);
   }
-
   return response;
 }
 

@@ -1,21 +1,24 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Smartphone, Wallet, LogOut, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Moon, Sun, Keyboard } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 
-type Status = { status: string; integrations: { supabase: boolean; googleOAuth: boolean } };
+type Status = { status: string; integrations: { supabase: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
 type PaymentMethod = { id:string; kind:Kind; name:string; bank_name:string|null; linked_account_id:string|null; last4:string|null; active:boolean };
 const labels:Record<Kind,string>={bank:"Bank account",upi:"UPI app",credit:"Credit card",debit:"Debit card",cash:"Cash",wallet:"Wallet",netbanking:"Net banking",other:"Other"};
 const items = [
  { key:"supabase", title:"Cloud workspace", detail:"Secure sign-in and private cloud sync for your workspace data.", icon:Cloud, setup:"Add the Supabase project URL and publishable key to Vercel, then run the SQL files in supabase/." },
- { key:"googleOAuth", title:"Google services", detail:"Calendar and Gmail connections for a more connected workspace.", icon:Mail, setup:"Google services are not connected yet. OAuth credentials and secure provider routes are required." }
+
 ] as const;
 
 export default function SettingsPage() {
  const [status,setStatus]=useState<Status|null>(null);
+ const [googleConnected,setGoogleConnected]=useState(false);
+ const [googleEmail,setGoogleEmail]=useState("");
+ const [googleBusy,setGoogleBusy]=useState(false);
  const [methods,setMethods]=useState<PaymentMethod[]>([]);
  const [userId,setUserId]=useState<string|null>(null);
  const [loading,setLoading]=useState(true);
@@ -29,6 +32,9 @@ export default function SettingsPage() {
  const [editingId,setEditingId]=useState<string|null>(null);
  const [backupBusy,setBackupBusy]=useState(false);
  const [restoreBusy,setRestoreBusy]=useState(false);
+ const [theme,setTheme]=useState<"light"|"dark">("light");
+ useEffect(()=>{const saved=window.localStorage.getItem("prysm-theme");const next=saved==="dark"?"dark":"light";setTheme(next);document.documentElement.dataset.theme=next;},[]);
+ function toggleTheme(event:React.MouseEvent<HTMLButtonElement>){const next=theme==="dark"?"light":"dark";const root=document.documentElement;root.style.setProperty("--theme-x",event.clientX+"px");root.style.setProperty("--theme-y",event.clientY+"px");const apply=()=>{setTheme(next);window.localStorage.setItem("prysm-theme",next);root.dataset.theme=next;};const viewDocument=document as Document & {startViewTransition?:(callback:()=>void)=>{finished:Promise<void>}};if(viewDocument.startViewTransition){viewDocument.startViewTransition(apply);}else apply();}
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -46,11 +52,51 @@ export default function SettingsPage() {
    const user=data.session?.user;
    if(!user){window.location.href="/login";return;}
    setUserId(user.id);
+   const { data: identityData } = await client.auth.getUserIdentities();
+   const googleIdentity = identityData?.identities?.find(identity => identity.provider === "google");
+   setGoogleConnected(Boolean(googleIdentity));
+   const identityEmail = googleIdentity?.identity_data?.email;
+   setGoogleEmail(typeof identityEmail === "string" ? identityEmail : "");
    await loadMethods(user.id);
    setLoading(false);
   });
  },[supabaseKey,supabaseUrl]);
 
+ async function connectGoogle(){
+  if(googleBusy)return;
+  setGoogleBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const {error}=await client.auth.linkIdentity({
+    provider:"google",
+    options:{
+     redirectTo:window.location.origin+"/auth/callback?next=/settings",
+     scopes:"openid email profile",
+     queryParams:{prompt:"select_account"}
+    }
+   });
+   if(error)setMessage("Google account could not be connected: "+error.message);
+  }catch(error){
+   setMessage("Google account could not be connected: "+(error instanceof Error?error.message:"unknown error"));
+  }finally{setGoogleBusy(false);}
+ }
+ async function disconnectGoogle(){
+  if(!window.confirm("Disconnect this Google sign-in identity from PRYSM? Google service permissions, if any, are managed separately."))return;
+  setGoogleBusy(true);setMessage("");
+  try{
+   const client=createClient();
+   const {data,error}=await client.auth.getUserIdentities();
+   if(error)throw error;
+   const identity=data.identities.find(item=>item.provider==="google");
+   if(!identity)throw new Error("No Google identity is linked.");
+   if(data.identities.length<2)throw new Error("Add another sign-in method before disconnecting Google, so you do not lose access to your account.");
+   const {error:unlinkError}=await client.auth.unlinkIdentity(identity);
+   if(unlinkError)throw unlinkError;
+   setGoogleConnected(false);setGoogleEmail("");setMessage("Google sign-in identity disconnected.");
+  }catch(error){
+   setMessage("Could not disconnect Google: "+(error instanceof Error?error.message:"unknown error"));
+  }finally{setGoogleBusy(false);}
+ }
  function resetEditor(){setEditingId(null);setKind("bank");setName("");setBankName("");setLinkedAccountId("");setLast4("");}
  async function saveMethod(e:React.FormEvent){
   e.preventDefault();if(!userId||!name.trim())return;
@@ -84,7 +130,7 @@ export default function SettingsPage() {
    ]);
    if(workspaceError)throw workspaceError;
    if(paymentError)throw paymentError;
-   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000,goals:[],habits:[],categoryBudgets:{},recurringExpenses:[]},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
+   const backup={format:"PRYSM_BACKUP",version:1,exportedAt:new Date().toISOString(),userId,workspace:workspace?.payload??{tasks:[],projects:[],notes:[],expenses:[],focusSessions:[],monthlyBudget:20000,goals:[],habits:[],categoryBudgets:{},recurringExpenses:[],waterTargetMl:3000,waterEntries:[]},workspaceUpdatedAt:workspace?.updated_at??null,paymentMethods:paymentData??[]};
    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
    const href=URL.createObjectURL(blob);
    const link=document.createElement("a");
@@ -132,7 +178,15 @@ export default function SettingsPage() {
  }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
-  <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=status?.integrations[item.key]??false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={19}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p style={{margin:"8px 0 0",fontSize:11}}>{item.setup}</p>}</div></section>})}</div>
+  <section className="settings-card settings-preferences"><div><div className="settings-preference-icon">{theme==="dark"?<Moon size={18}/>:<Sun size={18}/>}</div><div><b>Appearance</b><p>Choose a comfortable look across your entire workspace.</p></div></div><button type="button" className="outline-button theme-toggle" onClick={toggleTheme}>{theme==="dark"?"Dark mode":"Light mode"} <span className="theme-switch"><i/></span></button></section>
+  <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
+  <section className="settings-card google-connection-card">
+   <div className="settings-google-top"><div className="settings-icon"><Mail size={19}/></div><div className="settings-google-copy"><b>Google account</b><p>Use Google to sign in and link it to your existing PRYSM account. Calendar, Gmail, Drive and other data permissions will be requested separately when those features are added.</p></div></div>
+   <div className="settings-google-bottom"><span className="settings-status" style={{color:googleConnected?"#287d4d":"#86868b"}}>{googleConnected?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>} {googleConnected?"Connected":"Not connected"}{googleConnected&&googleEmail?" · "+googleEmail:""}</span>
+    {googleConnected?<button className="outline-button" type="button" disabled={googleBusy} onClick={disconnectGoogle}>{googleBusy?"Please wait…":"Disconnect Google"}</button>:<button className="primary-button" type="button" disabled={googleBusy} onClick={connectGoogle}>{googleBusy?"Opening Google…":"Connect Google account"}</button>}
+   </div>
+  </section>
+  <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=item.key==="supabase"?(status?.integrations.supabase??false):false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={19}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p style={{margin:"8px 0 0",fontSize:11}}>{item.setup}</p>}</div></section>})}</div>
 
   <section className="settings-card payment-settings-card">
    <div className="settings-payment-title"><div className="settings-icon"><CreditCard size={19}/></div><div><b>Payment Methods</b><p>Manage bank accounts, UPI apps, cards and other payment options. These details are private to your account.</p></div></div>

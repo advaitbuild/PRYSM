@@ -5,17 +5,17 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const requestedNext = url.searchParams.get("next") ?? "/";
-  const next = requestedNext === "/reset-password" ? "/reset-password" : "/";
+  const next = requestedNext === "/reset-password" ? "/reset-password" : requestedNext === "/settings" ? "/settings" : "/";
 
   if (!code) {
-    return NextResponse.redirect(new URL("/login?error=auth_callback_failed", url.origin));
+    return NextResponse.redirect(new URL("/login?error=google_auth_failed", url.origin));
   }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    return NextResponse.redirect(new URL("/login?error=auth_callback_failed", url.origin));
+    return NextResponse.redirect(new URL("/login?error=google_auth_failed", url.origin));
   }
 
   return NextResponse.redirect(new URL(next, url.origin));
