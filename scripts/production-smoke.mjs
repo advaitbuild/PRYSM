@@ -22,6 +22,12 @@ assert.equal(googleStatus.status, 401, "Google connection status must require au
 const googleData = await request("/api/google/data?service=calendar");
 assert.equal(googleData.status, 401, "Google data access must require authentication");
 
+const missingWeatherCoordinates = await request("/api/weather");
+assert.equal(missingWeatherCoordinates.status, 400, "Weather requests must reject missing coordinates");
+
+const invalidWeatherCoordinates = await request("/api/weather?latitude=91&longitude=0");
+assert.equal(invalidWeatherCoordinates.status, 400, "Weather requests must reject out-of-range coordinates");
+
 const login = await request("/login");
 assert.equal(login.status, 200, "Login page must load");
 const csp = login.headers.get("content-security-policy-report-only") || "";
