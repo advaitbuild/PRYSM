@@ -98,3 +98,25 @@ test("invalid water targets and entries are rejected", () => {
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), waterTargetMl: 0 }).ok, false);
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), waterEntries: [{ id: "x", date: "bad", amountMl: -1, createdAt: "bad" }] }).ok, false);
 });
+
+
+test("task reminder offsets accept only five-to-thirty-minute choices", () => {
+  const valid = [5, 10, 15, 20, 25, 30];
+  for (const reminderMinutes of valid) {
+    const result = validateWorkspaceBackup({
+      ...baseWorkspace(),
+      tasks: [{ id: "task-1", title: "Review", area: "Work", due: "2026-12-19", dueTime: "14:00", reminderMinutes, done: false }],
+    });
+    assert.equal(result.ok, true);
+  }
+  const invalid = validateWorkspaceBackup({
+    ...baseWorkspace(),
+    tasks: [{ id: "task-1", title: "Review", area: "Work", due: "2026-12-19", dueTime: "14:00", reminderMinutes: 45, done: false }],
+  });
+  assert.equal(invalid.ok, false);
+});
+
+test("task reminder backup fields remain optional for older workspaces", () => {
+  const result = validateWorkspaceBackup({ ...baseWorkspace(), tasks: [{ id: "old-task", title: "Legacy task", due: "Today" }] });
+  assert.equal(result.ok, true);
+});
