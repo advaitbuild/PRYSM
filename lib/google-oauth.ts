@@ -3,11 +3,11 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 export const GOOGLE_SERVICES = {
   calendar: { label: "Google Calendar", scopes: ["https://www.googleapis.com/auth/calendar.events"] },
-  gmail: { label: "Gmail", scopes: ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.send"] },
+  gmail: { label: "Gmail", scopes: ["https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"] },
   drive: { label: "Google Drive", scopes: ["https://www.googleapis.com/auth/drive.readonly"] },
   tasks: { label: "Google Tasks", scopes: ["https://www.googleapis.com/auth/tasks"] },
-  sheets: { label: "Google Sheets", scopes: ["https://www.googleapis.com/auth/spreadsheets"] },
-  docs: { label: "Google Docs", scopes: ["https://www.googleapis.com/auth/documents"] },
+  sheets: { label: "Google Sheets", scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"] },
+  docs: { label: "Google Docs", scopes: ["https://www.googleapis.com/auth/documents.readonly"] },
   contacts: { label: "Google Contacts", scopes: ["https://www.googleapis.com/auth/contacts.readonly"] },
 } as const;
 
