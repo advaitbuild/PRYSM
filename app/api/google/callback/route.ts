@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     if (!tokenResponse.ok || !tokenResult.access_token) throw new Error("Google token exchange failed.");
 
     const { data: existing, error: readError } = await supabase
-      .from("google_connections").select("encrypted_tokens,granted_scopes")
+      .from("google_connections").select("encrypted_tokens,granted_scopes,connected_services")
       .eq("user_id", user.id).maybeSingle();
     if (readError) throw readError;
 
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
       encrypted_tokens: encryptGoogleTokens(tokens),
       google_email: profile.email ?? user.email ?? null,
       granted_scopes: scopes,
-      connected_services: [...new Set([...(existing?.granted_scopes ? [] : []), service])],
+      connected_services: [...new Set([...(existing?.connected_services ?? []), service])],
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (saveError) throw saveError;
