@@ -57,7 +57,7 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: () => 
       const jobs: Promise<void>[] = [];
       if (available.has("calendar")) jobs.push(request("/api/google/data?service=calendar&action=list").then(data => setEvents((data.items ?? []).slice(0, 30))).catch(() => setEvents([])));
       else setEvents([]);
-      if (available.has("gmail")) jobs.push(request("/api/google/data?service=gmail&action=list&q=" + encodeURIComponent("is:unread in:inbox")).then(data => setEmails(data.messages ?? []).catch ? undefined : undefined).catch(() => setEmails([])));
+      if (available.has("gmail")) jobs.push(request("/api/google/data?service=gmail&action=list&q=" + encodeURIComponent("is:unread in:inbox")).then(data => setEmails(data.messages ?? [])).catch(() => setEmails([])));
       else setEmails([]);
       if (available.has("drive")) jobs.push(request("/api/google/data?service=drive&action=list").then(data => setFiles((data.files ?? []).slice(0, 4))).catch(() => setFiles([])));
       else setFiles([]);
