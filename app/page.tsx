@@ -11,8 +11,8 @@ import {
   ArrowUpRight, Bell, CalendarDays, CheckCircle2, Download,
   ChevronLeft, ChevronRight, Circle, Clock3, CreditCard, FolderKanban,
   Home, ListTodo, Menu, NotebookPen,
-  Plus, Search, Settings2, Layers3, Sparkles, Target, Timer, Wallet, X, Zap,
-  Trash2, Play, Pause, RotateCcw, LogOut, Pencil, Droplets, TrendingUp, FileLock2, Sun, Moon
+  Plus, Search, Settings2, Layers3, Sparkles, Target, Timer, Wallet, X ,
+  Trash2, Play, Pause, RotateCcw, LogOut, Pencil, Droplets, TrendingUp, FileLock2, Sun
 } from "lucide-react";
 
 type Task = { id: string; title: string; area: string; due: string; priority: "High"|"Medium"|"Low"; done: boolean; status?: string; createdAt?: string; completedAt?: string; projectId?: string; dueTime?: string; reminderMinutes?: 5|10|15|20|25|30; reminderFiredAt?: string };
@@ -210,7 +210,6 @@ export default function Dashboard() {
  const filteredTasks=useMemo(()=>tasks.filter(t=>(t.title+" "+t.area+" "+dueLabel(t.due)).toLowerCase().includes(query.toLowerCase())&&(priorityFilter==="All priorities"||t.priority===priorityFilter)&&(areaFilter==="All categories"||t.area===areaFilter)&&(statusFilter==="All tasks"||(statusFilter==="Open"&&!t.done)||(statusFilter==="Completed"&&t.done)||(statusFilter==="Overdue"&&isOverdue(t)))),[tasks,query,priorityFilter,areaFilter,statusFilter]);
  const fmtTime=(s:number)=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
  const projectProgress=(project:Project)=>{const linked=tasks.filter(t=>t.projectId===project.id);if(linked.length)return Math.round(linked.filter(t=>t.done).length/linked.length*100);const milestones=project.milestones??[];if(milestones.length)return Math.round(milestones.filter(m=>m.done).length/milestones.length*100);return project.progress;};
- const moveTask=(taskId:string,status:string)=>setTasks(previous=>previous.map(task=>task.id===taskId?{...task,status,done:status==="Completed",completedAt:status==="Completed"?(task.completedAt??new Date().toISOString()):undefined}:task));
  const activeProject=projects.find(p=>p.id===selectedProjectId);
  const activeTaskReminder=activeTaskReminders[0]??null;
  const todayDate=today();
