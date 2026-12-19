@@ -39,7 +39,12 @@ function dateLabel(value?: string) {
 }
 
 export default function GoogleCommandCentre() {
-  const [active, setActive] = useState<Module>("calendar");
+  const [pendingItemId, setPendingItemId] = useState<string | null>(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("item"));
+  const [active, setActive] = useState<Module>(() => {
+    if (typeof window === "undefined") return "calendar";
+    const requested = new URLSearchParams(window.location.search).get("module");
+    return modules.some(module => module.id === requested) ? requested as Module : "calendar";
+  });
   const [items, setItems] = useState<Item[]>([]);
   const [nextPageToken, setNextPageToken] = useState<string | null>(null);
   const [selected, setSelected] = useState<Item | null>(null);
@@ -141,6 +146,15 @@ export default function GoogleCommandCentre() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open item."); }
   }
 
+  useEffect(() => {
+    if (!pendingItemId || loading) return;
+    const target = items.find(item => item.id === pendingItemId);
+    if (target) {
+      setPendingItemId(null);
+      void openItem(target);
+    }
+  }, [items, loading, pendingItemId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function post(payload: Item) {
     const response = await fetch("/api/google/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     const data = await response.json();
@@ -221,7 +235,7 @@ export default function GoogleCommandCentre() {
     </header>
     <div className="gcc-layout">
       <nav className="gcc-nav" aria-label="Google Workspace modules">
-        {modules.map(m => <button key={m.id} className={active === m.id ? "active" : ""} onClick={() => { setActive(m.id); setQuery(""); setShowComposer(false); }}><m.icon size={16}/><span>{m.label}</span>{active === m.id && <ChevronRight size={13}/>}</button>)}
+        {modules.map(m => <button key={m.id} className={active === m.id ? "active" : ""} onClick={() => { setActive(m.id); setQuery(""); setShowComposer(false); window.history.replaceState(null, "", "/workspace?module=" + m.id); }}><m.icon size={16}/><span>{m.label}</span>{active === m.id && <ChevronRight size={13}/>}</button>)}
       </nav>
       <section className="gcc-panel">
         <div className="gcc-panel-head">

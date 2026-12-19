@@ -1377,3 +1377,91 @@ html[data-theme="dark"] .google-home-error{color:#e39b91}
 @media(max-width:1100px){.google-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.google-home{padding:16px;margin:2px 0 20px}.google-home-head{align-items:flex-start}.google-home-title{align-items:flex-start}.google-home-title h2{font-size:15px}.google-home-actions{gap:6px}.google-home-status{display:none}.google-home-grid{grid-template-columns:1fr 1fr}.google-home-card{min-height:165px;padding:11px}.google-home-connect{align-items:flex-start;flex-direction:column}}
 @media(max-width:520px){.google-home-head{flex-wrap:wrap}.google-home-actions{width:100%;justify-content:flex-end}.google-home-grid{grid-template-columns:1fr}.google-home-card{min-height:145px}.google-home-apps{gap:5px}}
+
+
+/* PRYSM clarity and navigation refinement — restore the familiar expandable icon rail. */
+body{font-size:15px;line-height:1.55;-webkit-font-smoothing:auto}
+.app-shell{display:block!important;padding-left:68px!important}
+.sidebar.sidebar-dock{
+  position:fixed!important;z-index:35!important;left:10px!important;right:auto!important;top:50%!important;bottom:auto!important;
+  width:48px!important;max-width:calc(100vw - 20px)!important;height:auto!important;min-height:0!important;max-height:calc(100vh - 32px)!important;
+  transform:translateY(-50%)!important;flex:none!important;display:flex!important;flex-direction:column!important;justify-content:center!important;
+  overflow:visible!important;padding:7px 6px!important;border:1px solid rgba(226,226,235,.9)!important;border-radius:24px!important;
+  background:rgba(255,255,255,.94)!important;box-shadow:0 8px 28px rgba(35,31,56,.09)!important;
+  backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important;
+  transition:width .28s ease,background-color .35s ease,border-color .35s ease,box-shadow .35s ease!important;
+}
+.sidebar-dock nav{display:grid!important;gap:5px!important;width:100%!important;max-height:calc(100vh - 52px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important}
+.sidebar-dock nav::-webkit-scrollbar{display:none}
+.sidebar-dock .nav-link{width:34px!important;min-width:34px!important;min-height:38px!important;height:38px!important;justify-content:center!important;gap:9px!important;margin:0 auto!important;padding:0 9px!important;border-radius:50%!important;white-space:nowrap!important;overflow:hidden!important;color:#5f6068!important;font-size:13px!important}
+.sidebar-dock .nav-link svg{width:17px!important;height:17px!important;flex:none!important}
+.sidebar-dock .nav-link span,.sidebar-dock .nav-link em{display:block!important;flex:none!important;max-width:0!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}
+.sidebar-dock .nav-link.selected{background:#24212d!important;color:#fff!important;box-shadow:0 3px 9px rgba(20,20,25,.16)!important}
+.sidebar-dock:hover,.sidebar-dock:has(.nav-link:focus-visible){width:232px!important;padding:9px!important;border-radius:18px!important;background:rgba(255,255,255,.98)!important;border-color:#e8e7ef!important;box-shadow:0 16px 48px rgba(35,31,56,.14)!important}
+.sidebar-dock:hover .nav-link,.sidebar-dock:has(.nav-link:focus-visible) .nav-link{width:100%!important;min-width:0!important;margin:0!important;justify-content:flex-start!important;border-radius:10px!important}
+.sidebar-dock:hover .nav-link span,.sidebar-dock:has(.nav-link:focus-visible) .nav-link span{display:block!important;flex:1!important;min-width:0!important;max-width:170px!important;opacity:1!important;white-space:normal!important;overflow-wrap:anywhere!important;pointer-events:auto!important}
+.sidebar-dock:hover .nav-link em,.sidebar-dock:has(.nav-link:focus-visible) .nav-link em{display:inline-flex!important;max-width:48px!important;opacity:1!important}
+.sidebar-dock .nav-link:hover:not(.selected){background:#f0eff6!important;color:#24232b!important}
+@media(min-width:761px){
+ .app-shell{padding-left:68px!important;transition:padding-left .3s cubic-bezier(.2,.75,.25,1)!important}
+ .app-shell:has(.sidebar-dock:hover),.app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:252px!important}
+}
+@media(max-width:760px){
+ .app-shell{padding-left:0!important}
+ .sidebar.sidebar-dock{width:232px!important;max-width:calc(100vw - 20px)!important;left:8px!important;top:50%!important;bottom:auto!important;max-height:calc(100dvh - 24px)!important;height:min(680px,calc(100dvh - 24px))!important;padding:9px!important;border-radius:18px!important;background:var(--panel)!important;border-color:var(--line)!important;box-shadow:0 16px 48px rgba(0,0,0,.18)!important;transform:translate(-115%,-50%)!important;overflow:hidden!important}
+ .sidebar.sidebar-dock.sidebar-open{transform:translate(0,-50%)!important}
+ .sidebar-dock nav{max-height:calc(100dvh - 44px)!important}
+ .sidebar-dock .nav-link{width:100%!important;min-width:0!important;min-height:40px!important;justify-content:flex-start!important;border-radius:10px!important}
+ .sidebar-dock .nav-link span{display:block!important;flex:1!important;max-width:none!important;opacity:1!important;pointer-events:auto!important}
+ .sidebar-dock .nav-link em{display:inline-flex!important;max-width:48px!important;opacity:1!important}
+}
+html[data-theme="dark"] .sidebar.sidebar-dock{background:rgba(20,26,37,.96)!important;border-color:#2a3443!important;box-shadow:0 12px 36px rgba(0,0,0,.32)!important}
+html[data-theme="dark"] .sidebar-dock .nav-link{color:#c0cada!important}
+html[data-theme="dark"] .sidebar-dock .nav-link.selected{background:#c2b2fa!important;color:#171525!important}
+html[data-theme="dark"] .sidebar-dock .nav-link:hover:not(.selected){background:#252e3d!important;color:#f3f5fa!important}
+
+/* Readable hierarchy: stronger text contrast and comfortable minimum sizes. */
+.nav-link{font-size:13px!important}
+.crumbs{font-size:13px!important}
+.global-search input,.command-search input{font-size:13px!important}
+.muted,.page-heading p{font-size:13px!important;color:#626269!important}
+.eyebrow,.nav-caption,.updated{font-size:10px!important;color:#626269!important;letter-spacing:1.25px}
+.metric-card>span{font-size:11px!important;color:#55565d!important}
+.metric-card small,.task-content small,.note-row small,.project-info small{font-size:11px!important;color:#666770!important}
+.task-content b,.note-row b{font-size:12px!important}
+.surface-head h3{font-size:15px!important}
+.text-action,.view-all{font-size:11px!important}
+.google-home-title h2{font-size:19px!important}
+.google-home-title p{font-size:12px!important;color:#625f59!important}
+.google-home-eyebrow{font-size:10px!important;color:#625b6e!important;letter-spacing:1.45px!important}
+.google-home-status{font-size:11px!important;color:#52684d!important}
+.google-home-refresh,.google-home-open{font-size:11px!important}
+.google-home-card-head b{font-size:13px!important;color:#282722!important}
+.google-home-card-head small{font-size:11px!important;color:#625f59!important}
+.google-home-row-main b{font-size:12px!important;color:#292823!important}
+.google-home-row-main small{font-size:11px!important;color:#625f59!important}
+.google-home-time{font-size:10px!important;color:#5f5377!important}
+.google-home-empty{font-size:11px!important;color:#625f59!important}
+.google-home-card-foot{font-size:10px!important;color:#625f59!important}
+.google-home-apps button{font-family:inherit;font-weight:600;font-size:10px;line-height:1.35;cursor:pointer}
+.google-home-apps button:focus-visible,.google-home-row:focus-visible,.google-home-open-item:focus-visible{outline:2px solid #7663a0;outline-offset:2px}
+.google-home-row{width:100%;border-left:0;border-right:0;border-bottom:0;text-align:left;background:transparent;cursor:pointer;font:inherit}
+.google-home-open-item{border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer}
+.google-home-open-item b,.google-home-open-item small{display:block}
+.google-home-apps button{font-size:10px!important;padding:5px 8px!important;border:1px solid #dedbd4;border-radius:7px;background:#fff;color:#514e48}
+.google-home-apps button.available{color:#435d3f;border-color:#cfdcc8;background:#f1f6ed}
+.google-home-apps button.unavailable{color:#625f59;background:#f5f3ef}
+.google-home-attention,.google-home-partial{font-size:11px!important}
+html[data-theme="dark"] .muted,html[data-theme="dark"] .page-heading p,html[data-theme="dark"] .eyebrow,html[data-theme="dark"] .nav-caption,html[data-theme="dark"] .updated{color:#aeb5c2!important}
+html[data-theme="dark"] .metric-card>span,html[data-theme="dark"] .metric-card small,html[data-theme="dark"] .task-content small,html[data-theme="dark"] .note-row small,html[data-theme="dark"] .project-info small{color:#b6bdc9!important}
+html[data-theme="dark"] .google-home-title p,html[data-theme="dark"] .google-home-card-head small,html[data-theme="dark"] .google-home-row-main small,html[data-theme="dark"] .google-home-empty,html[data-theme="dark"] .google-home-card-foot{color:#c0c3cd!important}
+html[data-theme="dark"] .google-home-card-head b,html[data-theme="dark"] .google-home-row-main b{color:#f0eff2!important}
+html[data-theme="dark"] .google-home-apps button{background:#252b38;border-color:#424959;color:#c5c9d2}
+html[data-theme="dark"] .google-home-apps button.available{background:#27372c;border-color:#405744;color:#c4d8bb}
+html[data-theme="dark"] .google-home-apps button.unavailable{background:#282d39;color:#b6bdc9}
+
+/* The requested ultra-slow theme reveal: 100x the previous 1.35s transition. */
+::view-transition-old(root){animation:none!important;z-index:1}
+::view-transition-new(root){animation:prysm-theme-reveal 135s cubic-bezier(.35,0,.2,1)!important;z-index:2}
+@keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}
+@media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none!important}}

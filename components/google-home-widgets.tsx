@@ -40,7 +40,9 @@ function shortDate(value?: string) {
   return Number.isFinite(date.getTime()) ? date.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "No date";
 }
 
-export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: () => void }) {
+type GoogleModule = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
+
+export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (module?: GoogleModule, itemId?: string) => void }) {
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [events, setEvents] = useState<GoogleItem[]>([]);
   const [emails, setEmails] = useState<GoogleItem[]>([]);
@@ -128,7 +130,7 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: () => 
       <div className="google-home-actions">
         {status?.connected && <span className="google-home-status"><i/> {connectedCount} services connected</span>}
         <button type="button" className="google-home-refresh" onClick={() => void refresh(true)} disabled={loading || refreshing} aria-label="Refresh Google Workspace"><RefreshCw size={14}/></button>
-        <button type="button" className="google-home-open" onClick={onOpenWorkspace}>All Google apps <ArrowUpRight size={14}/></button>
+        <button type="button" className="google-home-open" onClick={() => onOpenWorkspace()}>All Google apps <ArrowUpRight size={14}/></button>
       </div>
     </div>
     {error && <div className="google-home-error" role="status">{error}</div>}
@@ -137,17 +139,17 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: () => 
     {loading ? <div className="google-home-loading"><span/> Loading your Google workspace…</div> : status?.connected && <div className="google-home-grid">
       <article className="google-home-card google-home-agenda">
         <div className="google-home-card-head"><span className="google-home-app-icon agenda"><CalendarDays size={16}/></span><div><b>Today</b><small>Google Calendar</small></div><span className="google-home-count">{todayEvents.length}</span></div>
-        {todayEvents.length ? todayEvents.map(({item,date}) => <div className="google-home-row" key={item.id}><span className="google-home-time">{clockLabel(date!)}</span><span className="google-home-row-main"><b>{item.summary || "Untitled event"}</b><small>{item.location || (item.start?.date ? "All day" : "Calendar event")}</small></span></div>) : <div className="google-home-empty">No events scheduled for today.</div>}
+        {todayEvents.length ? todayEvents.map(({item,date}) => <button type="button" className="google-home-row" key={item.id} onClick={() => onOpenWorkspace("calendar", item.id)}><span className="google-home-time">{clockLabel(date!)}</span><span className="google-home-row-main"><b>{item.summary || "Untitled event"}</b><small>{item.location || (item.start?.date ? "All day" : "Calendar event")}</small></span></button>) : <div className="google-home-empty">No events scheduled for today.</div>}
         {nextEvent && <div className="google-home-card-foot"><Clock3 size={12}/> Next: {nextEvent.item.summary || "Calendar event"} · {shortDate(nextEvent.date!.toISOString())}</div>}
       </article>
       <article className="google-home-card google-home-inbox">
         <div className="google-home-card-head"><span className="google-home-app-icon inbox"><Mail size={16}/></span><div><b>Priority inbox</b><small>Unread Gmail messages</small></div><span className="google-home-count">{emails.length}</span></div>
-        {emails.length ? emails.slice(0, 3).map(item => <div className="google-home-row" key={item.id}><span className="google-home-unread-dot"/><span className="google-home-row-main"><b>{item.subject || "(no subject)"}</b><small>{item.from || item.snippet || "Unread message"}</small></span></div>) : <div className="google-home-empty">Your inbox is clear.</div>}
+        {emails.length ? emails.slice(0, 3).map(item => <button type="button" className="google-home-row" key={item.id} onClick={() => onOpenWorkspace("gmail", item.id)}><span className="google-home-unread-dot"/><span className="google-home-row-main"><b>{item.subject || "(no subject)"}</b><small>{item.from || item.snippet || "Unread message"}</small></span></button>) : <div className="google-home-empty">Your inbox is clear.</div>}
         <div className="google-home-card-foot"><Mail size={12}/> Unread messages that may need a reply</div>
       </article>
       <article className="google-home-card google-home-tasks">
         <div className="google-home-card-head"><span className="google-home-app-icon tasks"><Check size={16}/></span><div><b>Open tasks</b><small>Google Tasks</small></div><span className="google-home-count">{tasks.length}</span></div>
-        {tasks.length ? tasks.slice(0, 3).map(item => <div className="google-home-row google-home-task-row" key={item.id}><button type="button" className="google-home-task-check" onClick={() => void completeTask(item)} aria-label={"Complete " + item.title}><Check size={12}/></button><span className="google-home-row-main"><b>{item.title || "Untitled task"}</b><small>{item.due ? "Due " + shortDate(item.due) : "No due date"}</small></span></div>) : <div className="google-home-empty">No open tasks in your default list.</div>}
+        {tasks.length ? tasks.slice(0, 3).map(item => <div className="google-home-row google-home-task-row" key={item.id}><button type="button" className="google-home-task-check" onClick={() => void completeTask(item)} aria-label={"Complete " + item.title}><Check size={12}/></button><button type="button" className="google-home-row-main google-home-open-item" onClick={() => onOpenWorkspace("tasks", item.id)}><b>{item.title || "Untitled task"}</b><small>{item.due ? "Due " + shortDate(item.due) : "No due date"}</small></button></div>) : <div className="google-home-empty">No open tasks in your default list.</div>}
         <div className="google-home-card-foot"><Check size={12}/> Complete a task without leaving the dashboard</div>
       </article>
       <article className="google-home-card google-home-drive">
@@ -156,7 +158,7 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: () => 
         <div className="google-home-card-foot"><HardDrive size={12}/> Latest files from your Google Drive</div>
       </article>
     </div>}
-    {status?.connected && <div className="google-home-apps">{serviceNames.map(name => <span key={name} className={status.services.includes(name) ? "available" : "unavailable"}>{name === "gmail" ? "Gmail" : name === "calendar" ? "Calendar" : name === "drive" ? "Drive" : name === "tasks" ? "Tasks" : name === "sheets" ? "Sheets" : name === "docs" ? "Docs" : "Contacts"}</span>)}</div>}
+    {status?.connected && <div className="google-home-apps">{serviceNames.map(name => <button type="button" key={name} className={status.services.includes(name) ? "available" : "unavailable"} onClick={() => onOpenWorkspace(name)}>{name === "gmail" ? "Gmail" : name === "calendar" ? "Calendar" : name === "drive" ? "Drive" : name === "tasks" ? "Tasks" : name === "sheets" ? "Sheets" : name === "docs" ? "Docs" : "Contacts"}</button>)}</div>}
     {urgentCount > 0 && <div className="google-home-attention"><span className="google-home-attention-dot"/><b>{urgentCount} item{urgentCount === 1 ? "" : "s"} may need attention</b><span>{emails.length ? emails.length + " unread email" + (emails.length === 1 ? "" : "s") : ""}{emails.length && tasks.length ? " · " : ""}{tasks.filter(task => task.due && new Date(task.due).getTime() < Date.now()).length ? "Overdue Google Tasks" : ""}</span></div>}
   </section>;
 }
