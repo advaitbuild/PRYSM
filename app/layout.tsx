@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import "./globals.css";
 import PWARegister from "./pwa-register";
 import ThemeManager from "@/components/ThemeManager";
+import RouteSidebar from "@/components/route-sidebar";
 
 export const metadata: Metadata = {
   title: "PRYSM — Personal Command Centre",
@@ -20,6 +21,7 @@ export default async function RootLayout({
       <body>
         <ThemeManager />
         <PWARegister />
+        <RouteSidebar />
         {children}
       </body>
     </html>
