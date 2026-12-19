@@ -1462,6 +1462,6 @@ html[data-theme="dark"] .google-home-apps button.unavailable{background:#282d39;
 
 /* Restore the normal, responsive theme reveal timing. */
 ::view-transition-old(root){animation:none!important;z-index:1}
-::view-transition-new(root){animation:prysm-theme-reveal 1.35s cubic-bezier(.16,.72,.22,1)!important;z-index:2}
+::view-transition-new(root){animation:prysm-theme-reveal 2s cubic-bezier(.16,.72,.22,1)!important;z-index:2}
 @keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}
 @media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none!important}}
