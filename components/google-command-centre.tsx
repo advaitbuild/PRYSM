@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, ArrowLeft, Send, Check, Clock3, X, ChevronRight, LoaderCircle } from "lucide-react";
 
 type Module = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
-// Google API payloads are dynamic JSON; keep the shape flexible at this boundary.\n// eslint-disable-next-line @typescript-eslint/no-explicit-any\ntype Item = Record<string, any>;
+// Google API payloads are dynamic JSON; keep the shape flexible at this boundary.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Item = Record<string, any>;
 const modules: { id: Module; label: string; icon: typeof CalendarDays; subtitle: string }[] = [
   { id: "calendar", label: "Calendar", icon: CalendarDays, subtitle: "Upcoming events and scheduling" },
   { id: "gmail", label: "Gmail", icon: Mail, subtitle: "Inbox, search and messages" },
