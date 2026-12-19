@@ -51,7 +51,9 @@ function q(value: string | null, fallback: string, max = 300) {
   return (value ?? fallback).trim().slice(0, max);
 }
 function encodeMime(to: string, subject: string, body: string, threadId?: string, replyTo?: string) {
-  const safeTo = to.replace(/[\\r\\n]/g, "");\n  const safeSubject = subject.replace(/[\\r\\n]+/g, " ");\n  const raw = ["To: " + safeTo, "Subject: " + safeSubject, ...(replyTo ? ["In-Reply-To: " + replyTo, "References: " + replyTo] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: 8bit", "", body].join("\r\n");
+  const safeTo = to.replace(/[\r\n]/g, "");
+  const safeSubject = subject.replace(/[\r\n]+/g, " ");
+  const raw = ["To: " + safeTo, "Subject: " + safeSubject, ...(replyTo ? ["In-Reply-To: " + replyTo, "References: " + replyTo] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: 8bit", "", body].join("\r\n");
   return { raw: Buffer.from(raw, "utf8").toString("base64url"), ...(threadId ? { threadId } : {}) };
 }
 
@@ -123,7 +125,8 @@ export async function GET(request: NextRequest) {
       } else {
         const url = new URL("/v1/people/me/connections", API);
         url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos" }).toString();
-        const people = await googleRequest(user.id, url.pathname + url.search) as { connections?: Record<string, unknown>[] };\n        data = { results: people.connections ?? [] };
+        const people = await googleRequest(user.id, url.pathname + url.search) as { connections?: Record<string, unknown>[] };
+        data = { results: people.connections ?? [] };
       }
     } else throw new Error("Unsupported Google Workspace action.");
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
