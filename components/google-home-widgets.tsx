@@ -130,7 +130,7 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
       <div className="google-home-actions">
         {status?.connected && <span className="google-home-status"><i/> {connectedCount} services connected</span>}
         <button type="button" className="google-home-refresh" onClick={() => void refresh(true)} disabled={loading || refreshing} aria-label="Refresh Google Workspace"><RefreshCw size={14}/></button>
-        <button type="button" className="google-home-open" onClick={onOpenWorkspace}>All Google apps <ArrowUpRight size={14}/></button>
+        <button type="button" className="google-home-open" onClick={() => onOpenWorkspace()}>All Google apps <ArrowUpRight size={14}/></button>
       </div>
     </div>
     {error && <div className="google-home-error" role="status">{error}</div>}
