@@ -1443,7 +1443,7 @@ html[data-theme="dark"] .sidebar-dock .nav-link:hover:not(.selected){background:
 .google-home-time{font-size:10px!important;color:#5f5377!important}
 .google-home-empty{font-size:11px!important;color:#625f59!important}
 .google-home-card-foot{font-size:10px!important;color:#625f59!important}
-.google-home-apps button{font:600 10px/1.35 inherit;cursor:pointer}
+.google-home-apps button{font-family:inherit;font-weight:600;font-size:10px;line-height:1.35;cursor:pointer}
 .google-home-apps button:focus-visible,.google-home-row:focus-visible,.google-home-open-item:focus-visible{outline:2px solid #7663a0;outline-offset:2px}
 .google-home-row{width:100%;border-left:0;border-right:0;border-bottom:0;text-align:left;background:transparent;cursor:pointer;font:inherit}
 .google-home-open-item{border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer}
