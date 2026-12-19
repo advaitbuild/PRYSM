@@ -17,6 +17,8 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("error") === "google_auth_failed") {
       setMessage("Google sign-in could not be completed. Please try again.");
+    } else if (params.get("account") === "deleted") {
+      setMessage("Your PRYSM account and associated data have been permanently deleted.");
     }
   }, []);
 
@@ -54,8 +56,8 @@ export default function LoginPage() {
         setMessage("Enter a valid email address.");
         return;
       }
-      if (mode === "signup" && !name.trim()) {
-        setMessage("Please enter your name.");
+      if (mode === "signup" && name.trim().length < 2) {
+        setMessage("Please enter your name (at least 2 characters).");
         return;
       }
       if (mode === "signup" && phone.trim() && !/^\+?[1-9]\d{7,14}$/.test(phone.replace(/[\s()-]/g, ""))) {
@@ -101,21 +103,24 @@ export default function LoginPage() {
         <div className="auth-brand">PRYSM</div>
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
-        <button type="button" className="auth-google" onClick={continueWithGoogle} disabled={busy}>
-          <GoogleMark /> <span>{busy ? "Connecting…" : mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
-        </button>
-        <div className="auth-divider"><span>or continue with email</span></div>
         <form className="auth-form" onSubmit={submit}>
-          {mode === "signup" && <label>Your name<input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="How should we address you?" /></label>}
+          {mode === "signup" && <label>Your name <span className="auth-subtitle">(required)</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" /></label>}
           <label>Email address<input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
           {mode === "signup" && <label>Phone number <span className="auth-subtitle">(optional)</span><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>}
           <label>Password<input required minLength={6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
           <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
         </form>
         {message && <p role="status" className="auth-message">{message}</p>}
-        {mode === "login" && <Link className="auth-switch" href="/forgot-password">Forgot password?</Link>}
-        <button className="auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); setPhone(""); }}>
-          {mode === "login" ? "New to PRYSM? Create account" : "Already have an account? Sign in"}
+        <div className="auth-actions">
+          {mode === "login" && <Link className="auth-action-link" href="/forgot-password">Forgot password?</Link>}
+          <span>{mode === "login" ? "New to PRYSM?" : "Already have an account?"}</span>
+          <button type="button" className="auth-action-link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); setPhone(""); }}>
+            {mode === "login" ? "Create account" : "Sign in"}
+          </button>
+        </div>
+        <div className="auth-divider auth-google-divider"><span>or</span></div>
+        <button type="button" className="auth-google auth-google-bottom" onClick={continueWithGoogle} disabled={busy}>
+          <GoogleMark /> <span>{busy ? "Connecting…" : mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
         </button>
       </section>
     </main>
