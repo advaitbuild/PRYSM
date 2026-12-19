@@ -107,24 +107,9 @@ export function WeatherHeader() {
       if (parsed && (typeof parsed.name !== "string" || !Number.isFinite(parsed.latitude) || !Number.isFinite(parsed.longitude))) {
         window.localStorage.removeItem(STORAGE_KEY);
       }
-      if (parsed && parsed.name !== "Current location") {
-        refresh(parsed);
-      } else if ("geolocation" in navigator) {
-        navigator.geolocation.getCurrentPosition(
-          position => refresh({
-            name: "Current location",
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          }),
-          () => {
-            if (active) {
-              if (parsed) refresh(parsed);
-              else setNeedsLocation(true);
-            }
-          },
-          { enableHighAccuracy: true, timeout: 12000, maximumAge: 10 * 60 * 1000 },
-        );
-      } else if (parsed) {
+      if (parsed) {
+        // Reuse the last selected location silently. Geolocation permission is
+        // requested only after the user presses "Detect my location".
         refresh(parsed);
       } else {
         setNeedsLocation(true);
@@ -161,12 +146,18 @@ export function WeatherHeader() {
     navigator.geolocation.getCurrentPosition(
       position => {
         const location = { name: "Current location", latitude: position.coords.latitude, longitude: position.coords.longitude };
+        setNeedsLocation(false);
         void loadWeather(location);
       },
-      () => {
+      error => {
         setBusy(false);
         setNeedsLocation(true);
-        setMessage("Location permission is unavailable. Search for a city below.");
+        const explanation = error.code === error.PERMISSION_DENIED
+          ? "Location access was blocked. Allow it in your browser's site settings, then try again or search for a city."
+          : error.code === error.TIMEOUT
+            ? "Location detection timed out. Try again or search for a city."
+            : "Your location is unavailable right now. Try again or search for a city.";
+        setMessage(explanation);
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
     );
@@ -194,7 +185,7 @@ export function WeatherHeader() {
           <label htmlFor="prysm-weather-city">Use a city instead</label>
           <div><Search size={14}/><input id="prysm-weather-city" value={city} onChange={event => setCity(event.target.value)} placeholder="Search city or town" maxLength={80}/><button type="submit" disabled={busy || !city.trim()}>Set</button></div>
         </form>
-        {needsLocation && <button type="button" className="weather-location-action" onClick={requestLocation}><MapPin size={13}/> Detect my location</button>}
+        {needsLocation && <button type="button" className="weather-location-action" onClick={requestLocation} disabled={busy}><MapPin size={13}/> {busy ? "Detecting location…" : "Detect my location"}</button>}
         {message && <p className="weather-message" role="status">{message}</p>}
         <small className="weather-attribution">{weather?.station ? "NOAA Aviation Weather Center" : "Weather by Open-Meteo"}</small>
       </div>}
