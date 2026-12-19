@@ -35,8 +35,11 @@ async function googleRequest(userId: string, path: string, init: RequestInit = {
   });
   const contentType = response.headers.get("content-type") ?? "";
   if (path.includes("alt=media") || path.includes("/export?")) {
-    const bytes = Buffer.from(await response.arrayBuffer());
     if (!response.ok) throw new Error("Google file preview failed.");
+    const contentLength = Number(response.headers.get("content-length") ?? 0);
+    if (contentLength > 8 * 1024 * 1024) throw new Error("This file is too large to preview in PRYSM. Open it in Google Drive instead.");
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("This file is too large to preview in PRYSM. Open it in Google Drive instead.");
     return { contentBase64: bytes.toString("base64"), mimeType: contentType };
   }
   const payload = await response.json().catch(() => ({}));
@@ -140,25 +143,43 @@ export async function POST(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
+    const contentLength = Number(request.headers.get("content-length") ?? 0);
+    if (contentLength > 128 * 1024) {
+      return NextResponse.json({ error: "Google Workspace action payload is too large." }, { status: 413 });
+    }
     const body = await request.json() as Record<string, unknown>;
     const service = String(body.service ?? "");
     const action = String(body.action ?? "");
     let data: unknown;
     const json = (value: unknown) => JSON.stringify(value);
     if (service === "calendar" && (action === "create" || action === "update")) {
-      const event = body.event as Record<string, unknown>;
+      const event = body.event as Record<string, unknown> | undefined;
+      if (!event || typeof event.summary !== "string" || !event.summary.trim()) {
+        throw new Error("A calendar event title is required.");
+      }
+      const start = event.start as Record<string, unknown> | undefined;
+      const end = event.end as Record<string, unknown> | undefined;
+      const startValue = typeof start?.dateTime === "string" ? Date.parse(start.dateTime) : typeof start?.date === "string" ? Date.parse(start.date + "T00:00:00Z") : NaN;
+      const endValue = typeof end?.dateTime === "string" ? Date.parse(end.dateTime) : typeof end?.date === "string" ? Date.parse(end.date + "T00:00:00Z") : NaN;
+      if (!Number.isFinite(startValue) || !Number.isFinite(endValue) || endValue <= startValue) {
+        throw new Error("The event end must be later than its start.");
+      }
+      if (action === "update" && !String(body.id ?? "").trim()) throw new Error("A calendar event ID is required for editing.");
       const id = encodeURIComponent(String(body.id ?? ""));
       data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events" + (action === "update" ? "/" + id : ""), { method: action === "create" ? "POST" : "PATCH", body: json(event) });
     } else if (service === "gmail" && (action === "send" || action === "reply")) {
       const to = String(body.to ?? "").trim();
       const subject = String(body.subject ?? "").trim();
       const message = String(body.message ?? "").trim();
-      if (!to || !message || !to.includes("@")) throw new Error("Enter a valid recipient and message.");
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to) || !message) throw new Error("Enter a valid recipient and message.");
+      if (message.length > 100_000 || subject.length > 998) throw new Error("Email content is too long.");
       const threadId = action === "reply" ? String(body.threadId ?? "") : "";
       const mime = encodeMime(to, subject, message, threadId || undefined, typeof body.replyTo === "string" ? body.replyTo : undefined);
       data = await googleRequest(user.id, "/gmail/v1/users/me/messages/send", { method: "POST", body: json(mime) });
     } else if (service === "tasks" && action === "create") {
-      data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(String(body.listId ?? "@default")) + "/tasks", { method: "POST", body: json({ title: String(body.title ?? "").trim(), ...(body.notes ? { notes: String(body.notes) } : {}), ...(body.due ? { due: new Date(String(body.due)).toISOString() } : {}) }) });
+      const title = String(body.title ?? "").trim();
+      if (!title || title.length > 1024) throw new Error("Enter a task title up to 1,024 characters.");
+      data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(String(body.listId ?? "@default")) + "/tasks", { method: "POST", body: json({ title, ...(body.notes ? { notes: String(body.notes) } : {}), ...(body.due ? { due: new Date(String(body.due)).toISOString() } : {}) }) });
     } else if (service === "tasks" && action === "complete") {
       data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(String(body.listId ?? "@default")) + "/tasks/" + encodeURIComponent(String(body.id ?? "")), { method: "PATCH", body: json({ status: body.done ? "completed" : "needsAction" }) });
     } else throw new Error("Unsupported Google Workspace action.");
