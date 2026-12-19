@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, CheckCircle2, CircleAlert, Unplug } from "lucide-react";
 
 const services = [
-  { id: "calendar", name: "Google Calendar", detail: "Events and scheduling", icon: CalendarDays },
-  { id: "gmail", name: "Gmail", detail: "Email reading and sending", icon: Mail },
-  { id: "drive", name: "Google Drive", detail: "Files created or selected in PRYSM", icon: HardDrive },
-  { id: "tasks", name: "Google Tasks", detail: "Task lists and completion sync", icon: ListTodo },
-  { id: "sheets", name: "Google Sheets", detail: "Spreadsheet data and reports", icon: Sheet },
-  { id: "docs", name: "Google Docs", detail: "Documents and notes", icon: FileText },
-  { id: "contacts", name: "Google Contacts", detail: "Contact lookup (read-only)", icon: Contact },
+  { id: "calendar", name: "Google Calendar", detail: "Calendar event permission", icon: CalendarDays },
+  { id: "gmail", name: "Gmail", detail: "Gmail read and send permissions", icon: Mail },
+  { id: "drive", name: "Google Drive", detail: "Access to files selected or created by PRYSM", icon: HardDrive },
+  { id: "tasks", name: "Google Tasks", detail: "Google Tasks permission", icon: ListTodo },
+  { id: "sheets", name: "Google Sheets", detail: "Google Sheets permission", icon: Sheet },
+  { id: "docs", name: "Google Docs", detail: "Google Docs permission", icon: FileText },
+  { id: "contacts", name: "Google Contacts", detail: "Read-only contact permission", icon: Contact },
 ] as const;
 
 type Status = { connected: boolean; email: string | null; services: string[] };
