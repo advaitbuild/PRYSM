@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
       data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(q(params.get("id"), "", 256)));
     } else if (service === "gmail" && action === "list") {
       const query = new URLSearchParams({ maxResults: "30", q: params.get("q")?.trim() ? q(params.get("q"), "") : "in:inbox", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) });
-      const list = await googleRequest(user.id, "/gmail/v1/users/me/messages?" + query) as { messages?: { id: string; threadId: string }[]; resultSizeEstimate?: number };
+      const list = await googleRequest(user.id, "/gmail/v1/users/me/messages?" + query) as { messages?: { id: string; threadId: string }[]; resultSizeEstimate?: number; nextPageToken?: string };
       const messages = await Promise.all((list.messages ?? []).slice(0, 30).map(async item => {
         const msg = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + item.id + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date") as { id: string; threadId: string; snippet?: string; payload?: { headers?: { name: string; value: string }[] }; labelIds?: string[] };
         const headers = Object.fromEntries((msg.payload?.headers ?? []).map(h => [h.name.toLowerCase(), h.value]));
@@ -125,12 +125,12 @@ export async function GET(request: NextRequest) {
       if (params.get("q")?.trim()) {
         const url = new URL("/v1/people:searchContacts", API);
         url.search = new URLSearchParams({ query: q(params.get("q"), ""), readMask: "names,emailAddresses,phoneNumbers,photos", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
-        const found = await googleRequest(user.id, url.pathname + url.search) as { results?: { person?: Record<string, unknown> }[] };
+        const found = await googleRequest(user.id, url.pathname + url.search) as { results?: { person?: Record<string, unknown> }[]; nextPageToken?: string };
         data = { results: (found.results ?? []).map(result => result.person).filter(Boolean), nextPageToken: found.nextPageToken ?? null };
       } else {
         const url = new URL("/v1/people/me/connections", API);
         url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
-        const people = await googleRequest(user.id, url.pathname + url.search) as { connections?: Record<string, unknown>[] };
+        const people = await googleRequest(user.id, url.pathname + url.search) as { connections?: Record<string, unknown>[]; nextPageToken?: string };
         data = { results: people.connections ?? [], nextPageToken: people.nextPageToken ?? null };
       }
     } else throw new Error("Unsupported Google Workspace action.");
