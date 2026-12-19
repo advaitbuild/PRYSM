@@ -1503,60 +1503,7 @@ html[data-theme="dark"] .google-home-apps button.unavailable{background:#282d39;
 .overview-quick-actions h3{color:var(--text)!important}
 
 
-/* Desktop calendar: keep month and selected-day agenda inside one viewport. */
-@media(min-width:761px){
-  .calendar-page-content{
-    height:calc(100dvh - 64px)!important;
-    min-height:0!important;
-    overflow:hidden!important;
-    display:flex!important;
-    flex-direction:column!important;
-    gap:0!important;
-    padding-top:clamp(12px,2vh,22px)!important;
-    padding-bottom:clamp(10px,1.5vh,18px)!important;
-  }
-  .calendar-page-content>.page-heading{
-    flex:none!important;
-    margin:0 0 clamp(8px,1.4vh,14px)!important;
-    align-items:center!important;
-  }
-  .calendar-page-content>.page-heading h1{font-size:clamp(24px,2.2vw,30px)!important}
-  .calendar-page-content>.calendar-surface{
-    flex:1 1 auto!important;
-    min-height:0!important;
-    display:flex!important;
-    flex-direction:column!important;
-    padding:clamp(10px,1.4vh,16px)!important;
-    overflow:hidden!important;
-  }
-  .calendar-page-content .calendar-head{
-    flex:none!important;
-    margin-bottom:clamp(6px,1vh,10px)!important;
-  }
-  .calendar-page-content .calendar-grid{
-    flex:1 1 auto!important;
-    min-height:0!important;
-    grid-template-rows:auto repeat(6,minmax(0,1fr))!important;
-    gap:clamp(3px,.45vw,6px)!important;
-  }
-  .calendar-page-content .weekday{padding:clamp(3px,.6vh,7px)!important}
-  .calendar-page-content .calendar-day{
-    height:auto!important;
-    min-height:0!important;
-    padding:clamp(5px,.7vh,8px)!important;
-    gap:clamp(2px,.35vh,4px)!important;
-  }
-  .calendar-page-content .calendar-day small{font-size:clamp(7px,.62vw,9px)!important}
-  .calendar-page-content>.calendar-agenda{
-    flex:0 0 auto!important;
-    max-height:min(178px,23dvh)!important;
-    overflow-y:auto!important;
-    overscroll-behavior:contain!important;
-    margin-top:clamp(8px,1.2vh,12px)!important;
-    padding:clamp(10px,1.2vh,14px)!important;
-  }
-  .calendar-page-content .calendar-agenda-row{padding:7px 0!important}
-}
+
 
 
 /* PRYSM micro-interactions: event-led motion, with the existing palette preserved. */
