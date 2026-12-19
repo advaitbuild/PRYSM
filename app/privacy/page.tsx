@@ -45,7 +45,7 @@ const sections = [
   {
     title: "5. Your choices, disconnection, and deletion",
     body: [
-      "You can choose whether to connect each Google service. You can disconnect a connected Google service from PRYSM Settings. Disconnection asks Google to revoke the relevant token and removes the stored connection from PRYSM; it does not delete information already held in your Google account.",
+      "You can choose whether to connect each Google service. You can disconnect Google services from PRYSM Settings. The current control disconnects all connected Google services together. Disconnection asks Google to revoke the stored token and removes the stored connection from PRYSM; it does not delete information already held in your Google account.",
       "You can remove PRYSM's access from your Google Account security settings at any time. You can also use the account-deletion controls in PRYSM Settings to request deletion of your PRYSM account and associated application data.",
       "If you revoke access directly through Google, PRYSM may no longer be able to use that connection. Any separate copies or exports you created outside PRYSM are not automatically deleted.",
     ],
