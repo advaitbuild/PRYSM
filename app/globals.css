@@ -1465,3 +1465,29 @@ html[data-theme="dark"] .google-home-apps button.unavailable{background:#282d39;
 ::view-transition-new(root){animation:prysm-theme-reveal 2s cubic-bezier(.16,.72,.22,1)!important;z-index:2}
 @keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}
 @media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none!important}}
+
+
+/* Sidebar brand refinement: wordmark only, with a more compact expanded dock. */
+.sidebar-dock .brand{display:none!important}
+.sidebar-dock:hover .brand,.sidebar-dock:has(.nav-link:focus-visible) .brand{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;height:27px!important;min-height:27px!important;
+  margin:1px 0 8px!important;padding:0!important;
+  font-size:12px!important;font-weight:700!important;letter-spacing:2.4px!important;
+  line-height:1!important;color:var(--text)!important;
+}
+.sidebar-dock .brand-wordmark{display:inline!important;max-width:none!important;opacity:1!important}
+@media(min-width:761px){
+  .sidebar-dock:hover,.sidebar-dock:has(.nav-link:focus-visible){width:210px!important}
+  .app-shell:has(.sidebar-dock:hover),.app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:230px!important}
+}
+@media(max-width:760px){
+  .sidebar.sidebar-dock{width:210px!important}
+  .sidebar.sidebar-dock .brand{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    width:100%!important;height:27px!important;min-height:27px!important;
+    margin:1px 0 8px!important;padding:0!important;
+    font-size:12px!important;font-weight:700!important;letter-spacing:2.4px!important;
+  }
+  .sidebar.sidebar-dock .brand-wordmark{display:inline!important;max-width:none!important;opacity:1!important}
+}
