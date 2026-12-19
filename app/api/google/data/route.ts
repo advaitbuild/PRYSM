@@ -33,6 +33,12 @@ async function googleRequest(userId: string, path: string, init: RequestInit = {
     headers: { Authorization: "Bearer " + tokens.access_token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
     cache: "no-store",
   });
+  const contentType = response.headers.get("content-type") ?? "";
+  if (path.includes("alt=media") || path.includes("/export?")) {
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!response.ok) throw new Error("Google file preview failed.");
+    return { contentBase64: bytes.toString("base64"), mimeType: contentType };
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = (payload as { error?: { message?: string } }).error?.message;
