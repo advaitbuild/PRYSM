@@ -40,6 +40,7 @@ function dateLabel(value?: string) {
 export default function GoogleCommandCentre() {
   const [active, setActive] = useState<Module>("calendar");
   const [items, setItems] = useState<Item[]>([]);
+  const [nextPageToken, setNextPageToken] = useState<string | null>(null);
   const [selected, setSelected] = useState<Item | null>(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -62,7 +63,7 @@ export default function GoogleCommandCentre() {
     return data;
   }, []);
   const load = useCallback(async (module: Module, search = query) => {
-    setLoading(true); setError(""); setSelected(null); setDetail(null);
+    setLoading(true); setError(""); setSelected(null); setDetail(null); setNextPageToken(null);
     try {
       if (module === "tasks") {
         const lists = await api({ service: "tasks", action: "lists" });
@@ -71,16 +72,16 @@ export default function GoogleCommandCentre() {
         const chosen = available.find((x: Item) => x.id === taskListId)?.id ?? available[0]?.id ?? "@default";
         setTaskListId(chosen);
         const result = await api({ service: "tasks", action: "list", listId: chosen });
-        setItems(result.items ?? []);
+        setItems(result.items ?? []); setNextPageToken(result.nextPageToken ?? null);
       } else if (module === "gmail") {
         const result = await api({ service: "gmail", action: "list", ...(search.trim() ? { q: search.trim() } : {}) });
-        setItems(result.messages ?? []);
+        setItems(result.messages ?? []); setNextPageToken(result.nextPageToken ?? null);
       } else if (module === "contacts") {
         const result = await api({ service: "contacts", action: "list", ...(search.trim() ? { q: search.trim() } : {}) });
-        setItems(result.results ?? []);
+        setItems(result.results ?? []); setNextPageToken(result.nextPageToken ?? null);
       } else {
         const result = await api({ service: module, action: "list", ...(search.trim() ? { q: search.trim() } : {}) });
-        setItems(module === "calendar" ? result.items ?? [] : result.files ?? []);
+        setItems(module === "calendar" ? result.items ?? [] : result.files ?? []); setNextPageToken(result.nextPageToken ?? null);
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load Google data."); setItems([]); }
     finally { setLoading(false); }
@@ -88,6 +89,28 @@ export default function GoogleCommandCentre() {
 
   useEffect(() => { void load(active, ""); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => items, [items]);
+
+  async function loadMore() {
+    if (!nextPageToken || loading) return;
+    setLoading(true); setError("");
+    try {
+      const params = active === "tasks"
+        ? { service: "tasks", action: "list", listId: taskListId, pageToken: nextPageToken }
+        : { service: active, action: "list", ...(query.trim() ? { q: query.trim() } : {}), pageToken: nextPageToken };
+      const result = await api(params);
+      const pageItems = active === "calendar" ? result.items ?? []
+        : active === "gmail" ? result.messages ?? []
+        : active === "contacts" ? result.results ?? []
+        : active === "tasks" ? result.items ?? []
+        : result.files ?? [];
+      setItems(currentItems => [...currentItems, ...pageItems]);
+      setNextPageToken(result.nextPageToken ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load more Google data.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function openItem(item: Item) {
     setSelected(item); setDetail(null);
@@ -224,6 +247,7 @@ export default function GoogleCommandCentre() {
                 {active === "tasks" && <button style={{ ...buttonStyle, padding: 7, marginRight: 4 }} aria-label={isDone ? "Reopen task" : "Complete task"} onClick={() => void completeTask(item)}><Check size={14}/></button>}
               </div>;
             })}
+            {nextPageToken && <button style={{ ...buttonStyle, width: "calc(100% - 16px)", margin: "8px" }} disabled={loading} onClick={() => void loadMore()}>{loading ? "Loading…" : "Load more"}</button>}
           </div>
           <div className="gcc-detail">
             {showComposer ? <><h3>{active === "gmail" ? "New email" : active === "calendar" ? (editingId ? "Edit event" : "Create event") : "Create task"}</h3>
