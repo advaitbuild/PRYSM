@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
       url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink)" }).toString();
       data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "sheets" && action === "read") {
-      data = await googleRequest(user.id, "/v4/spreadsheets/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?includeGridData=false");
+      data = await googleRequest(user.id, "/v4/spreadsheets/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?includeGridData=true&ranges=A1%3AH30");
     } else if (service === "docs" && action === "list") {
       const url = new URL("/drive/v3/files", API);
       url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.document' and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink)" }).toString();
