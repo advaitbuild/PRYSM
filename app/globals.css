@@ -821,10 +821,10 @@ html[data-theme="dark"] .theme-switch-track i{transform:translateX(13px)}
 }
 body{background:radial-gradient(ellipse at 12% 0%,rgba(188,174,219,.17),transparent 38%),radial-gradient(ellipse at 92% 18%,rgba(214,190,211,.14),transparent 34%),var(--bg);color:var(--text)}
 .app-shell{background:transparent;padding-left:68px}
-.main-area{min-width:0;background:transparent}
-.topbar{background:rgba(250,249,252,.88);border-color:rgba(224,219,232,.9)}
-.page-content{display:flex;flex-direction:column;min-height:calc(100vh - 64px);isolation:isolate}
-.footer{margin-top:auto;padding:30px 2px 18px;min-height:48px;align-items:center}
+.main-area{display:flex;flex-direction:column;min-width:0;min-height:100vh;background:transparent}
+.topbar{flex:none;background:rgba(250,249,252,.88);border-color:rgba(224,219,232,.9)}
+.page-content{display:flex;flex:1 0 auto;flex-direction:column;min-height:0;isolation:isolate}
+.footer{flex:none;margin-top:0;padding:18px 2px 26px;min-height:48px;align-items:center}
 .surface,.metric-card,.settings-card,.auth-card,.dialog,.command-box,.notification-dialog,.account-menu,.weather-popover{
  background:linear-gradient(148deg,var(--panel),var(--paper));border-color:var(--line);color:var(--text);
  box-shadow:var(--shadow);
@@ -882,7 +882,9 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(188,174,219,.17),transpar
 }
 @media(max-width:760px){
  .app-shell{padding-left:0}
- .page-content{min-height:calc(100dvh - 58px);padding-bottom:28px}
+ .main-area{min-height:100dvh}
+ .page-content{min-height:0;padding-bottom:0}
+ .footer{padding-bottom:24px}
  .sidebar.sidebar-dock{width:232px;max-width:calc(100vw - 20px);left:8px;top:50%;max-height:calc(100dvh - 24px);padding:9px;border-radius:18px;background:var(--panel);border-color:var(--line);box-shadow:0 16px 48px rgba(0,0,0,.18);transform:translate(-115%,-50%);transition:transform .28s ease}
  .sidebar.sidebar-dock.sidebar-open{transform:translate(0,-50%)}
  .sidebar-dock nav{max-height:calc(100dvh - 44px)}
