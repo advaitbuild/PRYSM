@@ -73,6 +73,10 @@ Deno.serve(async (request) => {
   }
 
   try {
+    // Revoke every refresh-token session before removing account data.
+    const { error: revokeError } = await admin.auth.admin.signOut(token);
+    if (revokeError) throw new Error("Active account sessions could not be revoked.");
+
     const bucket = "prysm-private-documents";
     const files = await collectUserFiles(admin, bucket, user.id);
     for (let index = 0; index < files.length; index += 100) {
