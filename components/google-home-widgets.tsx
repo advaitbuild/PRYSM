@@ -72,11 +72,11 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
       }
       const available = new Set(connection.services ?? []);
       const jobs: Promise<void>[] = [];
-      if (available.has("calendar")) jobs.push(request("/api/google/data?service=calendar&action=list").then(data => setEvents((data.items ?? []).slice(0, 30))).catch(() => setEvents([])));
+      if (available.has("calendar")) jobs.push(request("/api/google/data?service=calendar&action=list").then(data => setEvents((data.items ?? []).slice(0, 30))).catch((e) => { setEvents([]); setError(e instanceof Error ? "Calendar: " + e.message : "Calendar could not load."); }));
       else setEvents([]);
-      if (available.has("gmail")) jobs.push(request("/api/google/data?service=gmail&action=list&q=" + encodeURIComponent("is:unread in:inbox")).then(data => setEmails(data.messages ?? [])).catch(() => setEmails([])));
+      if (available.has("gmail")) jobs.push(request("/api/google/data?service=gmail&action=list&q=" + encodeURIComponent("is:unread in:inbox")).then(data => setEmails(data.messages ?? [])).catch((e) => { setEmails([]); setError(e instanceof Error ? "Gmail: " + e.message : "Gmail could not load."); }));
       else setEmails([]);
-      if (available.has("drive")) jobs.push(request("/api/google/data?service=drive&action=list").then(data => setFiles((data.files ?? []).slice(0, 4))).catch(() => setFiles([])));
+      if (available.has("drive")) jobs.push(request("/api/google/data?service=drive&action=list").then(data => setFiles((data.files ?? []).slice(0, 4))).catch((e) => { setFiles([]); setError(e instanceof Error ? "Drive: " + e.message : "Drive could not load."); }));
       else setFiles([]);
       if (available.has("tasks")) {
         jobs.push((async () => {
@@ -85,7 +85,7 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
           if (!first?.id) { setTasks([]); return; }
           const result = await request("/api/google/data?service=tasks&action=list&listId=" + encodeURIComponent(first.id));
           setTasks((result.items ?? []).filter((task: GoogleItem) => task.status !== "completed").slice(0, 6));
-        })().catch(() => setTasks([])));
+        })().catch((e) => { setTasks([]); setError(e instanceof Error ? "Google Tasks: " + e.message : "Google Tasks could not load."); }));
       } else setTasks([]);
       await Promise.all(jobs);
     } catch (e) {
