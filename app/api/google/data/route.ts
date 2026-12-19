@@ -73,26 +73,26 @@ export async function GET(request: NextRequest) {
       const now = new Date();
       const until = new Date(now.getTime() + 30 * 86400000);
       const url = new URL("/calendar/v3/calendars/primary/events", API);
-      url.search = new URLSearchParams({ timeMin: q(params.get("from"), now.toISOString()), timeMax: q(params.get("to"), until.toISOString()), singleEvents: "true", orderBy: "startTime", maxResults: "50", ...(params.get("q") ? { q: q(params.get("q"), "") } : {}) }).toString();
+      url.search = new URLSearchParams({ timeMin: q(params.get("from"), now.toISOString()), timeMax: q(params.get("to"), until.toISOString()), singleEvents: "true", orderBy: "startTime", maxResults: "50", ...(params.get("q") ? { q: q(params.get("q"), "") } : {}), ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
       data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "calendar" && action === "get") {
       data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(q(params.get("id"), "", 256)));
     } else if (service === "gmail" && action === "list") {
-      const query = new URLSearchParams({ maxResults: "30", q: params.get("q")?.trim() ? q(params.get("q"), "") : "in:inbox" });
+      const query = new URLSearchParams({ maxResults: "30", q: params.get("q")?.trim() ? q(params.get("q"), "") : "in:inbox", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) });
       const list = await googleRequest(user.id, "/gmail/v1/users/me/messages?" + query) as { messages?: { id: string; threadId: string }[]; resultSizeEstimate?: number };
       const messages = await Promise.all((list.messages ?? []).slice(0, 30).map(async item => {
         const msg = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + item.id + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date") as { id: string; threadId: string; snippet?: string; payload?: { headers?: { name: string; value: string }[] }; labelIds?: string[] };
         const headers = Object.fromEntries((msg.payload?.headers ?? []).map(h => [h.name.toLowerCase(), h.value]));
         return { id: msg.id, threadId: msg.threadId, snippet: msg.snippet ?? "", labels: msg.labelIds ?? [], from: headers.from ?? "", to: headers.to ?? "", subject: headers.subject ?? "(no subject)", date: headers.date ?? "" };
       }));
-      data = { messages, resultSizeEstimate: list.resultSizeEstimate ?? messages.length };
+      data = { messages, resultSizeEstimate: list.resultSizeEstimate ?? messages.length, nextPageToken: list.nextPageToken ?? null };
     } else if (service === "gmail" && action === "read") {
       data = await googleRequest(user.id, "/gmail/v1/users/me/messages/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?format=full");
     } else if (service === "drive" && action === "list") {
       const term = q(params.get("q"), "", 200).replace(/[\\\\'"]/g, " ");
       const query = term ? "name contains '" + term + "' or fullText contains '" + term + "'" : "trashed = false";
       const url = new URL("/drive/v3/files", API);
-      url.search = new URLSearchParams({ q: query.includes("trashed") ? query : "(" + query + ") and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink,iconLink,size,description),nextPageToken" }).toString();
+      url.search = new URLSearchParams({ q: query.includes("trashed") ? query : "(" + query + ") and trashed = false", pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink,iconLink,size,description),nextPageToken", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
       data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "drive" && action === "get") {
       data = await googleRequest(user.id, "/drive/v3/files/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?fields=id,name,mimeType,modifiedTime,webViewLink,description,size,webContentLink");
@@ -104,11 +104,13 @@ export async function GET(request: NextRequest) {
     } else if (service === "tasks" && action === "lists") {
       data = await googleRequest(user.id, "/tasks/v1/users/@me/lists?maxResults=100");
     } else if (service === "tasks" && action === "list") {
-      data = await googleRequest(user.id, "/tasks/v1/lists/" + encodeURIComponent(q(params.get("listId"), "@default", 256)) + "/tasks?showCompleted=true&showHidden=true&maxResults=100");
+      const url = new URL("/tasks/v1/lists/" + encodeURIComponent(q(params.get("listId"), "@default", 256)) + "/tasks", API);
+      url.search = new URLSearchParams({ showCompleted: "true", showHidden: "true", maxResults: "100", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
+      data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "sheets" && action === "list") {
       const url = new URL("/drive/v3/files", API);
       const term = q(params.get("q"), "", 200).replace(/[\\\\'"]/g, " ");
-      url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false" + (term ? " and name contains '" + term + "'" : ""), pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink)" }).toString();
+      url.search = new URLSearchParams({ q: "mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false" + (term ? " and name contains '" + term + "'" : ""), pageSize: "50", orderBy: "modifiedTime desc", fields: "files(id,name,mimeType,modifiedTime,webViewLink),nextPageToken", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
       data = await googleRequest(user.id, url.pathname + url.search);
     } else if (service === "sheets" && action === "read") {
       data = await googleRequest(user.id, "/v4/spreadsheets/" + encodeURIComponent(q(params.get("id"), "", 256)) + "?includeGridData=true&ranges=A1%3AH30");
@@ -122,14 +124,14 @@ export async function GET(request: NextRequest) {
     } else if (service === "contacts" && action === "list") {
       if (params.get("q")?.trim()) {
         const url = new URL("/v1/people:searchContacts", API);
-        url.search = new URLSearchParams({ query: q(params.get("q"), ""), readMask: "names,emailAddresses,phoneNumbers,photos" }).toString();
+        url.search = new URLSearchParams({ query: q(params.get("q"), ""), readMask: "names,emailAddresses,phoneNumbers,photos", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
         const found = await googleRequest(user.id, url.pathname + url.search) as { results?: { person?: Record<string, unknown> }[] };
-        data = { results: (found.results ?? []).map(result => result.person).filter(Boolean) };
+        data = { results: (found.results ?? []).map(result => result.person).filter(Boolean), nextPageToken: found.nextPageToken ?? null };
       } else {
         const url = new URL("/v1/people/me/connections", API);
-        url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos" }).toString();
+        url.search = new URLSearchParams({ pageSize: "100", personFields: "names,emailAddresses,phoneNumbers,photos", ...(params.get("pageToken") ? { pageToken: q(params.get("pageToken"), "", 2048) } : {}) }).toString();
         const people = await googleRequest(user.id, url.pathname + url.search) as { connections?: Record<string, unknown>[] };
-        data = { results: people.connections ?? [] };
+        data = { results: people.connections ?? [], nextPageToken: people.nextPageToken ?? null };
       }
     } else throw new Error("Unsupported Google Workspace action.");
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
