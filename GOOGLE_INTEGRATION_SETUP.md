@@ -25,7 +25,9 @@ Set these for Production (and Preview only if preview OAuth is required):
 
 The `google_connections` migration must be applied before enabling the connection flow. If it has not already been applied in your project, run `supabase/migrations/20261219_google_connections.sql` in the Supabase SQL Editor. Do not apply the same migration twice.
 
-## Requested service scopes\n\nThe live Command Centre is available from the main sidebar at **Google Workspace** after the user connects their Google account.
+## Requested service scopes
+
+The Google Command Centre is available from the main sidebar at **Google Workspace** after the user connects their Google account.
 
 - Calendar: event read/write.
 - Gmail: read/modify and send.
