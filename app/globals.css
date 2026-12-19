@@ -982,3 +982,29 @@ html[data-theme="dark"] .settings-danger-card{border-color:rgba(210,123,123,.25)
 ::view-transition-new(root){animation:prysm-theme-reveal 1.35s cubic-bezier(.16,.72,.22,1);z-index:2}
 @media(prefers-reduced-motion:reduce){::view-transition-new(root){animation:none}}
 @keyframes prysm-theme-reveal{from{clip-path:circle(0 at var(--theme-x,50%) var(--theme-y,50%))}to{clip-path:circle(150vmax at var(--theme-x,50%) var(--theme-y,50%))}}
+
+/* Deep surfaces used by feature modules follow the same midnight tokens. */
+html[data-theme="dark"] label{color:var(--muted)}
+html[data-theme="dark"] :is(.finance-suite-net,.finance-suite-form,.finance-suite-result,.finance-suite-history,.finance-suite-metrics article,.finance-suite-goal,.vault-file-picker,.habit-insight-metrics>div,.travel-trip-hero,.travel-panel,.travel-trip-list,.travel-trip.active,.water-percent,.water-day-track,.water-log-icon,.expense-icon,.schedule-date,.project-symbol.large,.note-select,.finance-suite-tabs button,.settings-method-icon,.settings-preference-icon){
+ background:#1c2635;border-color:#303d50;color:var(--text)
+}
+html[data-theme="dark"] :is(.finance-suite-net,.finance-suite-form,.finance-suite-result,.finance-suite-history,.travel-trip-hero,.travel-panel,.travel-trip-list,.settings-method-row,.vault-document,.travel-row,.finance-suite-row,.finance-suite-goal,.finance-suite-tabs){border-color:var(--line)}
+html[data-theme="dark"] :is(.finance-suite-form input,.finance-suite-form select,.finance-suite-goal-foot input,.vault-form input,.vault-form select,.vault-form textarea,.travel-create input,.travel-inline-form input,.travel-inline-form select,.finance-suite-goal input,.water-custom-row input,.water-goal input,.notes-tools input,.notes-tools select,.note-title-input,.note-category-row select){
+ background:#101722!important;color:var(--text)!important;border-color:#344154!important
+}
+html[data-theme="dark"] :is(.finance-suite-tabs button.active,.travel-trip.active){background:#b9a6f4!important;color:#171525!important;border-color:#b9a6f4!important}
+html[data-theme="dark"] :is(.vault-file-icon,.expense-icon,.recurring-symbol,.notification-item-icon,.settings-method-icon){background:#263247;color:#c5b8f4}
+html[data-theme="dark"] :is(.habit-heat-row>div span,.water-day-track,.water-log-row){border-color:var(--line)}
+html[data-theme="dark"] .habit-heat-row>div span{background:#293548}
+html[data-theme="dark"] .habit-heat-row>div span.done{background:#8f7bc9}
+html[data-theme="dark"] .calendar-day.blank{background:transparent;border-color:transparent}
+html[data-theme="dark"] .timer-ring{background:radial-gradient(circle,#202a3a 0%,#151c28 72%);border-color:#39475b}
+html[data-theme="dark"] .focus-tabs button{background:#202a39;border-color:#354256;color:#dce3ef}
+html[data-theme="dark"] .focus-tabs .focus-tab-active{background:#b9a6f4;border-color:#b9a6f4;color:#171525}
+html[data-theme="dark"] .settings-status{color:#9aa6b8}
+html[data-theme="dark"] .settings-method-action{color:#aab5c5}
+html[data-theme="dark"] .settings-method-action:hover{background:#273244;color:#f2f5fa}
+html[data-theme="dark"] .toast{background:#1a2230;border-color:#354256;color:var(--text)}
+html[data-theme="dark"] .auth-message{color:#e7c58d}
+html[data-theme="dark"] .settings-danger-icon{background:rgba(210,123,123,.13);color:#f0a2a2}
+html[data-theme="dark"] .weather-city-form>div{background:#101722;border-color:#344154}
