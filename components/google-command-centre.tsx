@@ -153,7 +153,7 @@ export default function GoogleCommandCentre() {
       setPendingItemId(null);
       void openItem(target);
     }
-  }, [items, loading, pendingItemId]);
+  }, [items, loading, pendingItemId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function post(payload: Item) {
     const response = await fetch("/api/google/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
