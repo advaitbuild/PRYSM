@@ -12,7 +12,7 @@ import {
   ArrowUpRight, Bell, CalendarDays, CheckCircle2, Download,
   ChevronLeft, ChevronRight, Circle, Clock3, CreditCard, FolderKanban,
   Home, ListTodo, Menu, NotebookPen,
-  Plus, Search, Settings2, Sparkles, Target, Timer, Wallet, X,
+  Plus, Search, Settings2, Target, Timer, Wallet, X,
   Trash2, Play, Pause, RotateCcw, LogOut, Pencil, Droplets, TrendingUp, FileLock2, Sun
 } from "lucide-react";
 
