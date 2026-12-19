@@ -6,7 +6,7 @@ import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Chec
 const services = [
   { id: "calendar", name: "Google Calendar", detail: "Calendar events", icon: CalendarDays },
   { id: "gmail", name: "Gmail", detail: "Read and send email", icon: Mail },
-  { id: "drive", name: "Google Drive", detail: "Selected PRYSM files", icon: HardDrive },
+  { id: "drive", name: "Google Drive", detail: "Browse and preview Drive files", icon: HardDrive },
   { id: "tasks", name: "Google Tasks", detail: "Tasks and lists", icon: ListTodo },
   { id: "sheets", name: "Google Sheets", detail: "Spreadsheets", icon: Sheet },
   { id: "docs", name: "Google Docs", detail: "Documents", icon: FileText },
