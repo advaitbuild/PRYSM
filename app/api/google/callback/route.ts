@@ -1,0 +1,86 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { decryptGoogleTokens, encryptGoogleTokens, googleOAuthConfig, isGoogleService } from "@/lib/google-oauth";
+
+export const runtime = "nodejs";
+
+type GoogleTokenSet = {
+  access_token: string;
+  refresh_token?: string;
+  expires_in?: number;
+  scope?: string;
+  token_type?: string;
+};
+
+export async function GET(request: NextRequest) {
+  const origin = request.nextUrl.origin;
+  const fail = (reason: string) => {
+    const response = NextResponse.redirect(new URL("/settings?google_error=" + encodeURIComponent(reason), origin));
+    response.cookies.delete("prysm_google_oauth_state");
+    return response;
+  };
+  const code = request.nextUrl.searchParams.get("code");
+  const returnedState = request.nextUrl.searchParams.get("state");
+  const storedState = request.cookies.get("prysm_google_oauth_state")?.value ?? "";
+  const [expectedState, service] = storedState.split(":");
+  if (!code || !returnedState || !expectedState || returnedState !== expectedState || !isGoogleService(service ?? null)) {
+    return fail("oauth_state_invalid");
+  }
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) return fail("session_expired");
+
+  try {
+    const { clientId, clientSecret, redirectUri } = googleOAuthConfig();
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code, client_id: clientId, client_secret: clientSecret,
+        redirect_uri: redirectUri, grant_type: "authorization_code",
+      }),
+      cache: "no-store",
+    });
+    const tokenResult = await tokenResponse.json() as GoogleTokenSet & { error?: string };
+    if (!tokenResponse.ok || !tokenResult.access_token) throw new Error("Google token exchange failed.");
+
+    const { data: existing, error: readError } = await supabase
+      .from("google_connections").select("encrypted_tokens,granted_scopes,connected_services")
+      .eq("user_id", user.id).maybeSingle();
+    if (readError) throw readError;
+
+    const previous = existing?.encrypted_tokens
+      ? decryptGoogleTokens<GoogleTokenSet>(existing.encrypted_tokens)
+      : null;
+    const tokens: GoogleTokenSet = {
+      ...tokenResult,
+      refresh_token: tokenResult.refresh_token ?? previous?.refresh_token,
+      scope: tokenResult.scope ?? existing?.granted_scopes ?? "",
+    };
+    if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Disconnect PRYSM from your Google Account security settings and try again.");
+
+    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: "Bearer " + tokens.access_token }, cache: "no-store",
+    });
+    const profile = profileResponse.ok ? await profileResponse.json() as { email?: string } : {};
+    const scopes = [...new Set(String(tokens.scope ?? "").split(" ").filter(Boolean))];
+
+    const { error: saveError } = await supabase.from("google_connections").upsert({
+      user_id: user.id,
+      encrypted_tokens: encryptGoogleTokens(tokens),
+      google_email: profile.email ?? user.email ?? null,
+      granted_scopes: scopes,
+      connected_services: [...new Set([...(existing?.connected_services ?? []), service])],
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+    if (saveError) throw saveError;
+
+    const response = NextResponse.redirect(new URL("/settings?google_connected=" + service, origin));
+    response.cookies.delete("prysm_google_oauth_state");
+    return response;
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : "Google connection failed.";
+    return fail(message);
+  }
+}
