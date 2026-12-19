@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Mail, Wallet, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Wallet, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard, Trash2, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 import GoogleIntegrations from "@/components/google-integrations";
