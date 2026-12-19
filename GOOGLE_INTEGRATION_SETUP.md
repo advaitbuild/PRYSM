@@ -30,11 +30,11 @@ The `google_connections` migration must be applied before enabling the connectio
 The Google Command Centre is available from the main sidebar at **Google Workspace** after the user connects their Google account.
 
 - Calendar: event read/write.
-- Gmail: read/modify and send.
+- Gmail: read-only inbox access and send.
 - Drive: browse metadata and read-only file content (`drive.readonly`). Full Drive read access is a restricted scope and may require Google OAuth verification before public release.
 - Tasks: read/write task lists and tasks.
-- Sheets: read/write spreadsheets.
-- Docs: read/write documents.
+- Sheets: read-only spreadsheet access.
+- Docs: read-only document access.
 - Contacts: read-only.
 
 The PRYSM Settings screen supports connecting all services together or adding access for an individual service. After granting new scopes, reconnect the relevant service so Google can refresh the stored consent. Google may require verification for sensitive or restricted scopes; in particular, full Drive read access can require restricted-scope verification and a security assessment before public release.
