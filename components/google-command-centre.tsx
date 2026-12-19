@@ -20,7 +20,7 @@ const muted: React.CSSProperties = { opacity: .58, fontSize: 12 };
 
 function decodeBody(data?: string) {
   if (!data) return "";
-  try { return decodeURIComponent(Array.from(atob(data.replace(/-/g, "+").replace(/_/g, "/")), c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join("")); } catch { return ""; }
+  try { return decodeURIComponent(Array.from(atob(data.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(data.length / 4) * 4, "=")), c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join("")); } catch { return ""; }
 }
 function textFromDoc(content: Item[] = []): string {
   return content.map(node => {
