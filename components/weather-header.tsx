@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CloudSun, MapPin, RefreshCw, Search } from "lucide-react";
+import { MapPin, RefreshCw, Search } from "lucide-react";
 
 type WeatherLocation = { name: string; latitude: number; longitude: number };
 type WeatherState = {
@@ -165,31 +165,28 @@ export function WeatherHeader() {
     );
   };
 
+  const locationParts = weather?.location.name.split(",").map(part => part.trim()) ?? [];
+  const cityName = locationParts[0] ?? "Set city";
+  const areaName = locationParts.length > 1 ? locationParts[1] : weather?.location.name === "Current location" ? "Nearby" : "Area";
+
   return (
     <div className="weather-header" ref={panelRef}>
       <button className="weather-trigger" type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} aria-label={weather ? `Current temperature ${Math.round(weather.temperature)} degrees Celsius in ${weather.location.name}` : "Set weather location"}>
-        <CloudSun size={16} />
+        <span className="weather-area">{areaName}</span>
+        <span className="weather-city">{cityName}</span>
         <strong>{weather ? `${Math.round(weather.temperature)}°C` : busy ? "…" : "—°"}</strong>
-        <span>{weather?.location.name === "Current location" ? "Local" : weather?.location.name.split(",")[0] ?? "Weather"}</span>
       </button>
       {open && <div className="weather-popover">
         <div className="weather-popover-head">
-          <div><span className="eyebrow">LOCAL TEMPERATURE</span><b>{weather ? `${weather.temperature.toFixed(1)}°C` : "Location needed"}</b><small>{weather?.location.name ?? "Choose your location to see the temperature."}</small></div>
+          <div><span className="eyebrow">WEATHER</span><b>{weather ? `${Math.round(weather.temperature)}°C` : "—°"}</b><small>{areaName} · {cityName}</small></div>
           <button type="button" className="weather-icon-button" onClick={() => weather ? void loadWeather(weather.location) : requestLocation()} aria-label="Refresh weather" disabled={busy}><RefreshCw size={14}/></button>
         </div>
-        {weather && <div className="weather-source-note">
-          <span>{weather.station ? `Airport station: ${weather.station}` : weather.source}</span>
-          {weather.distanceKm !== undefined && <span>{weather.distanceKm.toFixed(1)} km away</span>}
-          {weather.observedAt && <span>Observed {new Date(weather.observedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>}
-          {weather.isModel && <span>Model estimate, not a station observation</span>}
-        </div>}
         <form className="weather-city-form" onSubmit={event => { event.preventDefault(); void findCity(); }}>
           <label htmlFor="prysm-weather-city">Use a city instead</label>
           <div><Search size={14}/><input id="prysm-weather-city" value={city} onChange={event => setCity(event.target.value)} placeholder="Search city or town" maxLength={80}/><button type="submit" disabled={busy || !city.trim()}>Set</button></div>
         </form>
         {needsLocation && <button type="button" className="weather-location-action" onClick={requestLocation} disabled={busy}><MapPin size={13}/> {busy ? "Detecting location…" : "Detect my location"}</button>}
         {message && <p className="weather-message" role="status">{message}</p>}
-        <small className="weather-attribution">{weather?.station ? "NOAA Aviation Weather Center" : "Weather by Open-Meteo"}</small>
       </div>}
     </div>
   );

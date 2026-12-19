@@ -58,7 +58,7 @@ begin
       on storage.objects for delete to authenticated
       using (
         bucket_id = 'prysm-private-documents'
-        and owner_id = (select auth.uid())
+        and owner_id = (select auth.uid())::text
       );
   end if;
 end

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { GOOGLE_SERVICES } from "@/lib/google-oauth";
 
 export const runtime = "nodejs";
 
@@ -12,11 +13,15 @@ export async function GET() {
     .select("google_email,granted_scopes,connected_services,updated_at")
     .eq("user_id", user.id).maybeSingle();
   if (error) return NextResponse.json({ error: "Google connection status is unavailable." }, { status: 503 });
+  const scopes: string[] = data?.granted_scopes ?? [];
+  const services = Object.entries(GOOGLE_SERVICES)
+    .filter(([, config]) => config.scopes.every(scope => scopes.includes(scope)))
+    .map(([key]) => key);
   return NextResponse.json({
     connected: Boolean(data),
     email: data?.google_email ?? null,
-    scopes: data?.granted_scopes ?? [],
-    services: data?.connected_services ?? [],
+    scopes,
+    services,
     updatedAt: data?.updated_at ?? null,
   }, { headers: { "Cache-Control": "no-store, max-age=0" } });
 }

@@ -13,6 +13,21 @@ assert.match(dashboard.headers.get("location") || "", /\/login/);
 const settings = await request("/settings");
 assert.equal(settings.status, 307, "Unauthenticated settings requests must redirect");
 
+const workspace = await request("/workspace");
+assert.equal(workspace.status, 307, "Unauthenticated Google Workspace requests must redirect");
+
+const googleStatus = await request("/api/google/status");
+assert.equal(googleStatus.status, 401, "Google connection status must require authentication");
+
+const googleData = await request("/api/google/data?service=calendar");
+assert.equal(googleData.status, 401, "Google data access must require authentication");
+
+const missingWeatherCoordinates = await request("/api/weather");
+assert.equal(missingWeatherCoordinates.status, 400, "Weather requests must reject missing coordinates");
+
+const invalidWeatherCoordinates = await request("/api/weather?latitude=91&longitude=0");
+assert.equal(invalidWeatherCoordinates.status, 400, "Weather requests must reject out-of-range coordinates");
+
 const login = await request("/login");
 assert.equal(login.status, 200, "Login page must load");
 const csp = login.headers.get("content-security-policy-report-only") || "";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { decryptGoogleTokens, encryptGoogleTokens, googleOAuthConfig, isGoogleService } from "@/lib/google-oauth";
+import { decryptGoogleTokens, encryptGoogleTokens, googleOAuthConfig, GOOGLE_SERVICES, isGoogleService } from "@/lib/google-oauth";
 
 export const runtime = "nodejs";
 
@@ -8,6 +8,7 @@ type GoogleTokenSet = {
   access_token: string;
   refresh_token?: string;
   expires_in?: number;
+  expires_at?: number;
   scope?: string;
   token_type?: string;
 };
@@ -57,7 +58,8 @@ export async function GET(request: NextRequest) {
     const tokens: GoogleTokenSet = {
       ...tokenResult,
       refresh_token: tokenResult.refresh_token ?? previous?.refresh_token,
-      scope: tokenResult.scope ?? existing?.granted_scopes ?? "",
+      scope: tokenResult.scope ?? (existing?.granted_scopes ?? []).join(" "),
+      expires_at: Date.now() + (tokenResult.expires_in ?? 3600) * 1000,
     };
     if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Disconnect PRYSM from your Google Account security settings and try again.");
 
@@ -66,13 +68,16 @@ export async function GET(request: NextRequest) {
     });
     const profile = profileResponse.ok ? await profileResponse.json() as { email?: string } : {};
     const scopes = [...new Set(String(tokens.scope ?? "").split(" ").filter(Boolean))];
+    const grantedServices = Object.entries(GOOGLE_SERVICES)
+      .filter(([, config]) => config.scopes.every(scope => scopes.includes(scope)))
+      .map(([key]) => key);
 
     const { error: saveError } = await supabase.from("google_connections").upsert({
       user_id: user.id,
       encrypted_tokens: encryptGoogleTokens(tokens),
       google_email: profile.email ?? user.email ?? null,
       granted_scopes: scopes,
-      connected_services: [...new Set([...(existing?.connected_services ?? []), ...(connectAll ? ["calendar", "gmail", "drive", "tasks", "sheets", "docs", "contacts"] : [service!])])],
+      connected_services: grantedServices,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (saveError) throw saveError;

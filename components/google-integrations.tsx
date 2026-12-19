@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, CheckCircle2, CircleAlert, Unplug, ChevronDown, Layers3 } from "lucide-react";
 
 const services = [
   { id: "calendar", name: "Google Calendar", detail: "Calendar events", icon: CalendarDays },
   { id: "gmail", name: "Gmail", detail: "Read and send email", icon: Mail },
-  { id: "drive", name: "Google Drive", detail: "Selected PRYSM files", icon: HardDrive },
+  { id: "drive", name: "Google Drive", detail: "Browse and preview Drive files", icon: HardDrive },
   { id: "tasks", name: "Google Tasks", detail: "Tasks and lists", icon: ListTodo },
   { id: "sheets", name: "Google Sheets", detail: "Spreadsheets", icon: Sheet },
   { id: "docs", name: "Google Docs", detail: "Documents", icon: FileText },
@@ -73,6 +74,7 @@ export default function GoogleIntegrations() {
       </span>
     </div>
     <div className="google-workspace-actions">
+      <Link className="primary-button google-connect-all" href="/workspace" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>Open Command Centre ↗</Link>
       <button className="primary-button google-connect-all" type="button" disabled={loading || busy || allConnected} onClick={() => connect("all")}>
         {allConnected ? "All services connected" : connectedCount ? "Connect remaining services" : "Connect all services"}
       </button>

@@ -13,15 +13,15 @@ const sections = [
     body: [
       "Account information, such as your name, email address, and authentication details, is used to create and secure your PRYSM account.",
       "Workspace information you enter in PRYSM—such as tasks, projects, notes, expenses, goals, and settings—is stored to provide the command-centre features and keep your workspace available across sessions.",
-      "If you choose to connect a Google service, PRYSM receives the OAuth credentials and permissions needed for the specific service you selected. Depending on the permission you grant, this can include access to Google Calendar events, Gmail messages and sending, files created or opened with PRYSM in Google Drive, Google Tasks, Google Sheets, Google Docs, and read-only Google Contacts.",
+      "If you choose to connect a Google service, PRYSM receives the OAuth credentials and permissions needed for the specific service you selected. Depending on the permission you grant, this can include access to Google Calendar events, Gmail messages and sending, Google Drive file metadata and read-only file content, Google Tasks, Google Sheets, Google Docs, and read-only Google Contacts.",
       "PRYSM does not ask for your Google password. Google sign-in and Google service connections are separate: linking Google as a sign-in method does not automatically connect the Google services listed above.",
     ],
   },
   {
     title: "2. How Google user data is used",
     body: [
-      "Google permissions are requested only after you choose to connect the relevant service. PRYSM uses the permissions to establish and maintain that connection and, as the corresponding features become available, to provide the Google service functionality you request.",
-      "The current Google integration provides the secure connection and disconnection foundation. Reading, importing, synchronising, or modifying Google service content is not represented as available until the relevant feature is implemented and presented in PRYSM.",
+      "Google permissions are requested only after you choose to connect the relevant service. PRYSM uses Calendar access to list, create, and update events; Gmail access to list, search, read, compose, and reply to messages; Drive access to browse, search, and preview files; Tasks access to list, create, and complete tasks; Sheets and Docs access to browse and display document content; and Contacts access to search and display contact details.",
+      "Google Workspace content is fetched on demand when you open a module or perform an action. PRYSM does not continuously synchronise your Google content in the background. Calendar events and Google Tasks can be created or updated through the actions shown in PRYSM; Gmail messages can be sent or replied to; Drive and Contacts access is read-only. Sheets and Docs content is displayed for viewing, and can be opened in the corresponding Google app for further editing.",
       "PRYSM does not use Google user data for advertising, sell it, or use it to build advertising profiles. Google user data is not used to train or improve general-purpose AI or machine-learning models.",
       "PRYSM does not transfer Google user data to third parties for their own purposes. Data may be processed by infrastructure providers only as needed to operate, secure, and store PRYSM, or where disclosure is required by law.",
       "PRYSM\u2019s use and transfer of information received from Google APIs will comply with the Google API Services User Data Policy, including its Limited Use requirements. Google user data is used only to provide or improve user-facing features that are visible and requested by you, to maintain and improve security, to comply with applicable law, or for the other limited purposes expressly permitted by that policy.",
@@ -97,7 +97,7 @@ export default function PrivacyPolicyPage() {
         <section className="mt-8 rounded-2xl border border-violet-300/15 bg-violet-300/[0.06] p-5 sm:p-6">
           <h2 className="text-base font-semibold text-white">Your Google data stays under your control</h2>
           <p className="mt-2 text-sm leading-6 text-slate-300">
-            Google services are optional and connected individually. PRYSM requests access only after you choose a service, protects stored OAuth tokens with server-side encryption, and provides a way to disconnect a service in Settings.
+            Google services are optional. PRYSM requests access only after you choose to connect, protects stored OAuth tokens with server-side encryption, and provides a way to disconnect connected services in Settings. Drive access includes read-only access to file metadata and content so files can be browsed and previewed.
           </p>
         </section>
 

@@ -57,7 +57,7 @@ export async function middleware(request: NextRequest) {
   const { data: { user }, error } = await supabase.auth.getUser();
   const userId = !error && user?.email_confirmed_at ? user.id : null;
   const pathname = request.nextUrl.pathname;
-  const isProtected = pathname === "/" || pathname.startsWith("/settings");
+  const isProtected = pathname === "/" || pathname.startsWith("/settings") || pathname.startsWith("/workspace");
 
   if (isProtected && !userId) {
     const loginUrl = new URL("/login", request.url);

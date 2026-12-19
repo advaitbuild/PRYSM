@@ -97,8 +97,10 @@ async function getOpenMeteo(latitude: number, longitude: number) {
 }
 
 export async function GET(request: NextRequest) {
-  const latitude = Number(request.nextUrl.searchParams.get("latitude"));
-  const longitude = Number(request.nextUrl.searchParams.get("longitude"));
+  const rawLatitude = request.nextUrl.searchParams.get("latitude");
+  const rawLongitude = request.nextUrl.searchParams.get("longitude");
+  const latitude = rawLatitude?.trim() ? Number(rawLatitude) : NaN;
+  const longitude = rawLongitude?.trim() ? Number(rawLongitude) : NaN;
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
     || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
     return NextResponse.json({ error: "Valid coordinates are required." }, { status: 400 });
