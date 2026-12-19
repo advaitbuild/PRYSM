@@ -59,6 +59,7 @@ export async function GET(request: NextRequest) {
       ...tokenResult,
       refresh_token: tokenResult.refresh_token ?? previous?.refresh_token,
       scope: tokenResult.scope ?? existing?.granted_scopes ?? "",
+      expires_at: Date.now() + (tokenResult.expires_in ?? 3600) * 1000,
     };
     if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Disconnect PRYSM from your Google Account security settings and try again.");
 
