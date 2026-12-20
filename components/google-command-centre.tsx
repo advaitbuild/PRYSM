@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, ChevronRight, LoaderCircle } from "lucide-react";
+import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, LoaderCircle } from "lucide-react";
 
 type Module = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
 // Google API payloads are dynamic JSON; keep the shape flexible at this boundary.
