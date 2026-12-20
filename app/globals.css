@@ -1569,3 +1569,62 @@ button:active:not(:disabled){transform:scale(.97)}
   .notification-trigger:not(.is-ringing) i{animation:none!important}
   .metric-card,.surface,.google-home-card,.overview-quick-actions,button,.nav-link,.calendar-day{transition:none!important}
 }
+
+
+/* Shared navigation dock on secondary routes — same compact dock as Overview. */
+.route-sidebar.sidebar-dock{
+  position:fixed!important;z-index:90!important;left:18px!important;top:50%!important;
+  transform:translateY(-50%)!important;width:48px!important;flex:none!important;height:auto!important;
+  min-height:0!important;max-height:calc(100dvh - 32px)!important;overflow:hidden!important;
+  padding:8px 7px!important;border:1px solid var(--line)!important;border-radius:18px!important;
+  background:rgba(255,255,255,.94)!important;box-shadow:0 12px 36px rgba(30,28,36,.12)!important;
+  transition:width .28s cubic-bezier(.2,.75,.25,1),padding .28s ease!important;
+}
+.route-sidebar.sidebar-dock nav{display:grid!important;gap:5px!important;overflow:visible!important;max-height:none!important}
+.route-sidebar.sidebar-dock .nav-link{width:34px!important;min-width:34px!important;height:38px!important;min-height:38px!important;
+  margin:0 auto!important;padding:0 9px!important;justify-content:center!important;gap:9px!important;border-radius:50%!important;
+  color:var(--muted)!important;overflow:hidden!important}
+.route-sidebar.sidebar-dock .nav-link span{display:block!important;flex:none!important;max-width:0!important;opacity:0!important;overflow:hidden!important}
+.route-sidebar.sidebar-dock .nav-link.selected{background:#24212d!important;color:#fff!important}
+.route-sidebar.sidebar-dock:hover,.route-sidebar.sidebar-dock:focus-within{width:210px!important;padding:9px!important}
+.route-sidebar.sidebar-dock:hover .nav-link,.route-sidebar.sidebar-dock:focus-within .nav-link{
+  width:100%!important;min-width:0!important;justify-content:flex-start!important;border-radius:10px!important;margin:0!important}
+.route-sidebar.sidebar-dock:hover .nav-link span,.route-sidebar.sidebar-dock:focus-within .nav-link span{
+  max-width:170px!important;opacity:1!important;flex:1!important;white-space:nowrap!important}
+html[data-theme="dark"] .route-sidebar.sidebar-dock{background:rgba(25,29,39,.96)!important;border-color:#303442!important}
+html[data-theme="dark"] .route-sidebar.sidebar-dock .nav-link{color:#a6a6b1!important}
+html[data-theme="dark"] .route-sidebar.sidebar-dock .nav-link.selected{background:#342d43!important;color:#d8c9f3!important}
+@media(max-width:760px){
+  .route-sidebar.sidebar-dock{left:8px!important;width:48px!important;max-width:calc(100vw - 16px)!important}
+  .route-sidebar.sidebar-dock:hover,.route-sidebar.sidebar-dock:focus-within{width:210px!important}
+}
+
+/* Minimal weather readout; search is an explicit secondary action. */
+.weather-header{gap:8px;align-items:center}
+.weather-summary{display:grid;gap:2px;min-width:0}
+.weather-summary strong{font-size:16px;line-height:1.1;font-weight:650;letter-spacing:-.5px;font-variant-numeric:tabular-nums;color:var(--text)}
+.weather-summary span{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--muted)}
+.weather-search-trigger{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease}
+.weather-search-trigger:hover,.weather-search-trigger[aria-expanded="true"]{background:var(--surface-hover);border-color:var(--muted);color:var(--text)}
+.weather-popover{width:min(260px,calc(100vw - 28px));gap:11px}
+.weather-city-form label{font-size:10px}
+.weather-city-form>div{height:38px}
+.weather-location-action{font-size:10px}
+@media(max-width:760px){.weather-summary span{max-width:120px}.weather-summary strong{font-size:14px}.weather-search-trigger{width:28px;height:28px}.weather-popover{right:-38px}}
+@media(max-width:420px){.weather-summary span{max-width:84px}}
+
+/* Compact hydration tracker on the Overview dashboard */
+.water-quick-widget{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 14px;padding:13px 16px;min-height:104px}
+.water-quick-summary{display:flex;align-items:center;gap:13px;min-width:190px;flex:1;text-align:left;background:transparent;border:0;padding:0;color:inherit;cursor:pointer}
+.water-quick-glass{position:relative;display:block;width:39px;height:57px;flex:0 0 39px;overflow:hidden;border:1.5px solid color-mix(in srgb,#68bce8 55%,var(--line));border-radius:6px 6px 12px 12px;background:linear-gradient(110deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 55%,rgba(255,255,255,.14));box-shadow:inset 4px 0 8px rgba(255,255,255,.12)}
+.water-quick-glass i{position:absolute;bottom:0;left:0;right:0;display:block;background:linear-gradient(180deg,#8bd8f3,#369ed0);opacity:.82;transition:height .65s cubic-bezier(.2,.7,.2,1)}
+.water-quick-copy{display:grid;gap:4px;min-width:0}
+.water-quick-copy>strong{font-size:18px;line-height:1.15;letter-spacing:-.5px}
+.water-quick-copy>strong small{font-size:11px;color:var(--muted);font-weight:500;letter-spacing:0}
+.water-quick-copy>small{font-size:10px;color:var(--muted)}
+.water-quick-track{height:4px;width:min(230px,100%);overflow:hidden;border-radius:10px;background:var(--bg)}
+.water-quick-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#62b9e3,#398fc4);transition:width .65s ease}
+.water-quick-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.water-quick-actions>span{font-size:10px;color:var(--muted);margin-right:3px}
+.water-quick-actions .outline-button{padding:7px 10px;font-size:10px;white-space:nowrap}
+@media(max-width:700px){.water-quick-widget{align-items:flex-start;flex-direction:column;gap:12px}.water-quick-actions{justify-content:flex-start;width:100%}.water-quick-actions>span{width:100%}}
