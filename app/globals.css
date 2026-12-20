@@ -2115,3 +2115,33 @@ html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-b
 .music-reco-play>svg{color:var(--accent-strong);flex:none}
 @media(max-width:1100px){.music-reco-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.music-reco-grid{grid-template-columns:1fr}.music-reco-play img{width:60px}}
+
+/* Calendar with inbuilt birthdays (Apple Calendar style) */
+.calendar-grid-apple{gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--paper)}
+.calendar-grid-apple .weekday{padding:10px 6px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.calendar-grid-apple .calendar-day{height:auto;min-height:104px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:7px 7px 8px;gap:4px;overflow:hidden}
+.calendar-grid-apple .calendar-day:nth-child(7n){border-right:0}
+.calendar-grid-apple .calendar-day:hover:not(:disabled){transform:none;box-shadow:none;background:var(--surface-hover)}
+.calendar-grid-apple .calendar-day.outside-month{opacity:.42}
+.calendar-grid-apple .calendar-day.is-selected{background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.calendar-grid-apple .calendar-day.is-today>span{background:var(--accent-strong);color:#fff}
+.calendar-chips{display:grid;gap:3px;width:100%;min-width:0}
+.calendar-chip{font-style:normal;font-size:10px;line-height:1.35;font-weight:600;padding:2px 6px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text)}
+.calendar-chip.chip-birthday{background:color-mix(in srgb,var(--brass) 26%,transparent)}
+.calendar-chip.chip-google{background:color-mix(in srgb,#4285f4 16%,transparent)}
+.calendar-chip.chip-project{background:color-mix(in srgb,var(--violet,#7c6cc4) 18%,transparent)}
+.calendar-chip.chip-task.done{opacity:.5;text-decoration:line-through}
+.calendar-chip.chip-more{background:transparent;color:var(--muted);font-weight:500;padding-left:2px}
+.calendar-hint{margin:12px 2px 0;font-size:11px;color:var(--muted)}
+.calendar-agenda-actions{display:flex;gap:14px;align-items:center}
+.birthday-agenda-row{background:color-mix(in srgb,var(--brass) 8%,transparent);border-radius:12px;padding-left:10px;padding-right:10px}
+.agenda-birthday-mark,.agenda-google-mark{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:color-mix(in srgb,var(--brass) 20%,transparent);color:var(--brass)}
+.agenda-google-mark{background:color-mix(in srgb,#4285f4 16%,transparent);color:#4285f4;font-weight:800;font-size:13px}
+.calendar-birthdays{margin-top:14px}
+@media(max-width:760px){
+  .calendar-grid-apple .calendar-day{min-height:66px;padding:5px 4px}
+  .calendar-chip{font-size:8.5px;padding:1px 4px;border-radius:4px}
+  .calendar-grid-apple .weekday{font-size:8.5px;padding:7px 2px}
+  .calendar-hint{display:none}
+  .calendar-agenda-actions{gap:8px}
+}

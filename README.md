@@ -46,18 +46,23 @@ today's focus). **Settings → Home layout** lets each user show/hide and
 reorder the home widgets; the layout persists in `localStorage`
 (`prysm-home-layout`), shared between Settings and the Overview.
 
-## Command palette and People
+## Command palette, Calendar and birthdays
 
 `⌘K` is both search and a command palette (English + Hinglish): `expense 500
 chai`, `kharcha 200 petrol`, `task Vaibhav ko call kal`, `note …`, `paani 250`,
 `focus 25`, `theme sage|dark|badlo`, `go finance`, `birthday Mom 14 Mar`.
 Commands preview as the first row; Enter runs, arrows navigate, Esc closes.
 
-**People & Birthdays** (sidebar) stores people with a birthday (year optional),
-relation, note and last-contacted date in the synced workspace payload
-(`people`, additive and backward compatible). Upcoming birthdays appear in the
-day summary, a home strip (within 7 days), Reminders and the bell (within
-30 days). Push notifications are planned next, not included yet.
+**Birthdays live inside Calendar** (no separate People section): the
+Apple-Calendar-style month grid shows 🎂 birthday chips alongside tasks,
+project deadlines and Google Calendar events, with a day agenda and an
+upcoming-birthdays list. Add/edit/delete people from Calendar (Add birthday
+button, double-click a date, or ⌘K `birthday Mom 14 Mar`; `go people` opens
+Calendar). People (birthday year optional, relation, note, last-contacted)
+sync in the workspace payload (`people`, additive and backward compatible),
+and upcoming birthdays still appear in the day summary, a home strip (within
+7 days), Reminders and the bell (within 30 days). Push notifications are
+planned next, not included yet.
 
 ## Music (YouTube)
 

@@ -256,7 +256,7 @@ test("notification centre state is bounded and validated in backups", () => {
 });
 
 import { parseCommand } from "../../lib/command-palette.ts";
-import { daysUntilBirthday, nextBirthdayKey, sanitizePeople } from "../../lib/people.ts";
+import { birthdaysOnDate, daysUntilBirthday, isDuplicateGoogleBirthday, nextBirthdayKey, sanitizePeople, turningAge } from "../../lib/people.ts";
 
 test("command palette parses Hinglish expense, task, water, focus and theme commands", () => {
   assert.deepEqual(parseCommand("expense 500 chai"), { kind: "expense", amount: 500, note: "chai", label: "Add expense ₹500 · chai" });
@@ -285,6 +285,33 @@ test("command palette parses birthday commands in common date formats", () => {
   assert.equal(parseCommand("birthday Vaibhav bhai 02/11/1998")?.birthYear, 1998);
   assert.equal(parseCommand("birthday Dad Dec 5")?.monthDay, "12-05");
   assert.equal(parseCommand("birthday Nobody 31 Feb"), null);
+  // People is no longer a section: it routes into Calendar, where birthdays live.
+  assert.equal(parseCommand("go people")?.view, "Calendar");
+  assert.equal(parseCommand("go birthdays")?.view, "Calendar");
+  assert.equal(parseCommand("open calendar")?.view, "Calendar");
+});
+
+test("birthdays render on calendar dates every year, with turning age", () => {
+  const people = [
+    { id: "1", name: "Mom", monthDay: "03-14", birthYear: 1970 },
+    { id: "2", name: "Leap Dost", monthDay: "02-29" },
+  ];
+  assert.deepEqual(birthdaysOnDate(people, "2026-03-14").map((p) => p.name), ["Mom"]);
+  assert.deepEqual(birthdaysOnDate(people, "2027-03-14").map((p) => p.name), ["Mom"]);
+  assert.deepEqual(birthdaysOnDate(people, "2026-03-15"), []);
+  assert.deepEqual(birthdaysOnDate(people, "2027-02-28").map((p) => p.name), ["Leap Dost"]);
+  assert.deepEqual(birthdaysOnDate(people, "2028-02-29").map((p) => p.name), ["Leap Dost"]);
+  assert.equal(turningAge(people[0], "2026-03-14"), 56);
+  assert.equal(turningAge(people[1], "2028-02-29"), undefined);
+});
+
+test("google birthday events duplicating local people are detected", () => {
+  const people = [{ id: "1", name: "Devanshi Sharma", monthDay: "12-24" }];
+  assert.equal(isDuplicateGoogleBirthday("Devanshi's 25th Birthday", "2026-12-24", people), true);
+  assert.equal(isDuplicateGoogleBirthday("Devanshi Sharma birthday", "2026-12-24", people), true);
+  assert.equal(isDuplicateGoogleBirthday("Devanshi's birthday", "2026-12-25", people), false);
+  assert.equal(isDuplicateGoogleBirthday("Christmas Eve", "2026-12-24", people), false);
+  assert.equal(isDuplicateGoogleBirthday("Someone Else's Birthday", "2026-12-24", people), false);
 });
 
 test("birthday next occurrence wraps the year and handles leap day", () => {

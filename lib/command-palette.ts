@@ -46,7 +46,7 @@ const SECTION_ALIASES: Record<string, string> = {
   vault: "Document Vault", documents: "Document Vault", "document vault": "Document Vault",
   water: "Water", paani: "Water", pani: "Water", hydration: "Water",
   focus: "Focus",
-  people: "People", birthdays: "People", birthday: "People", dost: "People",
+  people: "Calendar", birthdays: "Calendar", dost: "Calendar",
   music: "Music", gaana: "Music", gana: "Music", songs: "Music",
 };
 

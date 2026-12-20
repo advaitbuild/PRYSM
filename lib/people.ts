@@ -95,3 +95,47 @@ export function sortedByNextBirthday(people: Person[], fromKey: string): Person[
   );
 }
 
+
+/** Occurrence of a "MM-DD" birthday in a specific year. 29 Feb → 28 Feb in non-leap years. */
+export function birthdayOccurrenceKey(monthDay: string, year: number): string {
+  const [month, day] = monthDay.split("-").map(Number);
+  const probe = new Date(year, month - 1, day);
+  const occurrence = probe.getMonth() === month - 1 ? probe : new Date(year, month - 1, day - 1);
+  return dateKey(occurrence);
+}
+
+/** People whose birthday falls on the given date key (any year). */
+export function birthdaysOnDate(people: Person[], dateKeyValue: string): Person[] {
+  const year = Number(dateKeyValue.slice(0, 4));
+  return people.filter((person) => birthdayOccurrenceKey(person.monthDay, year) === dateKeyValue);
+}
+
+/** Age the person turns on the given occurrence date, when birth year is known. */
+export function turningAge(person: Person, occurrenceKey: string): number | undefined {
+  if (person.birthYear === undefined) return undefined;
+  const age = Number(occurrenceKey.slice(0, 4)) - person.birthYear;
+  return age > 0 ? age : undefined;
+}
+
+const BIRTHDAY_WORDS = /\b(birthday|bday|janamdin)\b/i;
+
+/**
+ * True when a Google Calendar event looks like the same birthday we already
+ * render from local people data (same date + name in the title), so the
+ * calendar does not show it twice.
+ */
+export function isDuplicateGoogleBirthday(
+  eventTitle: string,
+  eventDateKey: string,
+  people: Person[],
+): boolean {
+  if (!BIRTHDAY_WORDS.test(eventTitle)) return false;
+  const title = eventTitle.toLowerCase();
+  return birthdaysOnDate(people, eventDateKey).some((person) => {
+    const full = person.name.trim().toLowerCase();
+    if (full && title.includes(full)) return true;
+    // First name match counts when it is distinctive enough (>= 3 chars).
+    const first = full.split(/\s+/)[0];
+    return first.length >= 3 && new RegExp(`\\b${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(title);
+  });
+}
