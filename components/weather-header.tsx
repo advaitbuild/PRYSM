@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MapPin, RefreshCw, Search, X } from "lucide-react";
 
-type WeatherLocation = { name: string; latitude: number; longitude: number };
+type WeatherLocation = { name: string; latitude: number; longitude: number; area?: string; city?: string };
 type WeatherState = {
   temperature: number;
   location: WeatherLocation;
@@ -55,10 +55,10 @@ export function WeatherHeader() {
       const params = new URLSearchParams({ name: search, count: "5", language: "en", format: "json" });
       const response = await fetch("https://geocoding-api.open-meteo.com/v1/search?" + params.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("Location search unavailable");
-      const data = await response.json() as { results?: Array<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }> };
+      const data = await response.json() as { results?: Array<{ name: string; admin1?: string; admin2?: string; country?: string; latitude: number; longitude: number }> };
       const match = data.results?.[0];
       if (!match) { setMessage("No matching city found. Try another name."); setBusy(false); return; }
-      await loadWeather({ name: [match.name, match.admin1, match.country].filter(Boolean).join(", "), latitude: match.latitude, longitude: match.longitude });
+      await loadWeather({ name: [match.name, match.admin2, match.admin1, match.country].filter(Boolean).join(", "), city: match.name, area: match.admin2 ?? match.admin1 ?? "Nearby", latitude: match.latitude, longitude: match.longitude });
       setCity(""); setSearchOpen(false);
     } catch { setMessage("Could not find that city. Try again."); setBusy(false); }
   }, [city, loadWeather]);
@@ -67,7 +67,7 @@ export function WeatherHeader() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       const parsed = saved ? JSON.parse(saved) as WeatherLocation : null;
-      if (parsed && typeof parsed.name === "string" && Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) void loadWeather(parsed);
+      if (parsed && typeof parsed.name === "string" && Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)) void loadWeather({ ...parsed, city: parsed.city ?? parsed.name.split(",")[0]?.trim(), area: parsed.area ?? parsed.name.split(",")[1]?.trim() ?? "Nearby" });
       else if (parsed) window.localStorage.removeItem(STORAGE_KEY);
     } catch { /* Ignore invalid saved location. */ }
   }, [loadWeather]);
@@ -93,8 +93,17 @@ export function WeatherHeader() {
     setBusy(true); setMessage("");
     navigator.geolocation.getCurrentPosition(
       position => {
-        const location = { name: "My Location", latitude: position.coords.latitude, longitude: position.coords.longitude };
-        void loadWeather(location); setSearchOpen(false);
+        const latitude = position.coords.latitude, longitude = position.coords.longitude;
+        void (async () => {
+          try {
+            const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), language: "en", format: "json" });
+            const response = await fetch("https://geocoding-api.open-meteo.com/v1/reverse?" + params.toString(), { cache: "no-store" });
+            const data = await response.json() as { results?: Array<{ name?: string; admin2?: string; admin3?: string }> };
+            const match = data.results?.[0];
+            void loadWeather({ name: match?.name ?? "My Location", city: match?.name ?? "Nearby", area: match?.admin2 ?? match?.admin3 ?? "Nearby", latitude, longitude });
+          } catch { void loadWeather({ name: "My Location", city: "Nearby", area: "Nearby", latitude, longitude }); }
+        })();
+        setSearchOpen(false);
       },
       error => {
         setBusy(false);
@@ -106,8 +115,8 @@ export function WeatherHeader() {
   };
 
   const locationParts = weather?.location.name.split(",").map(part => part.trim()) ?? [];
-  const cityName = locationParts[0] ?? "Set location";
-  const areaName = locationParts.length > 1 ? locationParts[1] : weather?.location.name === "My Location" ? "Nearby" : "Current area";
+  const cityName = weather?.location.city ?? locationParts[0] ?? "Set location";
+  const areaName = weather?.location.area ?? (locationParts.length > 1 ? locationParts[1] : "Nearby");
 
   return (
     <div className="weather-header" ref={panelRef}>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, ChevronRight, LoaderCircle } from "lucide-react";
+import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, LoaderCircle } from "lucide-react";
 
 type Module = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
 // Google API payloads are dynamic JSON; keep the shape flexible at this boundary.
@@ -60,6 +60,7 @@ function dateLabel(value?: string) {
 
 export default function GoogleCommandCentre() {
   const [pendingItemId, setPendingItemId] = useState<string | null>(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("item"));
+  const [showAppPicker, setShowAppPicker] = useState(() => typeof window !== "undefined" && !new URLSearchParams(window.location.search).has("module"));
   const [active, setActive] = useState<Module>(() => {
     if (typeof window === "undefined") return "calendar";
     const requested = new URLSearchParams(window.location.search).get("module");
@@ -113,7 +114,7 @@ export default function GoogleCommandCentre() {
     finally { setLoading(false); }
   }, [api, query, taskListId]);
 
-  useEffect(() => { void load(active, ""); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!showAppPicker) void load(active, ""); }, [active, showAppPicker]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => items, [items]);
 
   async function loadMore() {
@@ -239,11 +240,13 @@ export default function GoogleCommandCentre() {
       html[data-theme="dark"] .google-command-centre{--gcc-bg:#1a1b1e;--gcc-panel:#222428;--gcc-card:#25272b;--gcc-line:#383a40;--gcc-text:#eeeef0;--gcc-muted:#a6a6ad;--gcc-accent:#c1b2d9}
       .google-command-centre *{box-sizing:border-box}
       .gcc-top{flex:none;margin-bottom:16px}
-      .gcc-layout{display:grid;grid-template-columns:176px minmax(0,1fr);gap:14px;flex:1;min-height:0}
-      .gcc-nav,.gcc-panel,.gcc-detail{border:1px solid var(--gcc-line);background:var(--gcc-panel);color:var(--gcc-text);border-radius:15px;min-width:0;min-height:0}
-      .gcc-nav{padding:8px;align-self:start;position:sticky;top:0}
-      .gcc-nav button{color:var(--gcc-muted);padding:10px;border-radius:9px;font-size:12px;opacity:1}
-      .gcc-nav button.active{background:color-mix(in srgb,var(--gcc-accent) 14%,transparent);color:var(--gcc-text)}
+      .gcc-layout{display:flex;flex:1;min-height:0;min-width:0}
+      .gcc-app-picker{display:flex;flex-flow:row nowrap;align-items:stretch;gap:12px;width:100%;max-width:none;margin:0;padding:8px 2px 14px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scroll-snap-type:x proximity}
+      .gcc-app-card{display:flex;align-items:center;gap:13px;text-align:left;flex:0 0 190px;min-width:190px;scroll-snap-align:start;padding:17px;border:1px solid var(--gcc-line);border-radius:13px;background:var(--gcc-panel);color:var(--gcc-text);cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+      .gcc-app-card:hover{transform:translateY(-2px);border-color:var(--gcc-accent);background:var(--gcc-card)}
+      .gcc-app-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--gcc-accent) 13%,transparent);color:var(--gcc-accent);flex:none}
+      .gcc-app-card strong{display:block;font-size:13px}.gcc-app-card small{display:block;margin-top:3px;color:var(--gcc-muted);font-size:11px}
+      .gcc-panel,.gcc-detail{border:1px solid var(--gcc-line);background:var(--gcc-panel);color:var(--gcc-text);border-radius:15px;min-width:0;min-height:0}
       .gcc-panel{display:flex;flex-direction:column;overflow:hidden}
       .gcc-panel-head{flex:none;padding:14px 18px;border-bottom:1px solid var(--gcc-line)}
       .gcc-panel-head h2{font-size:15px;color:var(--gcc-text)}
@@ -268,16 +271,20 @@ export default function GoogleCommandCentre() {
       html[data-theme="dark"] .gcc-error{background:#3a2827;color:#f0aaa2}
       .gcc-notice{background:#eaf4ed;color:#39714b}
       html[data-theme="dark"] .gcc-notice{background:#26382c;color:#a8d3b1}
-      @media(max-width:900px){.google-command-centre{height:auto;min-height:100dvh;overflow:visible;padding:16px 12px}.gcc-layout{grid-template-columns:1fr;flex:none;min-height:0}.gcc-nav{position:static;display:flex;overflow-x:auto;gap:3px}.gcc-nav button{width:auto;white-space:nowrap;padding:9px}.gcc-nav button span{display:inline}.gcc-content{grid-template-columns:1fr;flex:none;min-height:0;overflow:visible}.gcc-list{border-right:0;border-bottom:1px solid var(--gcc-line);max-height:42dvh;min-height:180px}.gcc-detail{margin:10px;max-height:none;min-height:220px}.gcc-search{width:min(190px,38vw)}.gcc-panel-head{padding:12px}.gcc-panel-head p{display:none}}
+      @media(max-width:900px){.google-command-centre{height:auto;min-height:100dvh;overflow:visible;padding:16px 12px}.gcc-layout{display:block;flex:none;min-height:0}.gcc-app-picker{gap:9px}.gcc-app-card{flex-basis:164px;min-width:164px;padding:13px}.gcc-content{grid-template-columns:1fr;flex:none;min-height:0;overflow:visible}.gcc-list{border-right:0;border-bottom:1px solid var(--gcc-line);max-height:42dvh;min-height:180px}.gcc-detail{margin:10px;max-height:none;min-height:220px}.gcc-search{width:min(190px,38vw)}.gcc-panel-head{padding:12px}.gcc-panel-head p{display:none}}
       @media(max-width:560px){.gcc-top{align-items:flex-start}.gcc-heading h1{font-size:18px}.gcc-tools{gap:5px}.gcc-tools button{padding:8px}.gcc-search{width:38vw}.gcc-panel-head{align-items:flex-start;flex-direction:column}.gcc-tools{width:100%}.gcc-search{flex:1;width:auto}.gcc-message-body{max-height:55dvh}}
+      .gcc-back-apps{align-self:flex-start;margin-top:10px;border:1px solid var(--gcc-line);background:var(--gcc-panel);color:var(--gcc-text);border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer}
+      .gcc-heading{display:flex;align-items:center;gap:11px}
     `}</style>
     <header className="gcc-top">
-      <div className="gcc-heading"><div className="gcc-mark"><current.icon size={20}/></div><div><h1>Google Command Centre</h1><p>One workspace for your Google account</p></div></div>
+      <div className="gcc-heading"><div className="gcc-mark"><current.icon size={20}/></div><div><h1>Google Connect</h1><p>{showAppPicker ? "Your Google apps, together in one place" : current.label + " · Google account"}</p></div></div>
+      {!showAppPicker && <button className="gcc-back-apps" onClick={() => { setShowAppPicker(true); setSelected(null); setDetail(null); setShowComposer(false); window.history.replaceState(null,"","/workspace"); }}>← All Google apps</button>}
     </header>
-    <div className="gcc-layout">
-      <nav className="gcc-nav" aria-label="Google Workspace modules">
-        {modules.map(m => <button key={m.id} className={active === m.id ? "active" : ""} onClick={() => { setActive(m.id); setQuery(""); setShowComposer(false); window.history.replaceState(null, "", "/workspace?module=" + m.id); }}><m.icon size={16}/><span>{m.label}</span>{active === m.id && <ChevronRight size={13}/>}</button>)}
-      </nav>
+    {showAppPicker ? <div className="gcc-app-picker" aria-label="Google apps">
+      {modules.map(m => <button key={m.id} className="gcc-app-card" onClick={() => { setActive(m.id); setQuery(""); setShowComposer(false); setShowAppPicker(false); window.history.replaceState(null,"","/workspace?module="+m.id); void load(m.id,""); }}>
+        <span className="gcc-app-icon"><m.icon size={19}/></span><span><strong>{m.label}</strong><small>{m.subtitle}</small></span>
+      </button>)}
+    </div> : <div className="gcc-layout">
       <section className="gcc-panel">
         <div className="gcc-panel-head">
           <div><h2>{current.label}</h2><p>{current.subtitle}</p></div>
@@ -318,6 +325,6 @@ export default function GoogleCommandCentre() {
           </div>
         </div>
       </section>
-    </div>
+    </div>}
   </main>;
 }
