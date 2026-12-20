@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, ArrowLeft, Send, Check, Clock3, X, ChevronRight, LoaderCircle } from "lucide-react";
+import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, ChevronRight, LoaderCircle } from "lucide-react";
 
 type Module = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
 // Google API payloads are dynamic JSON; keep the shape flexible at this boundary.
@@ -250,7 +250,6 @@ export default function GoogleCommandCentre() {
     `}</style>
     <header className="gcc-top">
       <div className="gcc-heading"><div className="gcc-mark"><current.icon size={20}/></div><div><h1>Google Command Centre</h1><p>One workspace for your Google account</p></div></div>
-      <button style={buttonStyle} onClick={() => { window.location.href = "/settings"; }}><ArrowLeft size={14}/> Settings</button>
     </header>
     <div className="gcc-layout">
       <nav className="gcc-nav" aria-label="Google Workspace modules">
