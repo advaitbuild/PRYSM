@@ -3,17 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart, ListMusic, Music2, Pause, Play, Plus, Search, SkipBack, SkipForward,
-  Trash2, Volume2, X, ChevronUp, Link2,
+  Trash2, Volume2, X, ChevronUp, Link2, Download, ListPlus,
 } from "lucide-react";
 import {
   CURATED_PLAYLISTS, curatedPlaylistById, formatTrackTime, parseYouTubeLink,
-  trackThumbnail, type MusicState, type MusicTrack,
+  parseYouTubePlaylistLink, trackThumbnail,
+  type ImportedPlaylist, type MusicState, type MusicTrack,
 } from "@/lib/music";
 
 export type MusicCommand =
   | { nonce: number; kind: "search"; query: string }
   | { nonce: number; kind: "playlist"; playlistId: string }
   | { nonce: number; kind: "stop" }
+  | { nonce: number; kind: "import"; input: string }
   | { nonce: number; kind: "open" };
 
 type YTPlayer = {
@@ -75,6 +77,12 @@ export function MusicPlayer({
   const [searching, setSearching] = useState(false);
   const [searchConfigured, setSearchConfigured] = useState<boolean | null>(null);
   const [linkInput, setLinkInput] = useState("");
+  const [importInput, setImportInput] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importConfigured, setImportConfigured] = useState<boolean | null>(null);
+  const [pendingImport, setPendingImport] = useState<
+    (Omit<ImportedPlaylist, "id"> & { skipped: number; truncated: boolean }) | null
+  >(null);
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -185,6 +193,12 @@ export function MusicPlayer({
     setVideoExpanded(false);
   }, []);
 
+  useEffect(() => {
+    if (current) document.documentElement.dataset.musicPlaying = "true";
+    else delete document.documentElement.dataset.musicPlaying;
+    return () => { delete document.documentElement.dataset.musicPlaying; };
+  }, [current]);
+
   // Progress ticker
   useEffect(() => {
     if (!playing) return;
@@ -227,6 +241,56 @@ export function MusicPlayer({
     }
   }, [notify, playTrack]);
 
+  const runImport = useCallback(async (input: string) => {
+    const playlistId = parseYouTubePlaylistLink(input);
+    if (!playlistId) {
+      notify("Ye playlist link samajh nahi aaya. YouTube playlist ka poora link paste karo.");
+      return;
+    }
+    setImporting(true);
+    setPendingImport(null);
+    try {
+      const response = await fetch(`/api/youtube/playlist?list=${encodeURIComponent(playlistId)}`);
+      const payload = await response.json().catch(() => ({})) as {
+        configured?: boolean;
+        playlist?: { name: string; sourcePlaylistId: string; tracks: MusicTrack[] };
+        skipped?: number;
+        truncated?: boolean;
+        error?: string;
+      };
+      if (response.status === 501 || payload.configured === false) {
+        setImportConfigured(false);
+        notify("Playlist import ke liye free YouTube key chahiye — search wala hi key lagega.");
+        return;
+      }
+      setImportConfigured(true);
+      if (!response.ok || !payload.playlist) {
+        notify(
+          payload.error === "playlist-not-found"
+            ? "Ye playlist nahi mili — private ya delete ho gayi hogi. Public playlist ka link do."
+            : payload.error === "playlist-empty"
+              ? "Is playlist mein chalane layak gaane nahi mile."
+              : payload.error === "quota"
+                ? "YouTube ki aaj ki limit khatam ho gayi. Kal phir try karo."
+                : "Playlist import nahi ho paya. Link check karke phir try karo.",
+        );
+        return;
+      }
+      setPendingImport({
+        name: payload.playlist.name,
+        sourcePlaylistId: payload.playlist.sourcePlaylistId,
+        tracks: payload.playlist.tracks,
+        skipped: payload.skipped ?? 0,
+        truncated: payload.truncated === true,
+      });
+      notify(`Playlist mil gayi · ${payload.playlist.name} · ${payload.playlist.tracks.length} gaane`);
+    } catch {
+      notify("Playlist import nahi ho paya. Connection check karke phir try karo.");
+    } finally {
+      setImporting(false);
+    }
+  }, [notify]);
+
   // Command palette → music actions
   useEffect(() => {
     if (!command || command.nonce === handledCommandRef.current) return;
@@ -244,8 +308,11 @@ export function MusicPlayer({
     } else if (command.kind === "search") {
       setSearchQuery(command.query);
       void runSearch(command.query, true);
+    } else if (command.kind === "import") {
+      setImportInput(command.input);
+      void runImport(command.input);
     }
-  }, [command, notify, playTrack, runSearch]);
+  }, [command, notify, playTrack, runSearch, runImport]);
 
   // Focus timer integration (opt-in toggle on the Music page)
   useEffect(() => {
@@ -282,6 +349,53 @@ export function MusicPlayer({
         : [track, ...previous.favourites],
     }));
     notify(isFavourite ? "Favourites se hata diya." : "Favourite bana diya ❤️");
+  };
+
+  const mergeTracks = (existing: MusicTrack[], incoming: MusicTrack[], max: number) => {
+    const seen = new Set(existing.map((t) => t.videoId));
+    return [...existing, ...incoming.filter((t) => !seen.has(t.videoId))].slice(0, max);
+  };
+
+  const importToQueue = (play: boolean) => {
+    if (!pendingImport) return;
+    const merged = mergeTracks(music.queue, pendingImport.tracks, 200);
+    if (play && pendingImport.tracks.length) {
+      void playTrack(pendingImport.tracks[0], mergeTracks(pendingImport.tracks, music.queue, 200));
+    } else {
+      setMusic((previous) => ({ ...previous, queue: merged }));
+    }
+    notify(`Queue mein ${pendingImport.tracks.length} gaane add ho gaye 🎵`);
+    setPendingImport(null);
+    setImportInput("");
+  };
+
+  const saveImportedPlaylist = () => {
+    if (!pendingImport) return;
+    const saved: ImportedPlaylist = {
+      id: `yt-${pendingImport.sourcePlaylistId}`,
+      name: pendingImport.name,
+      sourcePlaylistId: pendingImport.sourcePlaylistId,
+      tracks: pendingImport.tracks,
+      importedAt: new Date().toISOString(),
+    };
+    setMusic((previous) => ({
+      ...previous,
+      playlists: [saved, ...previous.playlists.filter((p) => p.sourcePlaylistId !== saved.sourcePlaylistId)].slice(0, 50),
+    }));
+    notify(`Playlist save ho gayi · ${saved.name}`);
+    setPendingImport(null);
+    setImportInput("");
+  };
+
+  const importToFavourites = () => {
+    if (!pendingImport) return;
+    setMusic((previous) => ({
+      ...previous,
+      favourites: mergeTracks(pendingImport.tracks, previous.favourites, 500),
+    }));
+    notify(`${pendingImport.tracks.length} gaane favourites mein add ho gaye ❤️`);
+    setPendingImport(null);
+    setImportInput("");
   };
 
   const playPastedLink = async () => {
@@ -332,6 +446,7 @@ export function MusicPlayer({
   return (
     <>
       {view === "Music" && (
+        <div className="page-content page-view-enter">
         <div className="music-page">
           <div className="page-heading">
             <div>
@@ -384,6 +499,61 @@ export function MusicPlayer({
               />
               <button className="outline-button" type="button" onClick={() => void playPastedLink()}>Play</button>
             </div>
+            <form
+              className="music-link-form music-import-form"
+              onSubmit={(e) => { e.preventDefault(); void runImport(importInput); }}
+            >
+              <Download size={15} />
+              <input
+                value={importInput}
+                onChange={(e) => setImportInput(e.target.value)}
+                placeholder="YouTube playlist import karo — playlist ka link paste karo…"
+                aria-label="Paste a YouTube playlist link to import"
+              />
+              <button className="outline-button" type="submit" disabled={importing || !importInput.trim()}>
+                {importing ? "Import ho raha hai…" : "Import"}
+              </button>
+            </form>
+            {importConfigured === false && (
+              <p className="music-key-note">
+                Playlist import aur search dono ke liye free YouTube API key chahiye.
+                Google Cloud Console → YouTube Data API v3 enable karo → API key banao →
+                Vercel project settings mein <code>YOUTUBE_API_KEY</code> naam se add karke
+                redeploy karo. Tab tak single gaane ka link paste karke aur neeche wali
+                playlists se music chalega.
+              </p>
+            )}
+            {pendingImport && (
+              <div className="music-import-pending" role="status">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={trackThumbnail(pendingImport.tracks[0])} alt="" loading="lazy" />
+                <span className="music-import-meta">
+                  <b>{pendingImport.name}</b>
+                  <small>
+                    {pendingImport.tracks.length} gaane
+                    {pendingImport.skipped > 0 ? ` · ${pendingImport.skipped} skip hue (private/embed band)` : ""}
+                    {pendingImport.truncated ? " · pehle 200 liye hain" : ""}
+                  </small>
+                </span>
+                <span className="music-import-actions">
+                  <button className="primary-button" type="button" onClick={() => importToQueue(true)}>
+                    <Play size={14} /> Play + queue
+                  </button>
+                  <button className="outline-button" type="button" onClick={() => importToQueue(false)}>
+                    <ListPlus size={14} /> Queue mein daalo
+                  </button>
+                  <button className="outline-button" type="button" onClick={saveImportedPlaylist}>
+                    <Download size={14} /> Playlist save karo
+                  </button>
+                  <button className="outline-button" type="button" onClick={importToFavourites}>
+                    <Heart size={14} /> Favourites
+                  </button>
+                  <button className="music-mini-icon" type="button" aria-label="Cancel import" onClick={() => setPendingImport(null)}>
+                    <X size={15} />
+                  </button>
+                </span>
+              </div>
+            )}
             {results.length > 0 && (
               <div className="music-results">
                 <div className="eyebrow">SEARCH RESULTS</div>
@@ -415,7 +585,37 @@ export function MusicPlayer({
                   <Play size={16} />
                 </button>
               ))}
+              {music.playlists.map((playlist) => (
+                <div key={playlist.id} className="music-playlist-card music-playlist-card-saved">
+                  <button
+                    type="button"
+                    className="music-playlist-play"
+                    onClick={() => void playTrack(playlist.tracks[0], playlist.tracks)}
+                    aria-label={`Play ${playlist.name}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={trackThumbnail(playlist.tracks[0])} alt="" loading="lazy" />
+                    <span><b>{playlist.name}</b><small>Imported · {playlist.tracks.length} tracks</small></span>
+                    <Play size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="music-playlist-delete"
+                    aria-label={`Delete playlist ${playlist.name}`}
+                    onClick={() => {
+                      setMusic((previous) => ({
+                        ...previous,
+                        playlists: previous.playlists.filter((p) => p.id !== playlist.id),
+                      }));
+                      notify("Playlist hata di · " + playlist.name);
+                    }}
+                  ><Trash2 size={14} /></button>
+                </div>
+              ))}
             </div>
+            {music.playlists.length > 0 && (
+              <p className="music-empty">Imported playlists tumhare account ke saath sync hoti hain.</p>
+            )}
           </section>
 
           <div className="music-columns">
@@ -453,10 +653,13 @@ export function MusicPlayer({
             </section>
           </div>
         </div>
+        </div>
       )}
 
       <div
         className={`music-miniplayer ${current ? "is-visible" : ""} ${videoExpanded ? "is-expanded" : ""}`}
+        role="region"
+        aria-label="Music player"
         aria-hidden={!current}
       >
         <div className="music-video-wrap">

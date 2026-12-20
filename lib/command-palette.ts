@@ -15,6 +15,7 @@ export type ParsedCommand =
   | { kind: "birthday"; name: string; monthDay: string; birthYear?: number; label: string }
   | { kind: "music-search"; query: string; label: string }
   | { kind: "music-playlist"; playlistId: string; label: string }
+  | { kind: "music-import"; input: string; label: string }
   | { kind: "music-stop"; label: string };
 
 export const COMMAND_HINTS = [
@@ -205,6 +206,11 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     if (!tail) return { kind: "navigate", view: "Music", label: "Open Music" };
     if (["band karo", "band", "stop", "pause", "ruk jao", "roko", "chup"].includes(tailLower))
       return { kind: "music-stop", label: "Music band karo" };
+    if (tailLower.startsWith("import ") && tail.slice(7).trim())
+      return { kind: "music-import", input: tail.slice(7).trim(), label: "YouTube playlist import karo" };
+    if (tailLower.includes("youtube.com/playlist") || tailLower.includes("music.youtube.com/playlist") ||
+        /[?&]list=/.test(tailLower))
+      return { kind: "music-import", input: tail, label: "YouTube playlist import karo" };
     const playlists: Record<string, string> = {
       lofi: "lofi", "lo-fi": "lofi", chill: "lofi",
       bollywood: "bollywood", hindi: "bollywood", arijit: "bollywood",

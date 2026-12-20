@@ -9,9 +9,18 @@ export type MusicTrack = {
   durationSeconds?: number;
 };
 
+export type ImportedPlaylist = {
+  id: string;
+  name: string;
+  sourcePlaylistId: string;
+  tracks: MusicTrack[];
+  importedAt?: string;
+};
+
 export type MusicState = {
   queue: MusicTrack[];
   favourites: MusicTrack[];
+  playlists: ImportedPlaylist[];
   lastTrack: MusicTrack | null;
   volume: number; // 0-100
   focusWithMusic: boolean;
@@ -20,6 +29,7 @@ export type MusicState = {
 export const EMPTY_MUSIC_STATE: MusicState = {
   queue: [],
   favourites: [],
+  playlists: [],
   lastTrack: null,
   volume: 70,
   focusWithMusic: false,
@@ -67,6 +77,38 @@ function sanitizeTrackList(value: unknown, max: number): MusicTrack[] {
   return tracks;
 }
 
+const PLAYLIST_ID = /^[A-Za-z0-9_-]{13,80}$/;
+
+export const isPlaylistId = (value: unknown): value is string =>
+  typeof value === "string" && PLAYLIST_ID.test(value);
+
+function sanitizePlaylists(value: unknown): ImportedPlaylist[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const playlists: ImportedPlaylist[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const playlist = entry as Record<string, unknown>;
+    if (!isPlaylistId(playlist.sourcePlaylistId) || seen.has(playlist.sourcePlaylistId)) continue;
+    const tracks = sanitizeTrackList(playlist.tracks, 200);
+    if (!tracks.length) continue;
+    seen.add(playlist.sourcePlaylistId);
+    playlists.push({
+      id: typeof playlist.id === "string" && playlist.id.trim()
+        ? playlist.id.trim().slice(0, 100)
+        : `yt-${playlist.sourcePlaylistId}`,
+      name: typeof playlist.name === "string" && playlist.name.trim()
+        ? playlist.name.trim().slice(0, 160)
+        : "Imported playlist",
+      sourcePlaylistId: playlist.sourcePlaylistId,
+      tracks,
+      importedAt: typeof playlist.importedAt === "string" ? playlist.importedAt.slice(0, 40) : undefined,
+    });
+    if (playlists.length >= 50) break;
+  }
+  return playlists;
+}
+
 /** Additive workspace field: old payloads (no `music`) load as empty state. */
 export function sanitizeMusicState(value: unknown): MusicState {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ...EMPTY_MUSIC_STATE };
@@ -77,6 +119,7 @@ export function sanitizeMusicState(value: unknown): MusicState {
   return {
     queue: sanitizeTrackList(state.queue, 200),
     favourites: sanitizeTrackList(state.favourites, 500),
+    playlists: sanitizePlaylists(state.playlists),
     lastTrack: sanitizeTrack(state.lastTrack),
     volume,
     focusWithMusic: state.focusWithMusic === true,
@@ -105,6 +148,28 @@ export function parseYouTubeLink(input: string): string | null {
   const parts = url.pathname.split("/").filter(Boolean);
   if (["shorts", "embed", "live", "v"].includes(parts[0]) && isVideoId(parts[1])) return parts[1];
   return null;
+}
+
+/**
+ * Extract a playlist id from a pasted YouTube playlist link or a raw id.
+ * Handles playlist?list=, watch?v=…&list=, music.youtube.com and youtu.be links.
+ * A bare 11-char video id is not a playlist and returns null.
+ */
+export function parseYouTubePlaylistLink(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  if (isPlaylistId(raw) && !raw.includes(".")) return raw;
+  let url: URL;
+  try {
+    url = new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.replace(/^www\.|^m\./, "");
+  if (host !== "youtube.com" && host !== "music.youtube.com" &&
+      host !== "youtube-nocookie.com" && host !== "youtu.be") return null;
+  const list = url.searchParams.get("list");
+  return isPlaylistId(list) ? list : null;
 }
 
 export const formatTrackTime = (seconds: number): string => {

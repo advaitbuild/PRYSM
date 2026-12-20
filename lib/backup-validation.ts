@@ -239,7 +239,7 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     (person.lastContacted === undefined || isDateKey(person.lastContacted))
   )) return { ok: false, error: "The backup people/birthdays list is invalid." };
 
-  const music = value.music ?? { queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false };
+  const music = value.music ?? { queue: [], favourites: [], playlists: [], lastTrack: null, volume: 70, focusWithMusic: false };
   const isMusicTrack = (track: unknown) =>
     isRecord(track) &&
     typeof track.videoId === "string" && /^[A-Za-z0-9_-]{11}$/.test(track.videoId) &&
@@ -247,9 +247,19 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     typeof track.channel === "string" && track.channel.length <= 120 &&
     (track.thumbnail === undefined || (typeof track.thumbnail === "string" && track.thumbnail.startsWith("https://") && track.thumbnail.length <= 500)) &&
     (track.durationSeconds === undefined || (typeof track.durationSeconds === "number" && Number.isFinite(track.durationSeconds) && track.durationSeconds > 0 && track.durationSeconds <= 86400));
+  const isImportedPlaylist = (playlist: unknown) =>
+    isRecord(playlist) &&
+    typeof playlist.id === "string" && playlist.id.length > 0 && playlist.id.length <= 100 &&
+    typeof playlist.name === "string" && playlist.name.trim().length > 0 && playlist.name.length <= 160 &&
+    typeof playlist.sourcePlaylistId === "string" && /^[A-Za-z0-9_-]{13,80}$/.test(playlist.sourcePlaylistId) &&
+    Array.isArray(playlist.tracks) && playlist.tracks.length > 0 && playlist.tracks.length <= 200 &&
+    playlist.tracks.every(isMusicTrack) &&
+    (playlist.importedAt === undefined || (typeof playlist.importedAt === "string" && playlist.importedAt.length <= 40));
   if (!isRecord(music) ||
     !Array.isArray(music.queue) || music.queue.length > 200 || !music.queue.every(isMusicTrack) ||
     !Array.isArray(music.favourites) || music.favourites.length > 500 || !music.favourites.every(isMusicTrack) ||
+    !(music.playlists === undefined ||
+      (Array.isArray(music.playlists) && music.playlists.length <= 50 && music.playlists.every(isImportedPlaylist))) ||
     !(music.lastTrack === null || music.lastTrack === undefined || isMusicTrack(music.lastTrack)) ||
     typeof music.volume !== "number" || !Number.isFinite(music.volume) || music.volume < 0 || music.volume > 100 ||
     typeof music.focusWithMusic !== "boolean"

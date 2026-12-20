@@ -2023,3 +2023,31 @@ html[data-variant] .footer{color:var(--muted)}
  .music-mini-progress small:last-child{display:none}
  .music-search-form{flex-wrap:wrap}.music-search-form input{flex-basis:calc(100% - 40px)}
 }
+
+/* Fixed mini-player (viewport-anchored; component lives outside the animated
+   page container) + playlist import. */
+.music-miniplayer{bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:38}
+.music-mini-spacer{height:calc(104px + env(safe-area-inset-bottom,0px));flex:none}
+html[data-music-playing="true"] .overview-quick-actions{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.music-import-form{border-top:1px dashed color-mix(in srgb,var(--line) 75%,transparent);padding-top:12px}
+.music-import-pending{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.music-import-pending img{width:72px;height:44px;object-fit:cover;border-radius:9px;border:1px solid var(--line);flex:none}
+.music-import-meta{display:grid;gap:2px;flex:1;min-width:160px}
+.music-import-meta b{font-family:var(--serif);font-size:15px;font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-import-meta small{font-size:11px;color:var(--muted)}
+.music-import-actions{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.music-playlist-card-saved{position:relative;padding:0;overflow:hidden}
+.music-playlist-play{display:grid;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;padding:10px;cursor:pointer}
+.music-playlist-play img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px}
+.music-playlist-play span{display:grid;gap:2px}
+.music-playlist-play b{font-family:var(--serif);font-size:16px;font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-playlist-play small{font-size:10.5px;color:var(--muted)}
+.music-playlist-play>svg{color:var(--accent-strong)}
+.music-playlist-delete{position:absolute;top:8px;right:8px;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);cursor:pointer}
+.music-playlist-delete:hover{color:#b4533f;border-color:#b4533f}
+@media(max-width:640px){
+ .music-miniplayer{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+ .music-import-actions{width:100%}
+ .music-import-actions .primary-button,.music-import-actions .outline-button{flex:1;justify-content:center}
+}

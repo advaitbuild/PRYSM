@@ -305,7 +305,7 @@ test("people are validated and preserved in workspace backups", () => {
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), people: [{ id: "p1", name: "X", monthDay: "99-99" }] }).ok, false);
 });
 
-import { parseYouTubeLink, sanitizeMusicState, CURATED_PLAYLISTS } from "../../lib/music.ts";
+import { parseYouTubeLink, parseYouTubePlaylistLink, sanitizeMusicState, CURATED_PLAYLISTS } from "../../lib/music.ts";
 import { normalizeHomeLayout, DEFAULT_HOME_ORDER } from "../../lib/home-layout.ts";
 
 test("command palette parses music search, playlist and stop commands", () => {
@@ -329,7 +329,7 @@ test("youtube links parse to video ids and junk is rejected", () => {
 });
 
 test("music state sanitizes old and malformed payloads", () => {
-  assert.deepEqual(sanitizeMusicState(undefined), { queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false });
+  assert.deepEqual(sanitizeMusicState(undefined), { queue: [], favourites: [], playlists: [], lastTrack: null, volume: 70, focusWithMusic: false });
   const state = sanitizeMusicState({
     queue: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }, { videoId: "bad", title: "x" }, { videoId: "Umqb9KENgmk", title: "dupe" }],
     favourites: "junk",
@@ -362,4 +362,49 @@ test("home layout normalization keeps custom order and resets stale mode orders"
   const stale = normalizeHomeLayout({ order: ["schedule", "life", "focus", "stats", "google"], hidden: ["life"] });
   assert.deepEqual(stale.order, DEFAULT_HOME_ORDER);
   assert.deepEqual(stale.hidden, ["life"]);
+});
+
+test("youtube playlist links parse to playlist ids and junk is rejected", () => {
+  const id = "PL1234567890abcdefghij";
+  assert.equal(parseYouTubePlaylistLink(`https://www.youtube.com/playlist?list=${id}`), id);
+  assert.equal(parseYouTubePlaylistLink(`https://www.youtube.com/watch?v=Umqb9KENgmk&list=${id}`), id);
+  assert.equal(parseYouTubePlaylistLink(`https://music.youtube.com/playlist?list=${id}`), id);
+  assert.equal(parseYouTubePlaylistLink(`youtube.com/playlist?list=${id}`), id);
+  assert.equal(parseYouTubePlaylistLink(id), id);
+  assert.equal(parseYouTubePlaylistLink("https://www.youtube.com/watch?v=Umqb9KENgmk"), null);
+  assert.equal(parseYouTubePlaylistLink("Umqb9KENgmk"), null);
+  assert.equal(parseYouTubePlaylistLink("https://example.com/playlist?list=" + id), null);
+  assert.equal(parseYouTubePlaylistLink("not a link"), null);
+  assert.equal(parseYouTubePlaylistLink(""), null);
+});
+
+test("command palette parses music playlist import commands", () => {
+  const link = "https://www.youtube.com/playlist?list=PL1234567890abcdefghij";
+  assert.deepEqual(parseCommand("music import " + link), {
+    kind: "music-import", input: link, label: "YouTube playlist import karo",
+  });
+  assert.equal(parseCommand("music " + link)?.kind, "music-import");
+  assert.equal(parseCommand("music tum hi ho")?.kind, "music-search");
+});
+
+test("imported playlists sanitize, dedupe and validate in backups", () => {
+  const playlist = {
+    id: "yt-PL1234567890abcdefghij",
+    name: "Road trip",
+    sourcePlaylistId: "PL1234567890abcdefghij",
+    tracks: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }],
+    importedAt: "2026-12-20T00:00:00.000Z",
+  };
+  const state = sanitizeMusicState({
+    queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false,
+    playlists: [playlist, playlist, { name: "junk" }, { ...playlist, sourcePlaylistId: "PL0987654321zyxwvutsrq", tracks: [] }],
+  });
+  assert.equal(state.playlists.length, 1);
+  assert.equal(state.playlists[0].name, "Road trip");
+  const music = { queue: [], favourites: [], playlists: [playlist], lastTrack: null, volume: 70, focusWithMusic: false };
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), music }).ok, true);
+  const bad = { ...music, playlists: [{ ...playlist, tracks: [{ videoId: "nope", title: "x", channel: "" }] }] };
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), music: bad }).ok, false);
+  const legacy = validateWorkspaceBackup({ ...baseWorkspace(), music: { queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false } });
+  assert.equal(legacy.ok, true);
 });

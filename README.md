@@ -61,17 +61,22 @@ day summary, a home strip (within 7 days), Reminders and the bell (within
 
 ## Music (YouTube)
 
-The **Music** section plays any song from YouTube inside PRYSM (IFrame Player
-API, youtube-nocookie embeds) with a persistent mini-player across sections,
-queue, favourites and curated Lo-fi / Bollywood / Focus / Punjabi playlists.
-Queue, favourites, last track, volume and the "focus ke saath music" toggle
+The **Music** section (3rd in the sidebar) plays any song from YouTube inside
+PRYSM (IFrame Player API, youtube-nocookie embeds) with a mini-player fixed
+to the bottom of the screen across sections and scrolling, queue, favourites
+and curated Lo-fi / Bollywood / Focus / Punjabi playlists. Queue, favourites,
+imported playlists, last track, volume and the "focus ke saath music" toggle
 sync in the workspace payload (`music`, additive and backward compatible).
-Command palette: `music tum hi ho`, `music lofi`, `music band karo`.
+Command palette: `music tum hi ho`, `music lofi`, `music band karo`,
+`music import <playlist link>`.
 
-In-app **search** needs a free YouTube Data API v3 key, kept server-side:
-create a key in Google Cloud Console (enable *YouTube Data API v3*), then add
-it in Vercel → Project → Settings → Environment Variables as
-`YOUTUBE_API_KEY` and redeploy. The search route (`app/api/youtube/search`)
-requires sign-in and never exposes the key to the browser. Without the key,
-curated playlists and paste-a-YouTube-link playback still work, and the Music
-page explains the setup.
+In-app **search** and **playlist import** (paste a YouTube playlist link on
+the Music page to add its tracks to the queue, favourites, or save it as a
+PRYSM playlist; up to 200 tracks, private/deleted/non-embeddable videos
+skipped) need a free YouTube Data API v3 key, kept server-side: create a key
+in Google Cloud Console (enable *YouTube Data API v3*), then add it in
+Vercel → Project → Settings → Environment Variables as `YOUTUBE_API_KEY`
+and redeploy. The routes (`app/api/youtube/search`,
+`app/api/youtube/playlist`) require sign-in and never expose the key to the
+browser. Without the key, curated playlists and paste-a-YouTube-link
+playback still work, and the Music page explains the setup.
