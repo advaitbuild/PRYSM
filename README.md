@@ -29,3 +29,20 @@ Google services, AI, push notifications and banking integrations are not enabled
 
 ## Stack
 Next.js 15 · React 19 · TypeScript · Tailwind CSS 4 · Supabase · Lucide icons
+
+## Themes and home layout
+
+PRYSM ships two classy themes, each in light and dark: **Ivory Editorial**
+(warm ivory, serif display, muted plum) and **Ivory Sage & Brass** (warm
+ivory, sage + brass; dark mode is warm charcoal with sage as a muted accent).
+On first sign-in a chooser asks "Hey <name>, we have two themes. Which one
+would you like to use?"; the choice is remembered in `localStorage`
+(`prysm-theme-variant`, `prysm-theme`, `prysm-theme-chosen`) and can be
+changed anytime from the avatar Appearance menu. No database change is
+needed for theme persistence.
+
+The home page adapts by time of day — **Subah** (morning plan), **Din**
+(daytime focus), **Raat** (night review) — with a manual switch on Overview,
+and **Customize home** lets each user show/hide and reorder the home
+widgets. Both persist in `localStorage` (`prysm-home-mode`,
+`prysm-home-layout`).
