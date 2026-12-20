@@ -2,21 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ListTodo, FolderKanban, CalendarDays, Bell, Target, NotebookPen, Wallet, TrendingUp, FileLock2, Droplets, Timer, Settings2 } from "lucide-react";
+import { Home, CalendarDays, Settings2 } from "lucide-react";
 
 const links = [
   { href: "/", label: "Overview", icon: Home },
-  { href: "/?view=Tasks", label: "Tasks", icon: ListTodo },
-  { href: "/?view=Projects", label: "Projects", icon: FolderKanban },
-  { href: "/?view=Calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/?view=Reminders", label: "Reminders", icon: Bell },
-  { href: "/?view=Goals%20%26%20Habits", label: "Goals & Habits", icon: Target },
-  { href: "/?view=Notes", label: "Notes", icon: NotebookPen },
-  { href: "/?view=Finance", label: "Finance", icon: Wallet },
-  { href: "/?view=Financial%20Planning", label: "Financial Planning", icon: TrendingUp },
-  { href: "/?view=Document%20Vault", label: "Document Vault", icon: FileLock2 },
-  { href: "/?view=Water", label: "Water", icon: Droplets },
-  { href: "/?view=Focus", label: "Focus", icon: Timer },
   { href: "/workspace", label: "Google Connect", icon: CalendarDays },
   { href: "/settings", label: "Settings", icon: Settings2 },
 ];
