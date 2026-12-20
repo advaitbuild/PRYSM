@@ -1923,3 +1923,25 @@ html[data-variant] .footer{color:var(--muted)}
 .needs-you-log{margin:2px 0 10px 17px;padding:11px 13px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:11px;background:var(--surface-hover);display:grid;gap:8px}
 .needs-you-log p{margin:0;font-size:11px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
 .needs-you-log button{justify-self:start;display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--accent-strong);font:inherit;font-size:11px;font-weight:650;cursor:pointer;padding:0}
+
+/* Command palette superpowers + People/birthdays */
+.command-item.command-active{background:var(--surface-hover)}
+.command-item.command-action b{color:var(--accent-strong)}
+.command-item .command-enter{margin-left:auto;font-size:11px;border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:var(--muted);flex:none}
+.command-hints{display:flex;flex-wrap:wrap;gap:6px;padding:12px 9px 6px;border-top:1px solid var(--line);margin-top:8px}
+.command-hints button{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:10px;padding:5px 9px;border-radius:999px;cursor:pointer}
+.command-hints button:hover{color:var(--text);border-color:var(--accent)}
+.birthday-strip{display:flex;align-items:center;gap:10px;padding:12px 16px;margin:0 0 16px;border:1px solid color-mix(in srgb,var(--brass) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--brass) 8%,transparent);font-size:12.5px;color:var(--text)}
+.birthday-strip svg{color:var(--brass);flex:none}
+.birthday-strip span{flex:1}
+.people-form{margin-bottom:15px}
+.people-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.people-form-grid label{display:grid;gap:6px;font-size:11px;font-weight:600;color:var(--muted)}
+.people-form-grid input,.people-form-grid select{font:inherit;font-size:13px;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:0}
+.people-form-grid input:focus,.people-form-grid select:focus{border-color:var(--accent)}
+.people-form-wide{grid-column:1/-1}
+.people-search{font:inherit;font-size:12px;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;outline:0;min-width:180px}
+.people-search:focus{border-color:var(--accent)}
+.people-row.is-today{background:color-mix(in srgb,var(--brass) 9%,transparent);border-radius:12px}
+.people-relation{font-weight:500;color:var(--muted)}
+@media(max-width:760px){.people-form-grid{grid-template-columns:1fr 1fr}.people-search{min-width:0;width:100%}}

@@ -222,6 +222,23 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     )
   )) return { ok: false, error: "The backup travel plans are invalid." };
 
+  const people = value.people ?? [];
+  const isMonthDay = (v: unknown) => {
+    if (typeof v !== "string" || !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) return false;
+    const [month, day] = v.split("-").map(Number);
+    const probe = new Date(Date.UTC(2024, month - 1, day));
+    return probe.getUTCMonth() === month - 1 && probe.getUTCDate() === day;
+  };
+  if (!Array.isArray(people) || people.length > 1000 || !people.every((person) =>
+    isRecord(person) &&
+    typeof person.id === "string" && person.id.length > 0 && person.id.length <= 100 &&
+    typeof person.name === "string" && person.name.trim().length > 0 && person.name.length <= 120 &&
+    isMonthDay(person.monthDay) &&
+    (person.birthYear === undefined || (typeof person.birthYear === "number" && Number.isInteger(person.birthYear) && person.birthYear >= 1900 && person.birthYear <= 2100)) &&
+    isOptionalString(person.relation, 80) && isOptionalString(person.note, 500) &&
+    (person.lastContacted === undefined || isDateKey(person.lastContacted))
+  )) return { ok: false, error: "The backup people/birthdays list is invalid." };
+
   const dismissedNotificationKeys = value.dismissedNotificationKeys ?? [];
   if (!Array.isArray(dismissedNotificationKeys) || dismissedNotificationKeys.length > 500 ||
     !dismissedNotificationKeys.every((key) => typeof key === "string" && key.length > 0 && key.length <= 300)
@@ -234,6 +251,6 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
 
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, dismissedNotificationKeys, readNotificationKeys },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, people, dismissedNotificationKeys, readNotificationKeys },
   };
 }

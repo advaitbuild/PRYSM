@@ -254,3 +254,53 @@ test("notification centre state is bounded and validated in backups", () => {
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), dismissedNotificationKeys: [42] }).ok, false);
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), readNotificationKeys: Array(501).fill("read") }).ok, false);
 });
+
+import { parseCommand } from "../../lib/command-palette.ts";
+import { daysUntilBirthday, nextBirthdayKey, sanitizePeople } from "../../lib/people.ts";
+
+test("command palette parses Hinglish expense, task, water, focus and theme commands", () => {
+  assert.deepEqual(parseCommand("expense 500 chai"), { kind: "expense", amount: 500, note: "chai", label: "Add expense ₹500 · chai" });
+  assert.equal(parseCommand("kharcha 200 petrol")?.kind, "expense");
+  assert.equal(parseCommand("kharcha 1k shopping")?.amount, 1000);
+  const task = parseCommand("task Vaibhav ko call kal");
+  assert.equal(task?.kind, "task");
+  assert.equal(task?.title, "Vaibhav ko call");
+  assert.equal(task?.dueOffsetDays, 1);
+  assert.equal(parseCommand("todo report aaj")?.dueOffsetDays, 0);
+  assert.equal(parseCommand("paani 250")?.amountMl, 250);
+  assert.equal(parseCommand("water 1 litre")?.amountMl, 1000);
+  assert.equal(parseCommand("focus 50")?.minutes, 50);
+  assert.equal(parseCommand("theme sage")?.variant, "sage");
+  assert.equal(parseCommand("theme dark")?.mode, "dark");
+  assert.equal(parseCommand("theme badlo")?.kind, "theme-toggle-variant");
+  assert.equal(parseCommand("go finance")?.view, "Finance");
+  assert.equal(parseCommand("random search text"), null);
+  assert.equal(parseCommand("expense chai"), null);
+});
+
+test("command palette parses birthday commands in common date formats", () => {
+  const a = parseCommand("birthday Mom 14 Mar");
+  assert.equal(a?.name, "Mom");
+  assert.equal(a?.monthDay, "03-14");
+  assert.equal(parseCommand("birthday Vaibhav bhai 02/11/1998")?.birthYear, 1998);
+  assert.equal(parseCommand("birthday Dad Dec 5")?.monthDay, "12-05");
+  assert.equal(parseCommand("birthday Nobody 31 Feb"), null);
+});
+
+test("birthday next occurrence wraps the year and handles leap day", () => {
+  assert.equal(nextBirthdayKey("01-05", "2026-12-20"), "2027-01-05");
+  assert.equal(nextBirthdayKey("12-20", "2026-12-20"), "2026-12-20");
+  assert.equal(daysUntilBirthday("12-21", "2026-12-20"), 1);
+  assert.equal(nextBirthdayKey("02-29", "2027-02-01"), "2027-02-28");
+  assert.deepEqual(sanitizePeople([{ id: "1", name: " Mom ", monthDay: "03-14" }, { id: "2", name: "Bad", monthDay: "13-40" }, "junk"]).map((p) => p.name), ["Mom"]);
+});
+
+test("people are validated and preserved in workspace backups", () => {
+  const ok = validateWorkspaceBackup({ ...baseWorkspace(), people: [{ id: "p1", name: "Mom", monthDay: "03-14", relation: "Family" }] });
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.equal(ok.workspace.people.length, 1);
+  const legacy = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(legacy.ok, true);
+  if (legacy.ok) assert.deepEqual(legacy.workspace.people, []);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), people: [{ id: "p1", name: "X", monthDay: "99-99" }] }).ok, false);
+});

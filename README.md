@@ -45,3 +45,16 @@ The home page uses one fixed morning-plan layout (Needs you first, then
 today's focus), and **Customize home** lets each user show/hide and reorder
 the home widgets. The layout persists in `localStorage`
 (`prysm-home-layout`).
+
+## Command palette and People
+
+`⌘K` is both search and a command palette (English + Hinglish): `expense 500
+chai`, `kharcha 200 petrol`, `task Vaibhav ko call kal`, `note …`, `paani 250`,
+`focus 25`, `theme sage|dark|badlo`, `go finance`, `birthday Mom 14 Mar`.
+Commands preview as the first row; Enter runs, arrows navigate, Esc closes.
+
+**People & Birthdays** (sidebar) stores people with a birthday (year optional),
+relation, note and last-contacted date in the synced workspace payload
+(`people`, additive and backward compatible). Upcoming birthdays appear in the
+day summary, a home strip (within 7 days), Reminders and the bell (within
+30 days). Push notifications are planned next, not included yet.
