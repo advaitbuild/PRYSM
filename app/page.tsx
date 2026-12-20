@@ -49,7 +49,7 @@ const expenseDateValue = (value:string) => {if(/^\d{4}-\d{2}-\d{2}$/.test(value)
 const monthKey = (value:string) => value.slice(0,7);
 
 export default function Dashboard() {
- const [view,setView]=useState("Overview");
+ const [view,setView]=useState(()=>typeof window!=="undefined"?new URLSearchParams(window.location.search).get("view")||"Overview":"Overview");
  const [tasks,setTasks]=useState<Task[]>(seedTasks);
  const [projects,setProjects]=useState<Project[]>(seedProjects);
  const [notes,setNotes]=useState<Note[]>(seedNotes);
