@@ -55,7 +55,7 @@ export function WeatherHeader() {
       const params = new URLSearchParams({ name: search, count: "5", language: "en", format: "json" });
       const response = await fetch("https://geocoding-api.open-meteo.com/v1/search?" + params.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("Location search unavailable");
-      const data = await response.json() as { results?: Array<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }> };
+      const data = await response.json() as { results?: Array<{ name: string; admin1?: string; admin2?: string; country?: string; latitude: number; longitude: number }> };
       const match = data.results?.[0];
       if (!match) { setMessage("No matching city found. Try another name."); setBusy(false); return; }
       await loadWeather({ name: [match.name, match.admin2, match.admin1, match.country].filter(Boolean).join(", "), city: match.name, area: match.admin2 ?? match.admin1 ?? "Nearby", latitude: match.latitude, longitude: match.longitude });
