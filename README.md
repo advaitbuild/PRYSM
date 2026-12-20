@@ -65,10 +65,19 @@ The **Music** section (3rd in the sidebar) plays any song from YouTube inside
 PRYSM (IFrame Player API, youtube-nocookie embeds) with a mini-player fixed
 to the bottom of the screen across sections and scrolling. Search any
 song, or import your own YouTube playlists. Queue, favourites,
-imported playlists, last track, volume and the "focus ke saath music" toggle
-sync in the workspace payload (`music`, additive and backward compatible).
-Command palette: `music tum hi ho`, `music lofi`, `music band karo`,
-`music import <playlist link>`.
+imported playlists, last track, recently played, volume and the
+"focus ke saath music" toggle sync in the workspace payload (`music`,
+additive and backward compatible).
+Command palette: `music tum hi ho`, `music lofi`, `music recommend`,
+`music band karo`, `music import <playlist link>`.
+
+The **Tumhare liye** recommendations section suggests songs from your
+favourite/recent artists and imported playlists (popular starters when
+there is no history yet), with mood chips (Bollywood, Punjabi, Lo-fi,
+Focus, English, Purane gaane) and an "Aur dikhao" refresh. Search shows
+suggestions as you type and "Isse milta-julta" related tracks under
+results. Recommendation batches are cached for 6 hours (server memory +
+workspace payload) so opening Music does not burn API quota.
 
 In-app **search** and **playlist import** (the slim "Apni YouTube playlist
 lao" import row at the end of the Music page adds a playlist's tracks to
@@ -78,6 +87,8 @@ skipped) need a free YouTube Data API v3 key, kept server-side: create a key
 in Google Cloud Console (enable *YouTube Data API v3*), then add it in
 Vercel → Project → Settings → Environment Variables as `YOUTUBE_API_KEY`
 and redeploy. The routes (`app/api/youtube/search`,
-`app/api/youtube/playlist`) require sign-in and never expose the key to the
-browser. Without the key, search/import stay off and the Music page
-explains the setup; queue, favourites and imported playlists still play.
+`app/api/youtube/playlist`, `app/api/youtube/recommendations`) require
+sign-in and never expose the key to the browser. Without the key,
+search/import/recommendations stay off and the Music page explains the
+setup; queue, favourites and imported playlists still play. Typing
+suggestions (`app/api/youtube/suggest`) need no key.

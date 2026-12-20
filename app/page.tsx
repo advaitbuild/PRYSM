@@ -415,6 +415,9 @@ export default function Dashboard() {
    case "music-import":
     setView("Music");setMobileOpen(false);
     setMusicCommand({nonce:Date.now(),kind:"import",input:command.input});break;
+   case "music-recommend":
+    setView("Music");setMobileOpen(false);
+    setMusicCommand({nonce:Date.now(),kind:"recommend"});break;
    case "birthday":{
     const person:Person={id:crypto.randomUUID(),name:command.name,monthDay:command.monthDay,birthYear:command.birthYear};
     setPeople(previous=>[person,...previous]);

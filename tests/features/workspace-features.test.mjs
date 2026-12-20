@@ -305,7 +305,12 @@ test("people are validated and preserved in workspace backups", () => {
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), people: [{ id: "p1", name: "X", monthDay: "99-99" }] }).ok, false);
 });
 
-import { parseYouTubeLink, parseYouTubePlaylistLink, sanitizeMusicState } from "../../lib/music.ts";
+import {
+  EMPTY_MUSIC_STATE, dedupeRecommendations, deriveRecommendationSeeds,
+  isRecommendationCacheFresh, localSearchSuggestions, mergeSuggestions,
+  ownedTrackIds, parseYouTubeLink, parseYouTubePlaylistLink,
+  recommendationCacheKey, sanitizeMusicState,
+} from "../../lib/music.ts";
 import { normalizeHomeLayout, DEFAULT_HOME_ORDER } from "../../lib/home-layout.ts";
 
 test("command palette parses music search, shortcuts and stop commands", () => {
@@ -330,7 +335,7 @@ test("youtube links parse to video ids and junk is rejected", () => {
 });
 
 test("music state sanitizes old and malformed payloads", () => {
-  assert.deepEqual(sanitizeMusicState(undefined), { queue: [], favourites: [], playlists: [], lastTrack: null, volume: 70, focusWithMusic: false });
+  assert.deepEqual(sanitizeMusicState(undefined), { queue: [], favourites: [], playlists: [], lastTrack: null, recentlyPlayed: [], recommendationCache: null, volume: 70, focusWithMusic: false });
   const state = sanitizeMusicState({
     queue: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }, { videoId: "bad", title: "x" }, { videoId: "Umqb9KENgmk", title: "dupe" }],
     favourites: "junk",
@@ -406,5 +411,104 @@ test("imported playlists sanitize, dedupe and validate in backups", () => {
   const bad = { ...music, playlists: [{ ...playlist, tracks: [{ videoId: "nope", title: "x", channel: "" }] }] };
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), music: bad }).ok, false);
   const legacy = validateWorkspaceBackup({ ...baseWorkspace(), music: { queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false } });
+  assert.equal(legacy.ok, true);
+});
+
+test("recommendation seeds come from his artists, labels excluded", () => {
+  const track = (videoId, title, channel) => ({ videoId, title, channel });
+  const music = {
+    ...EMPTY_MUSIC_STATE,
+    favourites: [
+      track("Umqb9KENgmk", "Tum Hi Ho", "T-Series"),
+      track("jfKfPfyJRdk", "Kesariya", "Arijit Singh - Topic"),
+    ],
+    recentlyPlayed: [
+      track("BddP6PYo2gs", "Apna Bana Le", "Arijit Singh"),
+      track("vX2cDW8LUWk", "Excuses", "AP Dhillon"),
+    ],
+    playlists: [{
+      id: "yt-PL1234567890abcdefghij", name: "Road trip",
+      sourcePlaylistId: "PL1234567890abcdefghij",
+      tracks: [track("dQw4w9WgXcQ", "Never Gonna Give You Up", "Rick Astley")],
+    }],
+  };
+  const seeds = deriveRecommendationSeeds(music);
+  assert.equal(seeds[0], "Arijit Singh songs");
+  assert.ok(seeds.includes("AP Dhillon songs"));
+  assert.ok(!seeds.some((seed) => /t-series/i.test(seed)));
+  assert.deepEqual(deriveRecommendationSeeds(EMPTY_MUSIC_STATE), []);
+  assert.equal(parseCommand("music recommend")?.kind, "music-recommend");
+  assert.equal(parseCommand("music kuch sunao")?.kind, "music-recommend");
+});
+
+test("recommendations dedupe and drop tracks he already owns", () => {
+  const track = (videoId) => ({ videoId, title: videoId, channel: "X" });
+  const music = {
+    ...EMPTY_MUSIC_STATE,
+    favourites: [track("Umqb9KENgmk")],
+    queue: [track("jfKfPfyJRdk")],
+  };
+  const owned = ownedTrackIds(music);
+  const batch = [track("Umqb9KENgmk"), track("BddP6PYo2gs"), track("BddP6PYo2gs"), track("vX2cDW8LUWk")];
+  assert.deepEqual(
+    dedupeRecommendations(batch, owned).map((t) => t.videoId),
+    ["BddP6PYo2gs", "vX2cDW8LUWk"],
+  );
+});
+
+test("recommendation cache freshness respects key and 6h TTL", () => {
+  const key = recommendationCacheKey("tumhare-liye", ["Arijit Singh songs"]);
+  const cache = {
+    key, label: "Tumhare liye",
+    fetchedAt: new Date(1_000_000).toISOString(),
+    tracks: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }],
+  };
+  assert.equal(isRecommendationCacheFresh(cache, key, 1_000_000 + 60_000), true);
+  assert.equal(isRecommendationCacheFresh(cache, key, 1_000_000 + 7 * 60 * 60 * 1000), false);
+  assert.equal(isRecommendationCacheFresh(cache, "other", 1_000_000), false);
+  assert.equal(isRecommendationCacheFresh(null, key), false);
+  const state = sanitizeMusicState({
+    ...EMPTY_MUSIC_STATE,
+    recentlyPlayed: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }],
+    recommendationCache: cache,
+  });
+  assert.equal(state.recentlyPlayed.length, 1);
+  assert.equal(state.recommendationCache?.tracks.length, 1);
+  assert.equal(sanitizeMusicState({ ...EMPTY_MUSIC_STATE, recommendationCache: { junk: true } }).recommendationCache, null);
+});
+
+test("search suggestions use his tracks first, then popular terms", () => {
+  const music = {
+    ...EMPTY_MUSIC_STATE,
+    favourites: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho — Aashiqui 2", channel: "Arijit Singh" }],
+    recentlyPlayed: [{ videoId: "jfKfPfyJRdk", title: "Kesariya", channel: "Arijit Singh - Topic" }],
+  };
+  const suggestions = localSearchSuggestions("ari", music);
+  assert.ok(suggestions.includes("Arijit Singh songs"));
+  assert.ok(localSearchSuggestions("tum", music).includes("Tum Hi Ho"));
+  assert.deepEqual(localSearchSuggestions("t", music), []);
+  assert.deepEqual(
+    mergeSuggestions(["Arijit Singh songs"], ["arijit singh songs", "arijit singh new song"]),
+    ["Arijit Singh songs", "arijit singh new song"],
+  );
+});
+
+test("recently played and recommendation cache validate in backups", () => {
+  const music = {
+    queue: [], favourites: [], playlists: [], lastTrack: null, volume: 70, focusWithMusic: false,
+    recentlyPlayed: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }],
+    recommendationCache: {
+      key: "tumhare-liye|arijit singh songs", label: "Tumhare liye",
+      fetchedAt: "2026-12-20T00:00:00.000Z",
+      tracks: [{ videoId: "jfKfPfyJRdk", title: "Kesariya", channel: "Sony Music India" }],
+    },
+  };
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), music }).ok, true);
+  const bad = { ...music, recentlyPlayed: [{ videoId: "nope", title: "x", channel: "" }] };
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), music: bad }).ok, false);
+  const legacy = validateWorkspaceBackup({
+    ...baseWorkspace(),
+    music: { queue: [], favourites: [], playlists: [], lastTrack: null, volume: 70, focusWithMusic: false },
+  });
   assert.equal(legacy.ok, true);
 });

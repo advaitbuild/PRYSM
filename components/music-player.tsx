@@ -3,18 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart, ListMusic, Music2, Pause, Play, Plus, Search, SkipBack, SkipForward,
-  Trash2, Volume2, X, ChevronUp, Download, ListPlus,
+  Trash2, Volume2, X, ChevronUp, Download, ListPlus, Sparkles, RefreshCw,
 } from "lucide-react";
 import {
-  formatTrackTime,
-  parseYouTubePlaylistLink, trackThumbnail,
-  type ImportedPlaylist, type MusicState, type MusicTrack,
+  MUSIC_MOODS, POPULAR_SEED_QUERIES,
+  dedupeRecommendations, deriveRecommendationSeeds, formatTrackTime,
+  isRecommendationCacheFresh, localSearchSuggestions, mergeSuggestions,
+  ownedTrackIds, parseYouTubePlaylistLink, recommendationCacheKey, trackThumbnail,
+  type ImportedPlaylist, type MusicMood, type MusicState, type MusicTrack,
 } from "@/lib/music";
 
 export type MusicCommand =
   | { nonce: number; kind: "search"; query: string }
   | { nonce: number; kind: "stop" }
   | { nonce: number; kind: "import"; input: string }
+  | { nonce: number; kind: "recommend" }
   | { nonce: number; kind: "open" };
 
 type YTPlayer = {
@@ -82,6 +85,18 @@ export function MusicPlayer({
   const [pendingImport, setPendingImport] = useState<
     (Omit<ImportedPlaylist, "id"> & { skipped: number; truncated: boolean }) | null
   >(null);
+  const [mood, setMood] = useState<MusicMood>("tumhare-liye");
+  const [recommendations, setRecommendations] = useState<MusicTrack[]>([]);
+  const [recoLabel, setRecoLabel] = useState("Tumhare liye");
+  const [recoLoading, setRecoLoading] = useState(false);
+  const [recoConfigured, setRecoConfigured] = useState<boolean | null>(null);
+  const [related, setRelated] = useState<MusicTrack[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestIndex, setSuggestIndex] = useState(-1);
+  const recoLoadedKeyRef = useRef<string>("");
+  const musicRef = useRef(music);
+  musicRef.current = music;
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -94,7 +109,12 @@ export function MusicPlayer({
   currentRef.current = current;
 
   const persistPlayback = useCallback((track: MusicTrack, queue: MusicTrack[]) => {
-    setMusic((previous) => ({ ...previous, queue, lastTrack: track }));
+    setMusic((previous) => ({
+      ...previous,
+      queue,
+      lastTrack: track,
+      recentlyPlayed: [track, ...previous.recentlyPlayed.filter((t) => t.videoId !== track.videoId)].slice(0, 50),
+    }));
   }, [setMusic]);
 
   const playTrack = useCallback(async (track: MusicTrack, queue?: MusicTrack[]) => {
@@ -214,6 +234,71 @@ export function MusicPlayer({
     return () => window.clearInterval(id);
   }, [playing]);
 
+  const fetchRecommendationTracks = useCallback(async (seeds: string[], refresh: boolean) => {
+    const response = await fetch(
+      `/api/youtube/recommendations?seeds=${encodeURIComponent(seeds.join("|"))}${refresh ? "&refresh=1" : ""}`,
+    );
+    const payload = await response.json().catch(() => ({})) as {
+      configured?: boolean; results?: MusicTrack[]; error?: string;
+    };
+    return { response, payload };
+  }, []);
+
+  const loadRecommendations = useCallback(async (nextMood: MusicMood, refresh: boolean) => {
+    const state = musicRef.current;
+    const personalSeeds = deriveRecommendationSeeds(state);
+    const moodQuery = MUSIC_MOODS.find((m) => m.id === nextMood)?.query ?? "";
+    const seeds = nextMood === "tumhare-liye"
+      ? (personalSeeds.length ? personalSeeds : POPULAR_SEED_QUERIES.slice(0, 3))
+      : [moodQuery, ...personalSeeds.slice(0, 1)];
+    const label = nextMood === "tumhare-liye"
+      ? (personalSeeds.length ? "Tumhare liye" : "Popular abhi")
+      : (MUSIC_MOODS.find((m) => m.id === nextMood)?.label ?? "Tumhare liye");
+    const key = recommendationCacheKey(nextMood, seeds);
+    if (!refresh && recoLoadedKeyRef.current === key && recommendations.length) return;
+    recoLoadedKeyRef.current = key;
+    setRecoLabel(label);
+
+    // Workspace cache (6h TTL): opening Music again costs no quota.
+    if (!refresh && isRecommendationCacheFresh(state.recommendationCache, key)) {
+      setRecoConfigured(true);
+      setRecommendations(dedupeRecommendations(state.recommendationCache!.tracks, ownedTrackIds(state)));
+      return;
+    }
+
+    setRecoLoading(true);
+    try {
+      const { response, payload } = await fetchRecommendationTracks(seeds, refresh);
+      if (response.status === 501 || payload.configured === false) {
+        setRecoConfigured(false);
+        setRecommendations([]);
+        return;
+      }
+      setRecoConfigured(true);
+      if (!response.ok) {
+        if (payload.error === "quota") notify("YouTube ki aaj ki limit khatam ho gayi. Recommendations kal fresh milengi.");
+        return;
+      }
+      const tracks = Array.isArray(payload.results) ? payload.results : [];
+      setRecommendations(dedupeRecommendations(tracks, ownedTrackIds(musicRef.current)));
+      setMusic((previous) => ({
+        ...previous,
+        recommendationCache: { key, label, fetchedAt: new Date().toISOString(), tracks: tracks.slice(0, 30) },
+      }));
+    } catch {
+      // Recommendations are an enhancement; the rest of Music keeps working.
+    } finally {
+      setRecoLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchRecommendationTracks, notify, setMusic]);
+
+  // Load recommendations when the Music page opens / mood changes.
+  useEffect(() => {
+    if (view !== "Music") return;
+    void loadRecommendations(mood, false);
+  }, [view, mood, loadRecommendations]);
+
   const runSearch = useCallback(async (query: string, autoplayFirst: boolean) => {
     const q = query.trim();
     if (!q) return;
@@ -234,12 +319,48 @@ export function MusicPlayer({
       setResults(found);
       if (!found.length) notify("Kuch nahi mila. Dusra naam try karo.");
       else if (autoplayFirst) void playTrack(found[0], found);
+      // "Isse milta-julta": related recommendations from the top result.
+      if (found.length) {
+        const top = found[0];
+        const relatedSeeds = [
+          top.channel ? `${top.channel} songs` : "",
+          `${q} similar songs`,
+        ].filter(Boolean);
+        void fetchRecommendationTracks(relatedSeeds, false)
+          .then(({ response: relResponse, payload: relPayload }) => {
+            if (!relResponse.ok || !Array.isArray(relPayload.results)) return;
+            const exclude = new Set([...found.map((t) => t.videoId), ...ownedTrackIds(musicRef.current)]);
+            setRelated(dedupeRecommendations(relPayload.results, exclude, 8));
+          })
+          .catch(() => { /* related is optional */ });
+      } else {
+        setRelated([]);
+      }
     } catch {
       notify("Search nahi ho paya. Connection check karke phir try karo.");
     } finally {
       setSearching(false);
     }
-  }, [notify, playTrack]);
+  }, [notify, playTrack, fetchRecommendationTracks]);
+
+  // Search-as-you-type suggestions: local (his own tracks) instantly,
+  // YouTube's own list debounced via the suggest route.
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!suggestOpen || q.length < 2) { setSuggestions([]); setSuggestIndex(-1); return; }
+    const local = localSearchSuggestions(q, musicRef.current);
+    setSuggestions(local);
+    const id = window.setTimeout(() => {
+      void fetch(`/api/youtube/suggest?q=${encodeURIComponent(q)}`)
+        .then((response) => response.json())
+        .then((payload: { suggestions?: string[] }) => {
+          const remote = Array.isArray(payload.suggestions) ? payload.suggestions : [];
+          setSuggestions(mergeSuggestions(local, remote));
+        })
+        .catch(() => { /* local suggestions already showing */ });
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [searchQuery, suggestOpen]);
 
   const runImport = useCallback(async (input: string) => {
     const playlistId = parseYouTubePlaylistLink(input);
@@ -306,8 +427,15 @@ export function MusicPlayer({
       setImportInput(command.input);
       setImportOpen(true);
       void runImport(command.input);
+    } else if (command.kind === "recommend") {
+      setMood("tumhare-liye");
+      recoLoadedKeyRef.current = "";
+      void loadRecommendations("tumhare-liye", true);
+      window.setTimeout(() => {
+        document.getElementById("music-recommendations")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
     }
-  }, [command, notify, playTrack, runSearch, runImport]);
+  }, [command, notify, playTrack, runSearch, runImport, loadRecommendations]);
 
   // Focus timer integration (opt-in toggle on the Music page)
   useEffect(() => {
@@ -438,15 +566,64 @@ export function MusicPlayer({
           <section className="surface music-search-card">
             <form
               className="music-search-form"
-              onSubmit={(e) => { e.preventDefault(); void runSearch(searchQuery, false); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const chosen = suggestIndex >= 0 ? suggestions[suggestIndex] : undefined;
+                setSuggestOpen(false);
+                if (chosen) setSearchQuery(chosen);
+                void runSearch(chosen ?? searchQuery, false);
+              }}
             >
               <Search size={17} />
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Gaana search karo — tum hi ho, pasoori, lofi…"
-                aria-label="Search songs on YouTube"
-              />
+              <span className="music-search-wrap">
+                <input
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setSuggestOpen(true); setSuggestIndex(-1); }}
+                  onFocus={() => setSuggestOpen(true)}
+                  onBlur={() => window.setTimeout(() => setSuggestOpen(false), 150)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") { setSuggestOpen(false); setSuggestIndex(-1); }
+                    else if (e.key === "ArrowDown" && suggestions.length) {
+                      e.preventDefault();
+                      setSuggestOpen(true);
+                      setSuggestIndex((i) => Math.min(i + 1, suggestions.length - 1));
+                    } else if (e.key === "ArrowUp" && suggestions.length) {
+                      e.preventDefault();
+                      setSuggestIndex((i) => Math.max(i - 1, -1));
+                    }
+                  }}
+                  placeholder="Gaana search karo — tum hi ho, pasoori, lofi…"
+                  aria-label="Search songs on YouTube"
+                  role="combobox"
+                  aria-expanded={suggestOpen && suggestions.length > 0}
+                  aria-controls="music-suggestions"
+                  aria-activedescendant={suggestIndex >= 0 ? `music-suggestion-${suggestIndex}` : undefined}
+                  autoComplete="off"
+                />
+                {suggestOpen && suggestions.length > 0 && (
+                  <span className="music-suggestions" id="music-suggestions" role="listbox" aria-label="Search suggestions">
+                    {suggestions.map((suggestion, index) => (
+                      <button
+                        key={suggestion}
+                        id={`music-suggestion-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={index === suggestIndex}
+                        className={index === suggestIndex ? "is-active" : ""}
+                        onMouseEnter={() => setSuggestIndex(index)}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setSearchQuery(suggestion);
+                          setSuggestOpen(false);
+                          void runSearch(suggestion, false);
+                        }}
+                      >
+                        <Search size={13} /> {suggestion}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </span>
               <button className="primary-button" type="submit" disabled={searching}>
                 {searching ? "Dhoondh raha hoon…" : "Search"}
               </button>
@@ -468,6 +645,87 @@ export function MusicPlayer({
                     <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
                   </>
                 )))}
+              </div>
+            )}
+            {related.length > 0 && (
+              <div className="music-results music-related">
+                <div className="eyebrow">ISSE MILTA-JULTA</div>
+                {related.map((track) => trackRow(track, (
+                  <>
+                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
+                    <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                  </>
+                )))}
+              </div>
+            )}
+          </section>
+
+          <section className="surface music-recommendations" id="music-recommendations">
+            <div className="surface-head">
+              <div>
+                <div className="eyebrow"><Sparkles size={12} /> RECOMMENDATIONS</div>
+                <h3>{recoLabel}</h3>
+              </div>
+              <button
+                className="outline-button" type="button" disabled={recoLoading}
+                onClick={() => { recoLoadedKeyRef.current = ""; void loadRecommendations(mood, true); }}
+              >
+                <RefreshCw size={14} className={recoLoading ? "is-spinning" : ""} />
+                {recoLoading ? "La raha hoon…" : "Aur dikhao"}
+              </button>
+            </div>
+            <div className="music-mood-chips" role="tablist" aria-label="Recommendation mood">
+              {MUSIC_MOODS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mood === item.id}
+                  className={mood === item.id ? "is-active" : ""}
+                  onClick={() => { recoLoadedKeyRef.current = ""; setMood(item.id); }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            {recoConfigured === false ? (
+              <p className="music-key-note">
+                Recommendations ke liye free YouTube API key chahiye. Google Cloud Console →
+                YouTube Data API v3 enable karo → API key banao → Vercel project settings mein
+                {" "}<code>YOUTUBE_API_KEY</code> naam se add karke redeploy karo.
+              </p>
+            ) : recoLoading && recommendations.length === 0 ? (
+              <p className="music-empty">Tumhare liye gaane dhoondh raha hoon…</p>
+            ) : recommendations.length === 0 ? (
+              <p className="music-empty">
+                Abhi recommendations nahi mile. Koi gaana search karke chalao ya favourite karo —
+                phir yahan tumhare taste ke hisaab se gaane aayenge.
+              </p>
+            ) : (
+              <div className="music-reco-grid">
+                {recommendations.map((track) => (
+                  <div key={track.videoId} className={`music-reco-card ${current?.videoId === track.videoId ? "is-current" : ""}`}>
+                    <button
+                      type="button" className="music-reco-play"
+                      onClick={() => void playTrack(track, recommendations)}
+                      aria-label={`Play ${track.title}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={trackThumbnail(track)} alt="" loading="lazy" />
+                      <span>
+                        <b>{track.title}</b>
+                        <small>{track.channel}{track.durationSeconds ? ` · ${formatTrackTime(track.durationSeconds)}` : ""}</small>
+                      </span>
+                      {current?.videoId === track.videoId && playing
+                        ? <span className="music-eq" aria-hidden="true"><i /><i /><i /></span>
+                        : <Play size={15} />}
+                    </button>
+                    <span className="music-track-actions">
+                      <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
+                      <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </section>
