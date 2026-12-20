@@ -114,7 +114,7 @@ export default function GoogleCommandCentre() {
     finally { setLoading(false); }
   }, [api, query, taskListId]);
 
-  useEffect(() => { void load(active, ""); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!showAppPicker) void load(active, ""); }, [active, showAppPicker]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => items, [items]);
 
   async function loadMore() {
