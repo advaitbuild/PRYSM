@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, CalendarDays, Check, Clock3, FileText, HardDrive, Mail, RefreshCw, ShieldCheck, Sparkles, SquareArrowOutUpRight } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, FileText, HardDrive, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, SquareArrowOutUpRight } from "lucide-react";
 
 type GoogleStatus = { connected: boolean; email: string | null; services: string[] };
 type GoogleItem = {
@@ -42,7 +42,15 @@ function shortDate(value?: string) {
 
 type GoogleModule = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
 
-export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (module?: GoogleModule, itemId?: string) => void }) {
+export type GoogleHomeSummary = { unread: number; failures: number; eventsToday: number; connected: boolean };
+export type NeedsYouTask = { id: string; title: string; area: string };
+
+export function GoogleHomeWidgets({ onOpenWorkspace, overdueTasks = [], onCompleteTask, onSummary }: {
+  onOpenWorkspace: (module?: GoogleModule, itemId?: string) => void;
+  overdueTasks?: NeedsYouTask[];
+  onCompleteTask?: (id: string) => void;
+  onSummary?: (summary: GoogleHomeSummary) => void;
+}) {
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [events, setEvents] = useState<GoogleItem[]>([]);
   const [emails, setEmails] = useState<GoogleItem[]>([]);
@@ -52,6 +60,24 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [appsOpen, setAppsOpen] = useState(false);
+  const [expandedFailureId, setExpandedFailureId] = useState<string | null>(null);
+  const [snoozedIds, setSnoozedIds] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem("prysm-snoozed-emails");
+      const parsed = raw ? JSON.parse(raw) as Record<string, number> : {};
+      return Object.entries(parsed).filter(([, until]) => until > Date.now()).map(([id]) => id);
+    } catch { return []; }
+  });
+  const snoozeEmail = (id: string) => {
+    setSnoozedIds(previous => [...previous, id]);
+    try {
+      const raw = window.localStorage.getItem("prysm-snoozed-emails");
+      const parsed = raw ? JSON.parse(raw) as Record<string, number> : {};
+      parsed[id] = Date.now() + 24 * 60 * 60 * 1000;
+      window.localStorage.setItem("prysm-snoozed-emails", JSON.stringify(parsed));
+    } catch { /* snooze still applies for this session */ }
+  };
 
   const request = useCallback(async (url: string, init?: RequestInit) => {
     const response = await fetch(url, { cache: "no-store", ...init });
@@ -102,8 +128,15 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
     return events.map(item => ({ item, date: eventStart(item) })).filter(x => x.date && localDayKey(x.date) === key).sort((a, b) => a.date!.getTime() - b.date!.getTime()).slice(0, 3);
   }, [events]);
   const nextEvent = useMemo(() => events.map(item => ({ item, date: eventStart(item) })).filter(x => x.date && x.date.getTime() >= Date.now()).sort((a, b) => a.date!.getTime() - b.date!.getTime())[0], [events]);
-  const urgentCount = emails.length + tasks.filter(task => task.due && new Date(task.due).getTime() < Date.now()).length;
   const connectedCount = status?.services?.length ?? 0;
+  const visibleEmails = emails.filter(item => !snoozedIds.includes(String(item.id ?? "")));
+  const isFailure = (item: GoogleItem) => /fail|error|broken|deployment|ci\b/i.test(String(item.subject ?? ""));
+  const failureEmails = visibleEmails.filter(isFailure);
+  const otherEmails = visibleEmails.filter(item => !isFailure(item));
+  useEffect(() => {
+    onSummary?.({ unread: visibleEmails.length, failures: failureEmails.length, eventsToday: todayEvents.length, connected: Boolean(status?.connected) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleEmails.length, failureEmails.length, todayEvents.length, status?.connected]);
 
   async function completeTask(task: GoogleItem) {
     const id = String(task.id ?? "");
@@ -143,8 +176,8 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
         {nextEvent && <div className="google-home-card-foot"><Clock3 size={12}/> Next: {nextEvent.item.summary || "Calendar event"} · {shortDate(nextEvent.date!.toISOString())}</div>}
       </article>
       <article className="google-home-card google-home-inbox">
-        <div className="google-home-card-head"><span className="google-home-app-icon inbox"><Mail size={16}/></span><div><b>Priority inbox</b><small>Unread Gmail messages</small></div><span className="google-home-count">{emails.length}</span></div>
-        {emails.length ? emails.slice(0, 3).map(item => <button type="button" className="google-home-row" key={item.id} onClick={() => onOpenWorkspace("gmail", item.id)}><span className="google-home-unread-dot"/><span className="google-home-row-main"><b>{item.subject || "(no subject)"}</b><small>{item.from || item.snippet || "Unread message"}</small></span></button>) : <div className="google-home-empty">Your inbox is clear.</div>}
+        <div className="google-home-card-head"><span className="google-home-app-icon inbox"><Mail size={16}/></span><div><b>Priority inbox</b><small>Unread Gmail messages</small></div><span className="google-home-count">{visibleEmails.length}</span></div>
+        {visibleEmails.length ? visibleEmails.slice(0, 3).map(item => <button type="button" className="google-home-row" key={item.id} onClick={() => onOpenWorkspace("gmail", item.id)}><span className="google-home-unread-dot"/><span className="google-home-row-main"><b>{item.subject || "(no subject)"}</b><small>{item.from || item.snippet || "Unread message"}</small></span></button>) : <div className="google-home-empty">Your inbox is clear.</div>}
         <div className="google-home-card-foot"><Mail size={12}/> Unread messages that may need a reply</div>
       </article>
       <article className="google-home-card google-home-tasks">
@@ -158,7 +191,50 @@ export function GoogleHomeWidgets({ onOpenWorkspace }: { onOpenWorkspace: (modul
         <div className="google-home-card-foot"><HardDrive size={12}/> Latest files from your Google Drive</div>
       </article>
     </div>}
-    {status?.connected && <div className="google-home-apps">{serviceNames.map(name => <button type="button" key={name} className={status.services.includes(name) ? "available" : "unavailable"} onClick={() => onOpenWorkspace(name)}>{name === "gmail" ? "Gmail" : name === "calendar" ? "Calendar" : name === "drive" ? "Drive" : name === "tasks" ? "Tasks" : name === "sheets" ? "Sheets" : name === "docs" ? "Docs" : "Contacts"}</button>)}</div>}
-    {urgentCount > 0 && <div className="google-home-attention"><span className="google-home-attention-dot"/><b>{urgentCount} item{urgentCount === 1 ? "" : "s"} may need attention</b><span>{emails.length ? emails.length + " unread email" + (emails.length === 1 ? "" : "s") : ""}{emails.length && tasks.length ? " · " : ""}{tasks.filter(task => task.due && new Date(task.due).getTime() < Date.now()).length ? "Overdue Google Tasks" : ""}</span></div>}
+    {status?.connected && (failureEmails.length > 0 || overdueTasks.length > 0 || otherEmails.length > 0) && <div className="needs-you" aria-label="Needs you">
+      <div className="needs-you-head"><span className="eyebrow">NEEDS YOU</span><span>{failureEmails.length + overdueTasks.length + otherEmails.length} item{failureEmails.length + overdueTasks.length + otherEmails.length === 1 ? "" : "s"}, ranked</span></div>
+      {failureEmails.slice(0, 3).map(item => <div className="needs-you-failure" key={"f" + item.id}>
+        <div className="needs-you-row is-failure">
+          <span className="needs-you-dot" aria-hidden="true"/>
+          <span className="needs-you-main"><b>{item.subject || "(no subject)"}</b><small>{item.from || "Failure alert"}</small></span>
+          <span className="needs-you-actions">
+            <button type="button" aria-expanded={expandedFailureId === String(item.id ?? "")} onClick={() => setExpandedFailureId(previous => previous === String(item.id ?? "") ? null : String(item.id ?? ""))}>{expandedFailureId === String(item.id ?? "") ? "Hide logs" : "View logs"}</button>
+            <button type="button" onClick={() => snoozeEmail(String(item.id ?? ""))}><Moon size={12}/> Snooze</button>
+          </span>
+        </div>
+        {expandedFailureId === String(item.id ?? "") && <div className="needs-you-log">
+          <p>{item.snippet || "No log excerpt in this alert. Open it in Gmail for the full failure details."}</p>
+          <button type="button" onClick={() => onOpenWorkspace("gmail", item.id)}>Open full alert in Gmail <ArrowUpRight size={12}/></button>
+        </div>}
+      </div>)}
+      {overdueTasks.slice(0, 3).map(task => <div className="needs-you-row is-overdue" key={"t" + task.id}>
+        <span className="needs-you-dot" aria-hidden="true"/>
+        <span className="needs-you-main"><b>{task.title}</b><small>Overdue · {task.area}</small></span>
+        <span className="needs-you-actions">
+          {onCompleteTask && <button type="button" onClick={() => onCompleteTask(task.id)}><Check size={12}/> Done</button>}
+        </span>
+      </div>)}
+      {otherEmails.slice(0, 3).map(item => <div className="needs-you-row" key={"e" + item.id}>
+        <span className="needs-you-dot" aria-hidden="true"/>
+        <span className="needs-you-main"><b>{item.subject || "(no subject)"}</b><small>{item.from || item.snippet || "Unread message"}</small></span>
+        <span className="needs-you-actions">
+          <button type="button" onClick={() => onOpenWorkspace("gmail", item.id)}>Open</button>
+          <button type="button" onClick={() => snoozeEmail(String(item.id ?? ""))}><Moon size={12}/> Snooze</button>
+        </span>
+      </div>)}
+      {visibleEmails.length + overdueTasks.length > 6 && <div className="needs-you-more">+{visibleEmails.length + overdueTasks.length - Math.min(3, failureEmails.length) - Math.min(3, overdueTasks.length) - Math.min(3, otherEmails.length)} more in Gmail and Tasks</div>}
+    </div>}
+    {status?.connected && <div className="google-apps-menu-wrap">
+      <button type="button" className="google-apps-toggle" aria-expanded={appsOpen} onClick={() => setAppsOpen(v => !v)}>
+        Google apps · {connectedCount} connected <ChevronDown size={13} className={appsOpen ? "is-rotated" : ""}/>
+      </button>
+      {appsOpen && <div className="google-apps-menu" role="menu">
+        {serviceNames.map(name => <button type="button" role="menuitem" key={name} className={status.services.includes(name) ? "available" : "unavailable"} onClick={() => onOpenWorkspace(name)}>
+          <span>{name === "gmail" ? "Gmail" : name === "calendar" ? "Calendar" : name === "drive" ? "Drive" : name === "tasks" ? "Tasks" : name === "sheets" ? "Sheets" : name === "docs" ? "Docs" : "Contacts"}</span>
+          <small>{status.services.includes(name) ? "Connected" : "Not connected"}</small>
+        </button>)}
+        <button type="button" role="menuitem" className="google-apps-all" onClick={() => onOpenWorkspace()}>All Google apps <ArrowUpRight size={13}/></button>
+      </div>}
+    </div>}
   </section>;
 }
