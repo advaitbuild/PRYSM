@@ -41,8 +41,7 @@ would you like to use?"; the choice is remembered in `localStorage`
 changed anytime from the avatar Appearance menu. No database change is
 needed for theme persistence.
 
-The home page adapts by time of day — **Subah** (morning plan), **Din**
-(daytime focus), **Raat** (night review) — with a manual switch on Overview,
-and **Customize home** lets each user show/hide and reorder the home
-widgets. Both persist in `localStorage` (`prysm-home-mode`,
-`prysm-home-layout`).
+The home page uses one fixed morning-plan layout (Needs you first, then
+today's focus), and **Customize home** lets each user show/hide and reorder
+the home widgets. The layout persists in `localStorage`
+(`prysm-home-layout`).
