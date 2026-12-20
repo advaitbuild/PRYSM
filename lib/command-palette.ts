@@ -14,7 +14,6 @@ export type ParsedCommand =
   | { kind: "navigate"; view: string; label: string }
   | { kind: "birthday"; name: string; monthDay: string; birthYear?: number; label: string }
   | { kind: "music-search"; query: string; label: string }
-  | { kind: "music-playlist"; playlistId: string; label: string }
   | { kind: "music-import"; input: string; label: string }
   | { kind: "music-stop"; label: string };
 
@@ -201,7 +200,7 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     return null;
   }
 
-  // Music: music <query> | music lofi/bollywood/focus/punjabi | music band karo
+  // Music: music <query> (lofi/bollywood/focus/punjabi shortcuts search YouTube) | music band karo
   if (["music", "gaana", "gana", "song", "songs", "play"].includes(head)) {
     if (!tail) return { kind: "navigate", view: "Music", label: "Open Music" };
     if (["band karo", "band", "stop", "pause", "ruk jao", "roko", "chup"].includes(tailLower))
@@ -211,15 +210,15 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     if (tailLower.includes("youtube.com/playlist") || tailLower.includes("music.youtube.com/playlist") ||
         /[?&]list=/.test(tailLower))
       return { kind: "music-import", input: tail, label: "YouTube playlist import karo" };
-    const playlists: Record<string, string> = {
-      lofi: "lofi", "lo-fi": "lofi", chill: "lofi",
-      bollywood: "bollywood", hindi: "bollywood", arijit: "bollywood",
-      focus: "focus", study: "focus", padhai: "focus",
-      punjabi: "punjabi",
+    const shortcuts: Record<string, string> = {
+      lofi: "lofi hip hop radio", "lo-fi": "lofi hip hop radio", chill: "lofi chill beats",
+      bollywood: "bollywood songs", hindi: "hindi songs", arijit: "arijit singh songs",
+      focus: "focus music no lyrics", study: "study music", padhai: "study music",
+      punjabi: "punjabi songs",
     };
-    const playlistId = playlists[tailLower];
-    if (playlistId)
-      return { kind: "music-playlist", playlistId, label: `Play ${playlistId === "lofi" ? "Lo-fi" : playlistId[0].toUpperCase() + playlistId.slice(1)} playlist` };
+    const shortcutQuery = shortcuts[tailLower];
+    if (shortcutQuery)
+      return { kind: "music-search", query: shortcutQuery, label: `Play ${tail} · YouTube search` };
     return { kind: "music-search", query: tail, label: `Play “${tail}” on Music` };
   }
 

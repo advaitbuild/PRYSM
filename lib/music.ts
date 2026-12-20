@@ -1,4 +1,4 @@
-// Music (YouTube) model: tracks, curated playlists, link parsing, sanitizing.
+// Music (YouTube) model: tracks, imported playlists, link parsing, sanitizing.
 // Pure and framework-free so it can be unit-tested.
 
 export type MusicTrack = {
@@ -183,57 +183,3 @@ export const formatTrackTime = (seconds: number): string => {
     : `${m}:${String(s).padStart(2, "0")}`;
 };
 
-export type CuratedPlaylist = {
-  id: string;
-  name: string;
-  note: string;
-  tracks: MusicTrack[];
-};
-
-// Real public YouTube videos (verified via oEmbed). No API key needed for these.
-export const CURATED_PLAYLISTS: CuratedPlaylist[] = [
-  {
-    id: "lofi",
-    name: "Lo-fi",
-    note: "Beats to relax / study to",
-    tracks: [
-      { videoId: "jfKfPfyJRdk", title: "lofi hip hop radio — beats to relax/study to", channel: "Lofi Girl" },
-      { videoId: "DWcJFNfaw9c", title: "lofi hip hop radio — beats to sleep/chill to", channel: "Lofi Girl" },
-      { videoId: "lTRiuFIWV54", title: "1 A.M Study Session [lofi hip hop]", channel: "Lofi Girl" },
-      { videoId: "n61ULEU7CO0", title: "Best of lofi hip hop 2021", channel: "Lofi Girl" },
-    ],
-  },
-  {
-    id: "bollywood",
-    name: "Bollywood",
-    note: "Arijit & favourites",
-    tracks: [
-      { videoId: "Umqb9KENgmk", title: "Tum Hi Ho — Aashiqui 2", channel: "T-Series" },
-      { videoId: "BddP6PYo2gs", title: "Kesariya — Brahmāstra", channel: "Sony Music India" },
-      { videoId: "ElZfdU54Cp8", title: "Apna Bana Le — Bhediya", channel: "Zee Music Company" },
-      { videoId: "VAdGW7QDJiU", title: "Chaleya — Jawan", channel: "T-Series" },
-    ],
-  },
-  {
-    id: "focus",
-    name: "Focus",
-    note: "Deep work, no lyrics",
-    tracks: [
-      { videoId: "7NOSDKb0HlU", title: "lofi hip hop radio — beats to study/relax to", channel: "Chillhop Music" },
-      { videoId: "4Tr0otuiQuU", title: "Beethoven — Moonlight Sonata (full)", channel: "andrea romano" },
-      { videoId: "jfKfPfyJRdk", title: "lofi hip hop radio — beats to relax/study to", channel: "Lofi Girl" },
-    ],
-  },
-  {
-    id: "punjabi",
-    name: "Punjabi",
-    note: "AP Dhillon & Coke Studio",
-    tracks: [
-      { videoId: "vX2cDW8LUWk", title: "Excuses — AP Dhillon", channel: "Intense" },
-      { videoId: "5Eqb_-j3FDA", title: "Pasoori — Ali Sethi x Shae Gill", channel: "Coke Studio Pakistan" },
-    ],
-  },
-];
-
-export const curatedPlaylistById = (id: string): CuratedPlaylist | undefined =>
-  CURATED_PLAYLISTS.find((playlist) => playlist.id === id);

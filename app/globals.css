@@ -2051,3 +2051,37 @@ html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-b
  .music-import-actions{width:100%}
  .music-import-actions .primary-button,.music-import-actions .outline-button{flex:1;justify-content:center}
 }
+
+/* Sidebar dock fix: expansion is hover / keyboard focus-visible only.
+   A clicked nav item keeps DOM focus, and an older :focus-within rule kept
+   the dock expanded (blank, labels hidden) after the mouse left. The
+   .sidebar-suppressed class collapses it immediately on click until the
+   mouse leaves the dock. */
+@media(min-width:761px){
+ .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)),
+ .sidebar.sidebar-dock.sidebar-suppressed:hover,
+ .sidebar.sidebar-dock.sidebar-suppressed:focus-within{width:48px!important}
+ .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)) .nav-link,
+ .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link,
+ .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link{width:34px!important;min-width:34px!important;margin:0 auto!important;justify-content:center!important;border-radius:50%!important}
+ .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)) .nav-link span,
+ .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)) .nav-link em,
+ .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link span,
+ .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link em,
+ .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link span,
+ .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link em{max-width:0!important;opacity:0!important;pointer-events:none!important}
+ .sidebar.sidebar-dock:hover:not(.sidebar-suppressed) .nav-link span,
+ .sidebar.sidebar-dock:has(.nav-link:focus-visible):not(.sidebar-suppressed) .nav-link span{max-width:170px!important;opacity:1!important}
+ .sidebar.sidebar-dock:hover:not(.sidebar-suppressed) .nav-link em,
+ .sidebar.sidebar-dock:has(.nav-link:focus-visible):not(.sidebar-suppressed) .nav-link em{max-width:48px!important;opacity:1!important}
+ .app-shell:has(.sidebar-dock:hover),.app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:68px!important}
+}
+
+/* Slim playlist-import footer at the end of the Music page. */
+.music-import-footer{padding:14px 18px;display:grid;gap:12px}
+.music-import-footer-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.music-import-footer-copy{display:grid;gap:2px;flex:1;min-width:200px}
+.music-import-footer-copy b{font-family:var(--serif);font-size:15px;font-weight:560}
+.music-import-footer-copy small{font-size:11px;color:var(--muted)}
+.music-import-footer .music-import-form{border-top:0;padding-top:0}
+@media(max-width:640px){.music-import-footer{padding:12px 14px}.music-import-footer-row .outline-button{flex:1;justify-content:center}}

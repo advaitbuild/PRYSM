@@ -3,17 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart, ListMusic, Music2, Pause, Play, Plus, Search, SkipBack, SkipForward,
-  Trash2, Volume2, X, ChevronUp, Link2, Download, ListPlus,
+  Trash2, Volume2, X, ChevronUp, Download, ListPlus,
 } from "lucide-react";
 import {
-  CURATED_PLAYLISTS, curatedPlaylistById, formatTrackTime, parseYouTubeLink,
+  formatTrackTime,
   parseYouTubePlaylistLink, trackThumbnail,
   type ImportedPlaylist, type MusicState, type MusicTrack,
 } from "@/lib/music";
 
 export type MusicCommand =
   | { nonce: number; kind: "search"; query: string }
-  | { nonce: number; kind: "playlist"; playlistId: string }
   | { nonce: number; kind: "stop" }
   | { nonce: number; kind: "import"; input: string }
   | { nonce: number; kind: "open" };
@@ -76,8 +75,8 @@ export function MusicPlayer({
   const [results, setResults] = useState<MusicTrack[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchConfigured, setSearchConfigured] = useState<boolean | null>(null);
-  const [linkInput, setLinkInput] = useState("");
   const [importInput, setImportInput] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importConfigured, setImportConfigured] = useState<boolean | null>(null);
   const [pendingImport, setPendingImport] = useState<
@@ -174,8 +173,9 @@ export function MusicPlayer({
 
   const togglePlay = useCallback(() => {
     if (!currentRef.current) {
-      const start = music.lastTrack ?? CURATED_PLAYLISTS[0].tracks[0];
-      void playTrack(start, music.queue.length ? music.queue : CURATED_PLAYLISTS[0].tracks);
+      const start = music.lastTrack ?? music.queue[0] ?? music.favourites[0];
+      if (!start) { notify("Pehle search karke koi gaana lagao 🎵"); return; }
+      void playTrack(start, music.queue.length ? music.queue : music.favourites);
       return;
     }
     if (!playerRef.current) {
@@ -184,7 +184,7 @@ export function MusicPlayer({
     }
     if (playing) playerRef.current.pauseVideo();
     else playerRef.current.playVideo();
-  }, [music.lastTrack, music.queue, playTrack, playing]);
+  }, [music.lastTrack, music.queue, music.favourites, notify, playTrack, playing]);
 
   const stop = useCallback(() => {
     playerRef.current?.stopVideo();
@@ -226,7 +226,7 @@ export function MusicPlayer({
       if (response.status === 501 || payload.configured === false) {
         setSearchConfigured(false);
         setResults([]);
-        notify("Search ke liye free YouTube key chahiye — neeche playlists aur link paste se gaane chalenge.");
+        notify("Search ke liye free YouTube key chahiye.");
         return;
       }
       setSearchConfigured(true);
@@ -299,17 +299,12 @@ export function MusicPlayer({
       playerRef.current?.pauseVideo();
       setPlaying(false);
       notify("Music band kar diya.");
-    } else if (command.kind === "playlist") {
-      const playlist = curatedPlaylistById(command.playlistId);
-      if (playlist) {
-        notify(`${playlist.name} playlist laga di 🎵`);
-        void playTrack(playlist.tracks[0], playlist.tracks);
-      }
     } else if (command.kind === "search") {
       setSearchQuery(command.query);
       void runSearch(command.query, true);
     } else if (command.kind === "import") {
       setImportInput(command.input);
+      setImportOpen(true);
       void runImport(command.input);
     }
   }, [command, notify, playTrack, runSearch, runImport]);
@@ -322,14 +317,14 @@ export function MusicPlayer({
     if (focusRunning) {
       if (currentRef.current && playerRef.current) playerRef.current.playVideo();
       else {
-        const playlist = curatedPlaylistById("focus") ?? CURATED_PLAYLISTS[0];
-        void playTrack(music.lastTrack ?? playlist.tracks[0],
-          music.queue.length ? music.queue : playlist.tracks);
+        const start = music.lastTrack ?? music.queue[0] ?? music.favourites[0];
+        if (start) void playTrack(start, music.queue.length ? music.queue : music.favourites);
+        else notify("Focus music ke liye pehle search karke koi gaana lagao 🎵");
       }
     } else {
       playerRef.current?.pauseVideo();
     }
-  }, [focusRunning, music.focusWithMusic, music.lastTrack, music.queue, playTrack]);
+  }, [focusRunning, music.focusWithMusic, music.lastTrack, music.queue, music.favourites, notify, playTrack]);
 
   const addToQueue = (track: MusicTrack) => {
     if (music.queue.some((t) => t.videoId === track.videoId)) {
@@ -398,30 +393,6 @@ export function MusicPlayer({
     setImportInput("");
   };
 
-  const playPastedLink = async () => {
-    const videoId = parseYouTubeLink(linkInput);
-    if (!videoId) {
-      notify("Ye YouTube link samajh nahi aaya. Poora link paste karo.");
-      return;
-    }
-    let track: MusicTrack = { videoId, title: "YouTube track", channel: "" };
-    try {
-      const response = await fetch(
-        `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`,
-      );
-      if (response.ok) {
-        const data = await response.json() as { title?: string; author_name?: string; thumbnail_url?: string };
-        track = {
-          videoId,
-          title: data.title ?? track.title,
-          channel: data.author_name ?? "",
-          thumbnail: data.thumbnail_url,
-        };
-      }
-    } catch { /* title fallback stays */ }
-    setLinkInput("");
-    void playTrack(track, [track, ...music.queue.filter((t) => t.videoId !== videoId)]);
-  };
 
   const isFavourite = (track: MusicTrack) =>
     music.favourites.some((t) => t.videoId === track.videoId);
@@ -485,74 +456,8 @@ export function MusicPlayer({
                 Search abhi band hai kyunki free YouTube API key nahi lagi hai. Key lagane ke liye:
                 Google Cloud Console → YouTube Data API v3 enable karo → API key banao → Vercel
                 project settings mein <code>YOUTUBE_API_KEY</code> naam se add karke redeploy karo.
-                Tab tak neeche wali playlists aur link paste karke koi bhi gaana chalega.
+                
               </p>
-            )}
-            <div className="music-link-form">
-              <Link2 size={15} />
-              <input
-                value={linkInput}
-                onChange={(e) => setLinkInput(e.target.value)}
-                placeholder="Ya YouTube link paste karo…"
-                aria-label="Paste a YouTube link"
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void playPastedLink(); } }}
-              />
-              <button className="outline-button" type="button" onClick={() => void playPastedLink()}>Play</button>
-            </div>
-            <form
-              className="music-link-form music-import-form"
-              onSubmit={(e) => { e.preventDefault(); void runImport(importInput); }}
-            >
-              <Download size={15} />
-              <input
-                value={importInput}
-                onChange={(e) => setImportInput(e.target.value)}
-                placeholder="YouTube playlist import karo — playlist ka link paste karo…"
-                aria-label="Paste a YouTube playlist link to import"
-              />
-              <button className="outline-button" type="submit" disabled={importing || !importInput.trim()}>
-                {importing ? "Import ho raha hai…" : "Import"}
-              </button>
-            </form>
-            {importConfigured === false && (
-              <p className="music-key-note">
-                Playlist import aur search dono ke liye free YouTube API key chahiye.
-                Google Cloud Console → YouTube Data API v3 enable karo → API key banao →
-                Vercel project settings mein <code>YOUTUBE_API_KEY</code> naam se add karke
-                redeploy karo. Tab tak single gaane ka link paste karke aur neeche wali
-                playlists se music chalega.
-              </p>
-            )}
-            {pendingImport && (
-              <div className="music-import-pending" role="status">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={trackThumbnail(pendingImport.tracks[0])} alt="" loading="lazy" />
-                <span className="music-import-meta">
-                  <b>{pendingImport.name}</b>
-                  <small>
-                    {pendingImport.tracks.length} gaane
-                    {pendingImport.skipped > 0 ? ` · ${pendingImport.skipped} skip hue (private/embed band)` : ""}
-                    {pendingImport.truncated ? " · pehle 200 liye hain" : ""}
-                  </small>
-                </span>
-                <span className="music-import-actions">
-                  <button className="primary-button" type="button" onClick={() => importToQueue(true)}>
-                    <Play size={14} /> Play + queue
-                  </button>
-                  <button className="outline-button" type="button" onClick={() => importToQueue(false)}>
-                    <ListPlus size={14} /> Queue mein daalo
-                  </button>
-                  <button className="outline-button" type="button" onClick={saveImportedPlaylist}>
-                    <Download size={14} /> Playlist save karo
-                  </button>
-                  <button className="outline-button" type="button" onClick={importToFavourites}>
-                    <Heart size={14} /> Favourites
-                  </button>
-                  <button className="music-mini-icon" type="button" aria-label="Cancel import" onClick={() => setPendingImport(null)}>
-                    <X size={15} />
-                  </button>
-                </span>
-              </div>
             )}
             {results.length > 0 && (
               <div className="music-results">
@@ -567,24 +472,12 @@ export function MusicPlayer({
             )}
           </section>
 
+          {music.playlists.length > 0 && (
           <section className="surface music-playlists">
             <div className="surface-head">
-              <div><div className="eyebrow">READY-MADE</div><h3>Playlists</h3></div>
+              <div><div className="eyebrow">TUMHARI PLAYLISTS</div><h3>Imported playlists</h3></div>
             </div>
             <div className="music-playlist-grid">
-              {CURATED_PLAYLISTS.map((playlist) => (
-                <button
-                  key={playlist.id}
-                  type="button"
-                  className="music-playlist-card"
-                  onClick={() => void playTrack(playlist.tracks[0], playlist.tracks)}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={trackThumbnail(playlist.tracks[0])} alt="" loading="lazy" />
-                  <span><b>{playlist.name}</b><small>{playlist.note} · {playlist.tracks.length} tracks</small></span>
-                  <Play size={16} />
-                </button>
-              ))}
               {music.playlists.map((playlist) => (
                 <div key={playlist.id} className="music-playlist-card music-playlist-card-saved">
                   <button
@@ -613,10 +506,9 @@ export function MusicPlayer({
                 </div>
               ))}
             </div>
-            {music.playlists.length > 0 && (
-              <p className="music-empty">Imported playlists tumhare account ke saath sync hoti hain.</p>
-            )}
+            <p className="music-empty">Imported playlists tumhare account ke saath sync hoti hain.</p>
           </section>
+          )}
 
           <div className="music-columns">
             <section className="surface">
@@ -652,6 +544,78 @@ export function MusicPlayer({
                 )))}
             </section>
           </div>
+          <section className="surface music-import-footer">
+            <div className="music-import-footer-row">
+              <span className="music-import-footer-copy">
+                <b>Apni YouTube playlist lao</b>
+                <small>Apni playlist ka link daalo, saare gaane PRYSM mein aa jayenge.</small>
+              </span>
+              <button
+                className="outline-button" type="button" aria-expanded={importOpen}
+                onClick={() => setImportOpen((v) => !v)}
+              >
+                <Download size={14} /> {importOpen ? "Band karo" : "Import"}
+              </button>
+            </div>
+            {importOpen && (
+              <>
+            <form
+              className="music-link-form music-import-form"
+              onSubmit={(e) => { e.preventDefault(); void runImport(importInput); }}
+            >
+              <Download size={15} />
+              <input
+                value={importInput}
+                onChange={(e) => setImportInput(e.target.value)}
+                placeholder="YouTube playlist import karo — playlist ka link paste karo…"
+                aria-label="Paste a YouTube playlist link to import"
+              />
+              <button className="outline-button" type="submit" disabled={importing || !importInput.trim()}>
+                {importing ? "Import ho raha hai…" : "Import"}
+              </button>
+            </form>
+            {importConfigured === false && (
+              <p className="music-key-note">
+                Playlist import aur search dono ke liye free YouTube API key chahiye.
+                Google Cloud Console → YouTube Data API v3 enable karo → API key banao →
+                Vercel project settings mein <code>YOUTUBE_API_KEY</code> naam se add karke
+                redeploy karo. 
+              </p>
+            )}
+            {pendingImport && (
+              <div className="music-import-pending" role="status">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={trackThumbnail(pendingImport.tracks[0])} alt="" loading="lazy" />
+                <span className="music-import-meta">
+                  <b>{pendingImport.name}</b>
+                  <small>
+                    {pendingImport.tracks.length} gaane
+                    {pendingImport.skipped > 0 ? ` · ${pendingImport.skipped} skip hue (private/embed band)` : ""}
+                    {pendingImport.truncated ? " · pehle 200 liye hain" : ""}
+                  </small>
+                </span>
+                <span className="music-import-actions">
+                  <button className="primary-button" type="button" onClick={() => importToQueue(true)}>
+                    <Play size={14} /> Play + queue
+                  </button>
+                  <button className="outline-button" type="button" onClick={() => importToQueue(false)}>
+                    <ListPlus size={14} /> Queue mein daalo
+                  </button>
+                  <button className="outline-button" type="button" onClick={saveImportedPlaylist}>
+                    <Download size={14} /> Playlist save karo
+                  </button>
+                  <button className="outline-button" type="button" onClick={importToFavourites}>
+                    <Heart size={14} /> Favourites
+                  </button>
+                  <button className="music-mini-icon" type="button" aria-label="Cancel import" onClick={() => setPendingImport(null)}>
+                    <X size={15} />
+                  </button>
+                </span>
+              </div>
+            )}
+              </>
+            )}
+          </section>
         </div>
         </div>
       )}

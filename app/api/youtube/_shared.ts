@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 // The API key stays server-side (YOUTUBE_API_KEY env var, set in
 // Vercel → Project → Settings → Environment Variables). Without it the
 // routes return 501 { configured: false } and the Music page falls back
-// to curated playlists + paste-a-link.
+// to queue/favourites/imported playlists.
 
 export const NO_STORE = { "Cache-Control": "no-store, max-age=0" };
 

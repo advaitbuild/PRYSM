@@ -305,13 +305,14 @@ test("people are validated and preserved in workspace backups", () => {
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), people: [{ id: "p1", name: "X", monthDay: "99-99" }] }).ok, false);
 });
 
-import { parseYouTubeLink, parseYouTubePlaylistLink, sanitizeMusicState, CURATED_PLAYLISTS } from "../../lib/music.ts";
+import { parseYouTubeLink, parseYouTubePlaylistLink, sanitizeMusicState } from "../../lib/music.ts";
 import { normalizeHomeLayout, DEFAULT_HOME_ORDER } from "../../lib/home-layout.ts";
 
-test("command palette parses music search, playlist and stop commands", () => {
+test("command palette parses music search, shortcuts and stop commands", () => {
   assert.deepEqual(parseCommand("music tum hi ho"), { kind: "music-search", query: "tum hi ho", label: "Play “tum hi ho” on Music" });
-  assert.equal(parseCommand("music lofi")?.playlistId, "lofi");
-  assert.equal(parseCommand("music bollywood")?.playlistId, "bollywood");
+  assert.deepEqual(parseCommand("music lofi"), { kind: "music-search", query: "lofi hip hop radio", label: "Play lofi · YouTube search" });
+  assert.equal(parseCommand("music bollywood")?.query, "bollywood songs");
+  assert.equal(parseCommand("music punjabi")?.query, "punjabi songs");
   assert.equal(parseCommand("music band karo")?.kind, "music-stop");
   assert.equal(parseCommand("music stop")?.kind, "music-stop");
   assert.equal(parseCommand("music")?.view, "Music");
@@ -342,7 +343,6 @@ test("music state sanitizes old and malformed payloads", () => {
   assert.equal(state.lastTrack?.videoId, "jfKfPfyJRdk");
   assert.equal(state.volume, 100);
   assert.equal(state.focusWithMusic, true);
-  for (const playlist of CURATED_PLAYLISTS) assert.ok(playlist.tracks.length > 0);
 });
 
 test("music is validated and defaulted in workspace backups", () => {

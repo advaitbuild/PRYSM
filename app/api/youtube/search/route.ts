@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // YouTube search proxy. The API key stays server-side (YOUTUBE_API_KEY env
 // var, set in Vercel → Project → Settings → Environment Variables). Without
 // it we return 501 { configured: false } and the Music page falls back to
-// curated playlists + paste-a-link.
+// queue/favourites/imported playlists.
 
 type SearchItem = {
   id?: { videoId?: string };

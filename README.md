@@ -63,20 +63,21 @@ day summary, a home strip (within 7 days), Reminders and the bell (within
 
 The **Music** section (3rd in the sidebar) plays any song from YouTube inside
 PRYSM (IFrame Player API, youtube-nocookie embeds) with a mini-player fixed
-to the bottom of the screen across sections and scrolling, queue, favourites
-and curated Lo-fi / Bollywood / Focus / Punjabi playlists. Queue, favourites,
+to the bottom of the screen across sections and scrolling. Search any
+song, or import your own YouTube playlists. Queue, favourites,
 imported playlists, last track, volume and the "focus ke saath music" toggle
 sync in the workspace payload (`music`, additive and backward compatible).
 Command palette: `music tum hi ho`, `music lofi`, `music band karo`,
 `music import <playlist link>`.
 
-In-app **search** and **playlist import** (paste a YouTube playlist link on
-the Music page to add its tracks to the queue, favourites, or save it as a
+In-app **search** and **playlist import** (the slim "Apni YouTube playlist
+lao" import row at the end of the Music page adds a playlist's tracks to
+the queue, favourites, or saves it as a
 PRYSM playlist; up to 200 tracks, private/deleted/non-embeddable videos
 skipped) need a free YouTube Data API v3 key, kept server-side: create a key
 in Google Cloud Console (enable *YouTube Data API v3*), then add it in
 Vercel → Project → Settings → Environment Variables as `YOUTUBE_API_KEY`
 and redeploy. The routes (`app/api/youtube/search`,
 `app/api/youtube/playlist`) require sign-in and never expose the key to the
-browser. Without the key, curated playlists and paste-a-YouTube-link
-playback still work, and the Music page explains the setup.
+browser. Without the key, search/import stay off and the Music page
+explains the setup; queue, favourites and imported playlists still play.
