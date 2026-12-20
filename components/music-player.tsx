@@ -85,9 +85,9 @@ export function MusicPlayer({
   const [pendingImport, setPendingImport] = useState<
     (Omit<ImportedPlaylist, "id"> & { skipped: number; truncated: boolean }) | null
   >(null);
-  const [mood, setMood] = useState<MusicMood>("tumhare-liye");
+  const [mood, setMood] = useState<MusicMood>("for-you");
   const [recommendations, setRecommendations] = useState<MusicTrack[]>([]);
-  const [recoLabel, setRecoLabel] = useState("Tumhare liye");
+  const [recoLabel, setRecoLabel] = useState("For you");
   const [recoLoading, setRecoLoading] = useState(false);
   const [recoConfigured, setRecoConfigured] = useState<boolean | null>(null);
   const [related, setRelated] = useState<MusicTrack[]>([]);
@@ -151,10 +151,10 @@ export function MusicPlayer({
           setPlaying(false);
           if (errorSkipsRef.current < 3 && queueRef.current.length > 1) {
             errorSkipsRef.current += 1;
-            notify("Ye gaana yahan nahi chal sakta, agla laga raha hoon.");
+            notify("This track cannot play here. Skipping to the next one.");
             void playNextRef.current();
           } else {
-            notify("Ye gaana PRYSM mein nahi chal sakta (embed band hai). Dusra try karo.");
+            notify("This track cannot play inside PRYSM (embedding is disabled). Try another.");
           }
         },
       },
@@ -194,7 +194,7 @@ export function MusicPlayer({
   const togglePlay = useCallback(() => {
     if (!currentRef.current) {
       const start = music.lastTrack ?? music.queue[0] ?? music.favourites[0];
-      if (!start) { notify("Pehle search karke koi gaana lagao 🎵"); return; }
+      if (!start) { notify("Search for a song first 🎵"); return; }
       void playTrack(start, music.queue.length ? music.queue : music.favourites);
       return;
     }
@@ -248,12 +248,12 @@ export function MusicPlayer({
     const state = musicRef.current;
     const personalSeeds = deriveRecommendationSeeds(state);
     const moodQuery = MUSIC_MOODS.find((m) => m.id === nextMood)?.query ?? "";
-    const seeds = nextMood === "tumhare-liye"
+    const seeds = nextMood === "for-you"
       ? (personalSeeds.length ? personalSeeds : POPULAR_SEED_QUERIES.slice(0, 3))
       : [moodQuery, ...personalSeeds.slice(0, 1)];
-    const label = nextMood === "tumhare-liye"
-      ? (personalSeeds.length ? "Tumhare liye" : "Popular abhi")
-      : (MUSIC_MOODS.find((m) => m.id === nextMood)?.label ?? "Tumhare liye");
+    const label = nextMood === "for-you"
+      ? (personalSeeds.length ? "For you" : "Popular now")
+      : (MUSIC_MOODS.find((m) => m.id === nextMood)?.label ?? "For you");
     const key = recommendationCacheKey(nextMood, seeds);
     if (!refresh && recoLoadedKeyRef.current === key && recommendations.length) return;
     recoLoadedKeyRef.current = key;
@@ -276,7 +276,7 @@ export function MusicPlayer({
       }
       setRecoConfigured(true);
       if (!response.ok) {
-        if (payload.error === "quota") notify("YouTube ki aaj ki limit khatam ho gayi. Recommendations kal fresh milengi.");
+        if (payload.error === "quota") notify("YouTube's daily limit is reached. Recommendations will refresh tomorrow.");
         return;
       }
       const tracks = Array.isArray(payload.results) ? payload.results : [];
@@ -311,15 +311,15 @@ export function MusicPlayer({
       if (response.status === 501 || payload.configured === false) {
         setSearchConfigured(false);
         setResults([]);
-        notify("Search ke liye free YouTube key chahiye.");
+        notify("Search needs the free YouTube API key.");
         return;
       }
       setSearchConfigured(true);
       const found = Array.isArray(payload.results) ? payload.results : [];
       setResults(found);
-      if (!found.length) notify("Kuch nahi mila. Dusra naam try karo.");
+      if (!found.length) notify("Nothing found. Try a different name.");
       else if (autoplayFirst) void playTrack(found[0], found);
-      // "Isse milta-julta": related recommendations from the top result.
+      // "More like this": related recommendations from the top result.
       if (found.length) {
         const top = found[0];
         const relatedSeeds = [
@@ -330,14 +330,14 @@ export function MusicPlayer({
           .then(({ response: relResponse, payload: relPayload }) => {
             if (!relResponse.ok || !Array.isArray(relPayload.results)) return;
             const exclude = new Set([...found.map((t) => t.videoId), ...ownedTrackIds(musicRef.current)]);
-            setRelated(dedupeRecommendations(relPayload.results, exclude, 8));
+            setRelated(dedupeRecommendations(relPayload.results, exclude, 4));
           })
           .catch(() => { /* related is optional */ });
       } else {
         setRelated([]);
       }
     } catch {
-      notify("Search nahi ho paya. Connection check karke phir try karo.");
+      notify("Search failed. Check your connection and try again.");
     } finally {
       setSearching(false);
     }
@@ -365,7 +365,7 @@ export function MusicPlayer({
   const runImport = useCallback(async (input: string) => {
     const playlistId = parseYouTubePlaylistLink(input);
     if (!playlistId) {
-      notify("Ye playlist link samajh nahi aaya. YouTube playlist ka poora link paste karo.");
+      notify("That playlist link was not recognised. Paste the full YouTube playlist link.");
       return;
     }
     setImporting(true);
@@ -381,19 +381,19 @@ export function MusicPlayer({
       };
       if (response.status === 501 || payload.configured === false) {
         setImportConfigured(false);
-        notify("Playlist import ke liye free YouTube key chahiye — search wala hi key lagega.");
+        notify("Playlist import needs the free YouTube API key — the same key used for search.");
         return;
       }
       setImportConfigured(true);
       if (!response.ok || !payload.playlist) {
         notify(
           payload.error === "playlist-not-found"
-            ? "Ye playlist nahi mili — private ya delete ho gayi hogi. Public playlist ka link do."
+            ? "Playlist not found — it may be private or deleted. Use a public playlist link."
             : payload.error === "playlist-empty"
-              ? "Is playlist mein chalane layak gaane nahi mile."
+              ? "No playable tracks found in this playlist."
               : payload.error === "quota"
-                ? "YouTube ki aaj ki limit khatam ho gayi. Kal phir try karo."
-                : "Playlist import nahi ho paya. Link check karke phir try karo.",
+                ? "YouTube's daily limit is reached. Try again tomorrow."
+                : "Playlist import failed. Check the link and try again.",
         );
         return;
       }
@@ -404,9 +404,9 @@ export function MusicPlayer({
         skipped: payload.skipped ?? 0,
         truncated: payload.truncated === true,
       });
-      notify(`Playlist mil gayi · ${payload.playlist.name} · ${payload.playlist.tracks.length} gaane`);
+      notify(`Playlist found · ${payload.playlist.name} · ${payload.playlist.tracks.length} tracks`);
     } catch {
-      notify("Playlist import nahi ho paya. Connection check karke phir try karo.");
+      notify("Playlist import failed. Check your connection and try again.");
     } finally {
       setImporting(false);
     }
@@ -419,7 +419,7 @@ export function MusicPlayer({
     if (command.kind === "stop") {
       playerRef.current?.pauseVideo();
       setPlaying(false);
-      notify("Music band kar diya.");
+      notify("Music stopped.");
     } else if (command.kind === "search") {
       setSearchQuery(command.query);
       void runSearch(command.query, true);
@@ -428,9 +428,9 @@ export function MusicPlayer({
       setImportOpen(true);
       void runImport(command.input);
     } else if (command.kind === "recommend") {
-      setMood("tumhare-liye");
+      setMood("for-you");
       recoLoadedKeyRef.current = "";
-      void loadRecommendations("tumhare-liye", true);
+      void loadRecommendations("for-you", true);
       window.setTimeout(() => {
         document.getElementById("music-recommendations")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 80);
@@ -447,7 +447,7 @@ export function MusicPlayer({
       else {
         const start = music.lastTrack ?? music.queue[0] ?? music.favourites[0];
         if (start) void playTrack(start, music.queue.length ? music.queue : music.favourites);
-        else notify("Focus music ke liye pehle search karke koi gaana lagao 🎵");
+        else notify("Search for a song first to use focus music 🎵");
       }
     } else {
       playerRef.current?.pauseVideo();
@@ -456,11 +456,11 @@ export function MusicPlayer({
 
   const addToQueue = (track: MusicTrack) => {
     if (music.queue.some((t) => t.videoId === track.videoId)) {
-      notify("Ye gaana queue mein pehle se hai.");
+      notify("This track is already in the queue.");
       return;
     }
     setMusic((previous) => ({ ...previous, queue: [...previous.queue, track] }));
-    notify("Queue mein add ho gaya · " + track.title);
+    notify("Added to queue · " + track.title);
   };
 
   const toggleFavourite = (track: MusicTrack) => {
@@ -471,7 +471,7 @@ export function MusicPlayer({
         ? previous.favourites.filter((t) => t.videoId !== track.videoId)
         : [track, ...previous.favourites],
     }));
-    notify(isFavourite ? "Favourites se hata diya." : "Favourite bana diya ❤️");
+    notify(isFavourite ? "Removed from favourites." : "Added to favourites ❤️");
   };
 
   const mergeTracks = (existing: MusicTrack[], incoming: MusicTrack[], max: number) => {
@@ -487,7 +487,7 @@ export function MusicPlayer({
     } else {
       setMusic((previous) => ({ ...previous, queue: merged }));
     }
-    notify(`Queue mein ${pendingImport.tracks.length} gaane add ho gaye 🎵`);
+    notify(`Added ${pendingImport.tracks.length} tracks to the queue 🎵`);
     setPendingImport(null);
     setImportInput("");
   };
@@ -505,7 +505,7 @@ export function MusicPlayer({
       ...previous,
       playlists: [saved, ...previous.playlists.filter((p) => p.sourcePlaylistId !== saved.sourcePlaylistId)].slice(0, 50),
     }));
-    notify(`Playlist save ho gayi · ${saved.name}`);
+    notify(`Playlist saved · ${saved.name}`);
     setPendingImport(null);
     setImportInput("");
   };
@@ -516,7 +516,7 @@ export function MusicPlayer({
       ...previous,
       favourites: mergeTracks(pendingImport.tracks, previous.favourites, 500),
     }));
-    notify(`${pendingImport.tracks.length} gaane favourites mein add ho gaye ❤️`);
+    notify(`Added ${pendingImport.tracks.length} tracks to favourites ❤️`);
     setPendingImport(null);
     setImportInput("");
   };
@@ -545,13 +545,13 @@ export function MusicPlayer({
   return (
     <>
       {view === "Music" && (
-        <div className="page-content page-view-enter">
+        <div className="page-content page-view-enter music-page-content">
         <div className="music-page">
           <div className="page-heading">
             <div>
-              <div className="eyebrow">SUNO, KAAM KARO</div>
+              <div className="eyebrow">LISTEN WHILE YOU WORK</div>
               <h1>Music</h1>
-              <p>Koi bhi gaana YouTube se, seedha PRYSM ke andar.</p>
+              <p>Any song from YouTube, right inside PRYSM.</p>
             </div>
             <label className="music-focus-toggle">
               <input
@@ -559,7 +559,7 @@ export function MusicPlayer({
                 checked={music.focusWithMusic}
                 onChange={(e) => setMusic((previous) => ({ ...previous, focusWithMusic: e.target.checked }))}
               />
-              Focus ke saath music
+              Music with focus
             </label>
           </div>
 
@@ -592,7 +592,7 @@ export function MusicPlayer({
                       setSuggestIndex((i) => Math.max(i - 1, -1));
                     }
                   }}
-                  placeholder="Gaana search karo — tum hi ho, pasoori, lofi…"
+                  placeholder="Search songs — artists, titles, lofi…"
                   aria-label="Search songs on YouTube"
                   role="combobox"
                   aria-expanded={suggestOpen && suggestions.length > 0}
@@ -625,14 +625,14 @@ export function MusicPlayer({
                 )}
               </span>
               <button className="primary-button" type="submit" disabled={searching}>
-                {searching ? "Dhoondh raha hoon…" : "Search"}
+                {searching ? "Searching…" : "Search"}
               </button>
             </form>
             {searchConfigured === false && (
               <p className="music-key-note">
-                Search abhi band hai kyunki free YouTube API key nahi lagi hai. Key lagane ke liye:
-                Google Cloud Console → YouTube Data API v3 enable karo → API key banao → Vercel
-                project settings mein <code>YOUTUBE_API_KEY</code> naam se add karke redeploy karo.
+                Search is off because the free YouTube API key is not set. To add it:
+                Google Cloud Console → enable YouTube Data API v3 → create an API key → add it
+                in Vercel project settings as <code>YOUTUBE_API_KEY</code> and redeploy.
                 
               </p>
             )}
@@ -649,7 +649,7 @@ export function MusicPlayer({
             )}
             {related.length > 0 && (
               <div className="music-results music-related">
-                <div className="eyebrow">ISSE MILTA-JULTA</div>
+                <div className="eyebrow">MORE LIKE THIS</div>
                 {related.map((track) => trackRow(track, (
                   <>
                     <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
@@ -671,7 +671,7 @@ export function MusicPlayer({
                 onClick={() => { recoLoadedKeyRef.current = ""; void loadRecommendations(mood, true); }}
               >
                 <RefreshCw size={14} className={recoLoading ? "is-spinning" : ""} />
-                {recoLoading ? "La raha hoon…" : "Aur dikhao"}
+                {recoLoading ? "Loading…" : "Show more"}
               </button>
             </div>
             <div className="music-mood-chips" role="tablist" aria-label="Recommendation mood">
@@ -690,20 +690,20 @@ export function MusicPlayer({
             </div>
             {recoConfigured === false ? (
               <p className="music-key-note">
-                Recommendations ke liye free YouTube API key chahiye. Google Cloud Console →
-                YouTube Data API v3 enable karo → API key banao → Vercel project settings mein
-                {" "}<code>YOUTUBE_API_KEY</code> naam se add karke redeploy karo.
+                Recommendations need the free YouTube API key. Google Cloud Console →
+                enable YouTube Data API v3 → create an API key → add it in Vercel
+                project settings as{" "}<code>YOUTUBE_API_KEY</code> and redeploy.
               </p>
             ) : recoLoading && recommendations.length === 0 ? (
-              <p className="music-empty">Tumhare liye gaane dhoondh raha hoon…</p>
+              <p className="music-empty">Finding songs for you…</p>
             ) : recommendations.length === 0 ? (
               <p className="music-empty">
-                Abhi recommendations nahi mile. Koi gaana search karke chalao ya favourite karo —
-                phir yahan tumhare taste ke hisaab se gaane aayenge.
+                No recommendations yet. Search, play or favourite a few songs and
+                suggestions based on your taste will appear here.
               </p>
             ) : (
               <div className="music-reco-grid">
-                {recommendations.map((track) => (
+                {recommendations.slice(0, 8).map((track) => (
                   <div key={track.videoId} className={`music-reco-card ${current?.videoId === track.videoId ? "is-current" : ""}`}>
                     <button
                       type="button" className="music-reco-play"
@@ -730,13 +730,46 @@ export function MusicPlayer({
             )}
           </section>
 
-          {music.playlists.length > 0 && (
-          <section className="surface music-playlists">
-            <div className="surface-head">
-              <div><div className="eyebrow">TUMHARI PLAYLISTS</div><h3>Imported playlists</h3></div>
-            </div>
-            <div className="music-playlist-grid">
-              {music.playlists.map((playlist) => (
+          <div className="music-columns">
+            <section className="surface">
+              <div className="surface-head">
+                <div><div className="eyebrow">UP NEXT</div><h3>Queue</h3></div>
+                {music.queue.length > 0 && (
+                  <button className="text-action" onClick={() => setMusic((p) => ({ ...p, queue: [] }))}>Clear</button>
+                )}
+              </div>
+              {music.queue.length === 0
+                ? <p className="music-empty">The queue is empty. Play a playlist or add songs from search.</p>
+                : <div className="music-scroll-list">{music.queue.map((track, index) => trackRow(track, (
+                  <>
+                    <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                    <button
+                      type="button" aria-label="Remove from queue"
+                      onClick={() => setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) }))}
+                    ><Trash2 size={15} /></button>
+                  </>
+                )))}</div>}
+            </section>
+            <section className="surface">
+              <div className="surface-head">
+                <div><div className="eyebrow">CLOSE TO YOUR HEART</div><h3>Favourites</h3></div>
+              </div>
+              {music.favourites.length === 0
+                ? <p className="music-empty">No favourites yet. Tap the heart on any song.</p>
+                : <div className="music-scroll-list">{music.favourites.map((track) => trackRow(track, (
+                  <>
+                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
+                    <button type="button" aria-label="Remove favourite" className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                  </>
+                )))}</div>}
+            </section>
+            <section className="surface music-playlists-col">
+              <div className="surface-head">
+                <div><div className="eyebrow">YOUR PLAYLISTS</div><h3>Imported</h3></div>
+              </div>
+              {music.playlists.length === 0
+                ? <p className="music-empty">No imported playlists yet. Use the import row below to bring one in.</p>
+                : <div className="music-scroll-list music-playlist-list">{music.playlists.map((playlist) => (
                 <div key={playlist.id} className="music-playlist-card music-playlist-card-saved">
                   <button
                     type="button"
@@ -758,61 +791,24 @@ export function MusicPlayer({
                         ...previous,
                         playlists: previous.playlists.filter((p) => p.id !== playlist.id),
                       }));
-                      notify("Playlist hata di · " + playlist.name);
+                      notify("Playlist removed · " + playlist.name);
                     }}
                   ><Trash2 size={14} /></button>
                 </div>
-              ))}
-            </div>
-            <p className="music-empty">Imported playlists tumhare account ke saath sync hoti hain.</p>
-          </section>
-          )}
-
-          <div className="music-columns">
-            <section className="surface">
-              <div className="surface-head">
-                <div><div className="eyebrow">UP NEXT</div><h3>Queue</h3></div>
-                {music.queue.length > 0 && (
-                  <button className="text-action" onClick={() => setMusic((p) => ({ ...p, queue: [] }))}>Clear</button>
-                )}
-              </div>
-              {music.queue.length === 0
-                ? <p className="music-empty">Queue khaali hai. Playlist lagao ya search se gaane add karo.</p>
-                : music.queue.map((track, index) => trackRow(track, (
-                  <>
-                    <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
-                    <button
-                      type="button" aria-label="Remove from queue"
-                      onClick={() => setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) }))}
-                    ><Trash2 size={15} /></button>
-                  </>
-                )))}
-            </section>
-            <section className="surface">
-              <div className="surface-head">
-                <div><div className="eyebrow">DIL KE PAAS</div><h3>Favourites</h3></div>
-              </div>
-              {music.favourites.length === 0
-                ? <p className="music-empty">Abhi koi favourite nahi. Gaane pe dil wala button dabao.</p>
-                : music.favourites.map((track) => trackRow(track, (
-                  <>
-                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label="Remove favourite" className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
-                  </>
-                )))}
+              ))}</div>}
             </section>
           </div>
           <section className="surface music-import-footer">
             <div className="music-import-footer-row">
               <span className="music-import-footer-copy">
-                <b>Apni YouTube playlist lao</b>
-                <small>Apni playlist ka link daalo, saare gaane PRYSM mein aa jayenge.</small>
+                <b>Import your YouTube playlist</b>
+                <small>Paste a playlist link and every track comes into PRYSM.</small>
               </span>
               <button
                 className="outline-button" type="button" aria-expanded={importOpen}
                 onClick={() => setImportOpen((v) => !v)}
               >
-                <Download size={14} /> {importOpen ? "Band karo" : "Import"}
+                <Download size={14} /> {importOpen ? "Close" : "Import"}
               </button>
             </div>
             {importOpen && (
@@ -825,19 +821,19 @@ export function MusicPlayer({
               <input
                 value={importInput}
                 onChange={(e) => setImportInput(e.target.value)}
-                placeholder="YouTube playlist import karo — playlist ka link paste karo…"
+                placeholder="Paste a YouTube playlist link…"
                 aria-label="Paste a YouTube playlist link to import"
               />
               <button className="outline-button" type="submit" disabled={importing || !importInput.trim()}>
-                {importing ? "Import ho raha hai…" : "Import"}
+                {importing ? "Importing…" : "Import"}
               </button>
             </form>
             {importConfigured === false && (
               <p className="music-key-note">
-                Playlist import aur search dono ke liye free YouTube API key chahiye.
-                Google Cloud Console → YouTube Data API v3 enable karo → API key banao →
-                Vercel project settings mein <code>YOUTUBE_API_KEY</code> naam se add karke
-                redeploy karo. 
+                Playlist import and search both need the free YouTube API key.
+                Google Cloud Console → enable YouTube Data API v3 → create an API key →
+                add it in Vercel project settings as <code>YOUTUBE_API_KEY</code> and
+                redeploy. 
               </p>
             )}
             {pendingImport && (
@@ -847,9 +843,9 @@ export function MusicPlayer({
                 <span className="music-import-meta">
                   <b>{pendingImport.name}</b>
                   <small>
-                    {pendingImport.tracks.length} gaane
-                    {pendingImport.skipped > 0 ? ` · ${pendingImport.skipped} skip hue (private/embed band)` : ""}
-                    {pendingImport.truncated ? " · pehle 200 liye hain" : ""}
+                    {pendingImport.tracks.length} tracks
+                    {pendingImport.skipped > 0 ? ` · ${pendingImport.skipped} skipped (private or embedding disabled)` : ""}
+                    {pendingImport.truncated ? " · first 200 imported" : ""}
                   </small>
                 </span>
                 <span className="music-import-actions">
@@ -857,10 +853,10 @@ export function MusicPlayer({
                     <Play size={14} /> Play + queue
                   </button>
                   <button className="outline-button" type="button" onClick={() => importToQueue(false)}>
-                    <ListPlus size={14} /> Queue mein daalo
+                    <ListPlus size={14} /> Add to queue
                   </button>
                   <button className="outline-button" type="button" onClick={saveImportedPlaylist}>
-                    <Download size={14} /> Playlist save karo
+                    <Download size={14} /> Save playlist
                   </button>
                   <button className="outline-button" type="button" onClick={importToFavourites}>
                     <Heart size={14} /> Favourites

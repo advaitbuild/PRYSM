@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, LoaderCircle } from "lucide-react";
+import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, LoaderCircle, ArrowUpRight } from "lucide-react";
 
 type Module = "calendar" | "gmail" | "drive" | "tasks" | "sheets" | "docs" | "contacts";
 // Google API payloads are dynamic JSON; keep the shape flexible at this boundary.
@@ -17,8 +17,8 @@ const modules: { id: Module; label: string; icon: typeof CalendarDays; subtitle:
   { id: "docs", label: "Docs", icon: FileText, subtitle: "Documents" },
   { id: "contacts", label: "Contacts", icon: Contact, subtitle: "People and contact details" },
 ];
-const inputStyle: React.CSSProperties = { width: "100%", background: "rgba(255,255,255,.045)", color: "inherit", border: "1px solid var(--line,rgba(255,255,255,.12))", borderRadius: 10, padding: "11px 12px", outline: "none", minWidth: 0 };
-const buttonStyle: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid var(--line,rgba(255,255,255,.14))", borderRadius: 10, padding: "9px 12px", background: "rgba(255,255,255,.06)", color: "inherit", cursor: "pointer", fontSize: 12, fontWeight: 600 };
+const inputStyle: React.CSSProperties = { width: "100%", background: "var(--paper)", color: "inherit", border: "1px solid var(--line)", borderRadius: 10, padding: "11px 12px", outline: "none", minWidth: 0 };
+const buttonStyle: React.CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7, border: "1px solid var(--line)", borderRadius: 10, padding: "9px 12px", background: "var(--surface-hover)", color: "inherit", cursor: "pointer", fontSize: 12, fontWeight: 600 };
 const muted: React.CSSProperties = { opacity: .58, fontSize: 12 };
 
 function decodeBody(data?: string, mimeType = "text/plain") {
@@ -80,6 +80,16 @@ export default function GoogleCommandCentre() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [allDay, setAllDay] = useState(false);
   const [form, setForm] = useState({ title: "", to: "", subject: "", message: "", start: "", end: "", location: "", due: "" });
+  const [connection, setConnection] = useState<{ connected: boolean; email: string | null; services: string[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/google/status", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (!cancelled && data) setConnection({ connected: Boolean(data.connected), email: data.email ?? null, services: data.services ?? [] }); })
+      .catch(() => { /* status is decorative here; module views surface real errors */ });
+    return () => { cancelled = true; };
+  }, []);
 
   const current = modules.find(m => m.id === active)!;
   const api = useCallback(async (params: Record<string, string>) => {
@@ -236,16 +246,37 @@ export default function GoogleCommandCentre() {
 
   return <main className="google-command-centre">
     <style jsx global>{`
-      .google-command-centre{--gcc-bg:#f5f4f1;--gcc-panel:#fff;--gcc-card:#fbfaf8;--gcc-line:#e7e4df;--gcc-text:#292824;--gcc-muted:#77746e;--gcc-accent:#786b91;width:100%;max-width:none;height:100dvh;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;margin:0;padding:clamp(16px,2.2vw,30px) clamp(16px,2.6vw,38px) 18px;background:var(--gcc-bg);color:var(--gcc-text)}
-      html[data-theme="dark"] .google-command-centre{--gcc-bg:#1a1b1e;--gcc-panel:#222428;--gcc-card:#25272b;--gcc-line:#383a40;--gcc-text:#eeeef0;--gcc-muted:#a6a6ad;--gcc-accent:#c1b2d9}
+      .google-command-centre{--gcc-bg:var(--bg,#f5f4f1);--gcc-panel:var(--panel,#fff);--gcc-card:var(--surface-hover,#fbfaf8);--gcc-line:var(--line,#e7e4df);--gcc-text:var(--text,#292824);--gcc-muted:var(--muted,#77746e);--gcc-accent:var(--accent,#786b91);--gcc-accent-soft:var(--accent-soft,#efe9f4);--gcc-accent-strong:var(--accent-strong,#5c4a78);--gcc-brass:var(--brass,#a8854f);width:100%;max-width:none;height:100dvh;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;margin:0;padding:clamp(16px,2.2vw,30px) clamp(16px,2.6vw,38px) 18px;background:var(--gcc-bg);color:var(--gcc-text)}
       .google-command-centre *{box-sizing:border-box}
       .gcc-top{flex:none;margin-bottom:16px}
       .gcc-layout{display:flex;flex:1;min-height:0;min-width:0}
-      .gcc-app-picker{display:flex;flex-flow:row nowrap;align-items:stretch;gap:12px;width:100%;max-width:none;margin:0;padding:8px 2px 14px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scroll-snap-type:x proximity}
-      .gcc-app-card{display:flex;align-items:center;gap:13px;text-align:left;flex:0 0 190px;min-width:190px;scroll-snap-align:start;padding:17px;border:1px solid var(--gcc-line);border-radius:13px;background:var(--gcc-panel);color:var(--gcc-text);cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
-      .gcc-app-card:hover{transform:translateY(-2px);border-color:var(--gcc-accent);background:var(--gcc-card)}
-      .gcc-app-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--gcc-accent) 13%,transparent);color:var(--gcc-accent);flex:none}
-      .gcc-app-card strong{display:block;font-size:13px}.gcc-app-card small{display:block;margin-top:3px;color:var(--gcc-muted);font-size:11px}
+      .gcc-picker-wrap{flex:1;min-height:0;display:grid;place-items:center;overflow-y:auto;padding:12px 4px 28px}
+      .gcc-picker{width:min(1020px,100%);margin:auto;text-align:center;animation:gcc-rise .5s cubic-bezier(.22,.8,.28,1) both}
+      @keyframes gcc-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+      .gcc-picker-eyebrow{display:flex;align-items:center;justify-content:center;gap:14px;font-size:10px;font-weight:650;letter-spacing:.32em;text-transform:uppercase;color:var(--gcc-brass)}
+      .gcc-picker-eyebrow:before,.gcc-picker-eyebrow:after{content:"";height:1px;width:44px;background:linear-gradient(90deg,transparent,var(--gcc-brass));opacity:.55}
+      .gcc-picker-eyebrow:after{background:linear-gradient(90deg,var(--gcc-brass),transparent)}
+      .gcc-picker h1{margin:14px 0 0;font-family:var(--serif,Georgia,serif);font-size:clamp(38px,5.4vw,58px);font-weight:560;letter-spacing:-.015em;line-height:1.05;color:var(--gcc-text)}
+      .gcc-picker h1 em{font-style:italic;color:var(--gcc-brass)}
+      .gcc-picker-sub{margin:14px auto 0;max-width:520px;font-size:13.5px;line-height:1.65;color:var(--gcc-muted)}
+      .gcc-picker-status{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:7px 14px;border:1px solid var(--gcc-line);border-radius:999px;background:var(--gcc-panel);font-size:11.5px;color:var(--gcc-muted)}
+      .gcc-picker-status i{width:7px;height:7px;border-radius:50%;background:#7d9b76;box-shadow:0 0 0 3px color-mix(in srgb,#7d9b76 22%,transparent);flex:none}
+      .gcc-picker-status.off i{background:var(--gcc-brass);box-shadow:0 0 0 3px color-mix(in srgb,var(--gcc-brass) 22%,transparent)}
+      .gcc-picker-status b{color:var(--gcc-text);font-weight:650}
+      .gcc-app-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:38px auto 0;padding:0}
+      .gcc-app-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;flex:0 1 228px;min-width:200px;padding:30px 22px 24px;border:1px solid var(--gcc-line);border-radius:18px;background:var(--gcc-panel);color:var(--gcc-text);cursor:pointer;font:inherit;box-shadow:0 8px 26px rgba(60,48,28,.05);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease;animation:gcc-rise .55s cubic-bezier(.22,.8,.28,1) both}
+      .gcc-app-card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--gcc-accent) 55%,var(--gcc-line));background:var(--gcc-card);box-shadow:0 18px 38px rgba(60,48,28,.10)}
+      .gcc-app-card:focus-visible{outline:2px solid var(--gcc-accent);outline-offset:3px}
+      .gcc-app-open{position:absolute;top:14px;right:14px;color:var(--gcc-muted);opacity:0;transform:translate(-3px,3px);transition:opacity .2s ease,transform .2s ease}
+      .gcc-app-card:hover .gcc-app-open{opacity:.85;transform:none}
+      .gcc-app-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--gcc-accent) 28%,var(--gcc-line));background:var(--gcc-accent-soft);color:var(--gcc-accent-strong);flex:none;transition:transform .22s ease}
+      .gcc-app-card:hover .gcc-app-icon{transform:scale(1.06)}
+      .gcc-app-card strong{display:block;margin-top:16px;font-family:var(--serif,Georgia,serif);font-size:19px;font-weight:600;letter-spacing:.005em}
+      .gcc-app-card small{display:block;margin-top:5px;color:var(--gcc-muted);font-size:11.5px;line-height:1.55}
+      .gcc-app-state{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--gcc-line) 70%,transparent);width:100%;justify-content:center;font-size:10px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--gcc-muted)}
+      .gcc-app-state i{width:6px;height:6px;border-radius:50%;background:#7d9b76;flex:none}
+      .gcc-app-state.off i{background:color-mix(in srgb,var(--gcc-muted) 55%,transparent)}
+      @media(prefers-reduced-motion:reduce){.gcc-picker,.gcc-app-card{animation:none}.gcc-app-card,.gcc-app-icon{transition:none}}
       .gcc-panel,.gcc-detail{border:1px solid var(--gcc-line);background:var(--gcc-panel);color:var(--gcc-text);border-radius:15px;min-width:0;min-height:0}
       .gcc-panel{display:flex;flex-direction:column;overflow:hidden}
       .gcc-panel-head{flex:none;padding:14px 18px;border-bottom:1px solid var(--gcc-line)}
@@ -271,27 +302,77 @@ export default function GoogleCommandCentre() {
       html[data-theme="dark"] .gcc-error{background:#3a2827;color:#f0aaa2}
       .gcc-notice{background:#eaf4ed;color:#39714b}
       html[data-theme="dark"] .gcc-notice{background:#26382c;color:#a8d3b1}
-      @media(max-width:900px){.google-command-centre{height:auto;min-height:100dvh;overflow:visible;padding:16px 12px}.gcc-layout{display:block;flex:none;min-height:0}.gcc-app-picker{gap:9px}.gcc-app-card{flex-basis:164px;min-width:164px;padding:13px}.gcc-content{grid-template-columns:1fr;flex:none;min-height:0;overflow:visible}.gcc-list{border-right:0;border-bottom:1px solid var(--gcc-line);max-height:42dvh;min-height:180px}.gcc-detail{margin:10px;max-height:none;min-height:220px}.gcc-search{width:min(190px,38vw)}.gcc-panel-head{padding:12px}.gcc-panel-head p{display:none}}
+      @media(max-width:900px){.google-command-centre{height:auto;min-height:100dvh;overflow:visible;padding:16px 12px}.gcc-layout{display:block;flex:none;min-height:0}.gcc-picker-wrap{overflow:visible;padding:8px 0 22px}.gcc-app-picker{gap:11px;margin-top:30px}.gcc-app-card{flex-basis:calc(50% - 6px);min-width:150px;padding:24px 14px 19px}.gcc-content{grid-template-columns:1fr;flex:none;min-height:0;overflow:visible}.gcc-list{border-right:0;border-bottom:1px solid var(--gcc-line);max-height:42dvh;min-height:180px}.gcc-detail{margin:10px;max-height:none;min-height:220px}.gcc-search{width:min(190px,38vw)}.gcc-panel-head{padding:12px}.gcc-panel-head p{display:none}}
+      @media(max-width:430px){.gcc-app-card{flex-basis:100%;max-width:320px}.gcc-picker h1{font-size:36px}}
       @media(max-width:560px){.gcc-top{align-items:flex-start}.gcc-heading h1{font-size:18px}.gcc-tools{gap:5px}.gcc-tools button{padding:8px}.gcc-search{width:38vw}.gcc-panel-head{align-items:flex-start;flex-direction:column}.gcc-tools{width:100%}.gcc-search{flex:1;width:auto}.gcc-message-body{max-height:55dvh}}
       .gcc-back-apps{align-self:flex-start;margin-top:10px;border:1px solid var(--gcc-line);background:var(--gcc-panel);color:var(--gcc-text);border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer}
       .gcc-heading{display:flex;align-items:center;gap:11px}
+
+      /* Module views (Gmail & siblings): full-width, left-aligned, classy split panes */
+      .gcc-top{width:min(1240px,100%);margin:0 auto 14px}
+      .gcc-heading h1{margin:0;font-family:var(--serif,Georgia,serif);font-size:23px;font-weight:600;letter-spacing:.005em;color:var(--gcc-text)}
+      .gcc-heading p{margin:1px 0 0;font-size:12px;color:var(--gcc-muted)}
+      .gcc-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--gcc-accent) 30%,var(--gcc-line));background:var(--gcc-accent-soft);color:var(--gcc-accent-strong);flex:none}
+      .gcc-layout{width:min(1240px,100%);margin:0 auto}
+      .gcc-panel{flex:1;width:100%;border-radius:18px;box-shadow:var(--shadow,0 10px 32px rgba(84,66,38,.06))}
+      .gcc-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px}
+      .gcc-panel-head h2{margin:0;font-family:var(--serif,Georgia,serif);font-size:20px;font-weight:600}
+      .gcc-panel-head p{margin:2px 0 0;font-size:12px}
+      .gcc-tools{display:flex;align-items:center;gap:8px;flex:1;justify-content:flex-end;min-width:min(340px,100%)}
+      .gcc-search{display:flex;align-items:center;gap:8px;flex:0 1 400px;min-width:180px;border:1px solid var(--gcc-line);border-radius:11px;padding:0 12px;background:var(--paper,var(--gcc-panel));color:var(--gcc-muted)}
+      .gcc-search:focus-within{border-color:var(--gcc-accent)}
+      .gcc-search input{border:0!important;background:transparent!important;padding:10px 0!important;font-size:13px}
+      .gcc-content{grid-template-columns:minmax(320px,5fr) minmax(0,7fr)}
+      .gcc-list{padding:6px 8px;text-align:left}
+      .gcc-item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--gcc-text);font:inherit;cursor:pointer;padding:12px 10px;border-bottom:1px solid color-mix(in srgb,var(--gcc-line) 55%,transparent);border-radius:10px}
+      .gcc-item>svg{flex:none;margin-top:2px;color:var(--gcc-muted)}
+      .gcc-item-main{flex:1;min-width:0;text-align:left}
+      .gcc-item b{display:block;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+      .gcc-item small{display:-webkit-box;font-size:12px;text-align:left}
+      .gcc-subject{color:var(--gcc-text);font-weight:600}
+      .gcc-mail-date{margin-left:auto;padding-top:3px;text-align:right}
+      .gcc-pill{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--gcc-accent-soft);color:var(--gcc-accent-strong)}
+      .gcc-loading,.gcc-empty{display:flex;align-items:center;justify-content:center;gap:9px;padding:52px 18px;text-align:center;font-size:12.5px}
+      .gcc-detail{text-align:left}
+      .gcc-detail h3{font-family:var(--serif,Georgia,serif);font-size:19px;font-weight:600;margin:0 0 6px}
+      .gcc-detail-meta{font-size:12px;margin-bottom:10px}
+      .gcc-mail-meta p{margin:3px 0;font-size:12.5px}
+      .gcc-error,.gcc-notice{flex:none;padding:10px 20px;font-size:12.5px;border-bottom:1px solid var(--gcc-line)}
+      .gcc-form{display:grid;gap:12px;margin-top:14px;text-align:left}
+      .gcc-form label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--gcc-muted)}
+      .gcc-form textarea{min-height:110px;resize:vertical;font:inherit}
+      .gcc-form input,.gcc-form textarea,.gcc-form select{font:inherit;font-size:13px}
     `}</style>
-    <header className="gcc-top">
-      <div className="gcc-heading"><div className="gcc-mark"><current.icon size={20}/></div><div><h1>Google Connect</h1><p>{showAppPicker ? "Your Google apps, together in one place" : current.label + " · Google account"}</p></div></div>
-      {!showAppPicker && <button className="gcc-back-apps" onClick={() => { setShowAppPicker(true); setSelected(null); setDetail(null); setShowComposer(false); window.history.replaceState(null,"","/workspace"); }}>← All Google apps</button>}
-    </header>
-    {showAppPicker ? <div className="gcc-app-picker" aria-label="Google apps">
-      {modules.map(m => <button key={m.id} className="gcc-app-card" onClick={() => { setActive(m.id); setQuery(""); setShowComposer(false); setShowAppPicker(false); window.history.replaceState(null,"","/workspace?module="+m.id); void load(m.id,""); }}>
-        <span className="gcc-app-icon"><m.icon size={19}/></span><span><strong>{m.label}</strong><small>{m.subtitle}</small></span>
-      </button>)}
-    </div> : <div className="gcc-layout">
+    {!showAppPicker && <header className="gcc-top">
+      <div className="gcc-heading"><div className="gcc-mark"><current.icon size={20}/></div><div><h1>Google Connect</h1><p>{current.label + " · Google account"}</p></div></div>
+      <button className="gcc-back-apps" onClick={() => { setShowAppPicker(true); setSelected(null); setDetail(null); setShowComposer(false); window.history.replaceState(null,"","/workspace"); }}>← All Google apps</button>
+    </header>}
+    {showAppPicker ? <div className="gcc-picker-wrap"><div className="gcc-picker">
+      <div className="gcc-picker-eyebrow">Connected Workspace</div>
+      <h1>Google <em>Connect</em></h1>
+      <p className="gcc-picker-sub">Your Google apps, together in one place. Choose one to open it inside PRYSM.</p>
+      {connection && (connection.connected
+        ? <div className="gcc-picker-status"><i/><span><b>{connection.services.length} of {modules.length} services connected</b>{connection.email ? " · " + connection.email : ""}</span></div>
+        : <div className="gcc-picker-status off"><i/><span>Google account not connected yet · <a href="/settings" style={{ textDecoration: "underline" }}>Connect in Settings</a></span></div>)}
+      <div className="gcc-app-picker" aria-label="Google apps">
+        {modules.map((m, index) => {
+          const isConnected = connection?.services.includes(m.id);
+          return <button key={m.id} className="gcc-app-card" style={{ animationDelay: `${0.06 * index + 0.08}s` }} onClick={() => { setActive(m.id); setQuery(""); setShowComposer(false); setShowAppPicker(false); window.history.replaceState(null,"","/workspace?module="+m.id); void load(m.id,""); }}>
+            <span className="gcc-app-open"><ArrowUpRight size={15}/></span>
+            <span className="gcc-app-icon"><m.icon size={23} strokeWidth={1.7}/></span>
+            <strong>{m.label}</strong><small>{m.subtitle}</small>
+            {connection && <span className={"gcc-app-state" + (isConnected ? "" : " off")}><i/>{isConnected ? "Connected" : "Not connected"}</span>}
+          </button>;
+        })}
+      </div>
+    </div></div> : <div className="gcc-layout">
       <section className="gcc-panel">
         <div className="gcc-panel-head">
           <div><h2>{current.label}</h2><p>{current.subtitle}</p></div>
           <div className="gcc-tools">
             <div className="gcc-search"><Search size={14}/><input aria-label={"Search " + current.label} style={inputStyle} placeholder="Search…" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void load(active, query); }}/></div>
             <button style={buttonStyle} aria-label="Refresh" onClick={() => void load(active)}><RefreshCw size={14}/></button>
-            {canCreate && <button style={{ ...buttonStyle, background: "rgba(130,150,255,.16)" }} onClick={() => { setSelected(null); setDetail(null); setEditingId(null); setForm({ title: "", to: "", subject: "", message: "", start: "", end: "", location: "", due: "" }); setShowComposer(true); }}><Plus size={14}/><span>{active === "gmail" ? "Compose" : "New"}</span></button>}
+            {canCreate && <button style={{ ...buttonStyle, background: "var(--accent-soft)", color: "var(--accent-strong)", borderColor: "var(--accent)" }} onClick={() => { setSelected(null); setDetail(null); setEditingId(null); setForm({ title: "", to: "", subject: "", message: "", start: "", end: "", location: "", due: "" }); setShowComposer(true); }}><Plus size={14}/><span>{active === "gmail" ? "Compose" : "New"}</span></button>}
           </div>
         </div>
         {error && <div className="gcc-error" role="alert">{error}{error.toLowerCase().includes("connect google") && <> <a href="/settings" style={{ textDecoration: "underline" }}>Open Settings</a></>}</div>}
@@ -305,7 +386,7 @@ export default function GoogleCommandCentre() {
               return <div key={item.id ?? index} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                 <button className={"gcc-item " + (selected?.id === item.id ? "active" : "")} style={{ flex: 1, minWidth: 0 }} onClick={() => void openItem(item)}>
                   {active === "tasks" ? <span className="gcc-pill">{isDone ? "Done" : "Open"}</span> : active === "calendar" ? <Clock3 size={15} style={{ opacity: .55, marginTop: 1 }}/> : active === "gmail" ? <Mail size={15} style={{ opacity: .55, marginTop: 1 }}/> : active === "contacts" ? <Contact size={15} style={{ opacity: .55, marginTop: 1 }}/> : <FileText size={15} style={{ opacity: .55, marginTop: 1 }}/>}
-                  <span className="gcc-item-main"><b style={{ textDecoration: isDone ? "line-through" : "none" }}>{active === "gmail" ? (item.from || "Unknown sender") : title}</b><small>{active === "gmail" ? title + (subtitle ? " · " + subtitle : "") : subtitle}</small></span>{active === "gmail" && <span className="gcc-mail-date">{item.internalDate ? new Date(Number(item.internalDate)).toLocaleDateString("en-IN",{day:"numeric",month:"short"}) : ""}</span>}
+                  <span className="gcc-item-main"><b style={{ textDecoration: isDone ? "line-through" : "none" }}>{active === "gmail" ? (String(item.from || "Unknown sender").replace(/<[^>]+>/, "").replace(/"/g, "").trim() || "Unknown sender") : title}</b><small>{active === "gmail" ? <><span className="gcc-subject">{title}</span>{subtitle ? " · " + subtitle : ""}</> : subtitle}</small></span>{active === "gmail" && <span className="gcc-mail-date">{item.internalDate ? new Date(Number(item.internalDate)).toLocaleDateString("en-IN",{day:"numeric",month:"short"}) : ""}</span>}
                 </button>
                 {active === "tasks" && <button style={{ ...buttonStyle, padding: 7, marginRight: 4 }} aria-label={isDone ? "Reopen task" : "Complete task"} onClick={() => void completeTask(item)}><Check size={14}/></button>}
               </div>;
@@ -316,10 +397,10 @@ export default function GoogleCommandCentre() {
             {showComposer ? <><h3>{active === "gmail" ? "New email" : active === "calendar" ? (editingId ? "Edit event" : "Create event") : "Create task"}</h3>
               <div className="gcc-form">
                 {active === "gmail" ? <><label>To<input style={inputStyle} type="email" value={form.to} onChange={e => setForm(v => ({ ...v, to: e.target.value }))}/></label><label>Subject<input style={inputStyle} value={form.subject} onChange={e => setForm(v => ({ ...v, subject: e.target.value }))}/></label><label>Message<textarea style={inputStyle} value={form.message} onChange={e => setForm(v => ({ ...v, message: e.target.value }))}/></label></> : active === "calendar" ? <><label>Event title<input style={inputStyle} value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))}/></label><label style={{ display: "flex", alignItems: "center", gap: 8 }}><input type="checkbox" checked={allDay} onChange={e => { const enabled = e.target.checked; setAllDay(enabled); setForm(v => ({ ...v, start: enabled ? v.start.slice(0,10) : v.start ? v.start.slice(0,10) + "T09:00" : "", end: enabled ? v.end.slice(0,10) : v.end ? v.end.slice(0,10) + "T10:00" : "" })); }}/> All-day event</label><label>Starts<input style={inputStyle} type={allDay ? "date" : "datetime-local"} value={form.start} onChange={e => setForm(v => ({ ...v, start: e.target.value }))}/></label><label>Ends<input style={inputStyle} type={allDay ? "date" : "datetime-local"} value={form.end} onChange={e => setForm(v => ({ ...v, end: e.target.value }))}/></label><label>Location (optional)<input style={inputStyle} value={form.location} onChange={e => setForm(v => ({ ...v, location: e.target.value }))}/></label></> : <><label>Task title<input style={inputStyle} value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))}/></label><label>Due date (optional)<input style={inputStyle} type="date" value={form.due} onChange={e => setForm(v => ({ ...v, due: e.target.value }))}/></label><label>Task list<select style={inputStyle} value={taskListId} onChange={e => void changeTaskList(e.target.value)}>{taskLists.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label></>}
-                <div style={{ display: "flex", gap: 8 }}><button style={{ ...buttonStyle, background: "rgba(130,150,255,.16)" }} disabled={loading} onClick={() => void submit()}><Send size={13}/>{active === "gmail" ? "Send" : "Save"}</button><button style={buttonStyle} onClick={() => setShowComposer(false)}><X size={13}/> Cancel</button></div>
+                <div style={{ display: "flex", gap: 8 }}><button style={{ ...buttonStyle, background: "var(--accent-soft)", color: "var(--accent-strong)", borderColor: "var(--accent)" }} disabled={loading} onClick={() => void submit()}><Send size={13}/>{active === "gmail" ? "Send" : "Save"}</button><button style={buttonStyle} onClick={() => setShowComposer(false)}><X size={13}/> Cancel</button></div>
               </div>
             </> : detail ? <><h3>{detail.subject ?? detail.summary ?? detail.name ?? detail.title ?? titleOf(detail)}</h3><div className="gcc-detail-meta">{detail.from ?? detail.date ?? dateLabel(detail.start?.dateTime ?? detail.modifiedTime)}</div>
-                {active === "gmail" ? <><div className="gcc-mail-meta"><p><b>From:</b> {detail.from}</p><p><b>To:</b> {detail.to}</p></div><div className="gcc-message-body">{detail.body}</div><div className="gcc-form"><label>Reply<textarea style={inputStyle} value={form.message} onChange={e => setForm(v => ({ ...v, message: e.target.value }))}/></label><button style={buttonStyle} disabled={loading || !form.message.trim()} onClick={() => void reply()}><Send size={13}/> Reply</button></div></> : active === "calendar" ? <><p>{detail.location ?? "No location"}</p><p>{dateLabel(detail.start?.dateTime ?? detail.start?.date)} – {dateLabel(detail.end?.dateTime ?? detail.end?.date)}</p><button style={buttonStyle} onClick={() => { const local = (v?: string) => v ? new Date(v).toISOString().slice(0,16) : ""; setEditingId(detail.id); setAllDay(Boolean(detail.start?.date && !detail.start?.dateTime)); setForm(v => ({ ...v, title: detail.summary ?? "", location: detail.location ?? "", start: detail.start?.date ?? local(detail.start?.dateTime), end: detail.end?.date ?? local(detail.end?.dateTime) })); setShowComposer(true); }}>Edit event</button></> : active === "docs" ? <><p>{detail.body || "This document is empty."}</p><a href={"https://docs.google.com/document/d/" + detail.documentId + "/edit"} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open in Google Docs <ExternalLink size={12}/></a></> : active === "sheets" ? <><p>{detail.properties?.title}</p>{detail.sheets?.[0]?.data?.[0]?.rowData && <div style={{ overflow: "auto", maxHeight: 360, margin: "12px 0" }}><table style={{ borderCollapse: "collapse", fontSize: 11, width: "100%" }}><tbody>{detail.sheets[0].data[0].rowData.map((row: Item, ri: number) => <tr key={ri}>{(row.values ?? []).map((cell: Item, ci: number) => <td key={ci} style={{ border: "1px solid var(--line,rgba(255,255,255,.12))", padding: "6px 8px", minWidth: 70 }}>{cell.formattedValue ?? ""}</td>)}</tr>)}</tbody></table></div>}<a href={"https://docs.google.com/spreadsheets/d/" + detail.spreadsheetId + "/edit"} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open spreadsheet <ExternalLink size={12}/></a></> : active === "drive" ? <><p>{detail.description || detail.mimeType}</p><p style={muted}>Modified {dateLabel(detail.modifiedTime)}</p>{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("image/") && <Image alt={detail.name} src={"data:" + detail.preview.mimeType + ";base64," + detail.preview.contentBase64} width={640} height={360} unoptimized style={{ width: "100%", height: "auto", maxHeight: 360, objectFit: "contain", borderRadius: 10, margin: "10px 0" }}/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("application/pdf") && <iframe title="File preview" src={"data:application/pdf;base64," + detail.preview.contentBase64} style={{ width: "100%", height: 420, border: 0, borderRadius: 8 }}/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("text/") && <pre style={{ whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 300, overflow: "auto" }}>{decodeBody(detail.preview.contentBase64)}</pre>}{detail.webViewLink && <a href={detail.webViewLink} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open in Google Drive <ExternalLink size={12}/></a>}</> : <p>{detail.location ?? detail.description ?? detail.notes ?? " "}</p>}</>
+                {active === "gmail" ? <><div className="gcc-mail-meta"><p><b>From:</b> {detail.from}</p><p><b>To:</b> {detail.to}</p></div><div className="gcc-message-body">{detail.body}</div><div className="gcc-form"><label>Reply<textarea style={inputStyle} value={form.message} onChange={e => setForm(v => ({ ...v, message: e.target.value }))}/></label><button style={buttonStyle} disabled={loading || !form.message.trim()} onClick={() => void reply()}><Send size={13}/> Reply</button></div></> : active === "calendar" ? <><p>{detail.location ?? "No location"}</p><p>{dateLabel(detail.start?.dateTime ?? detail.start?.date)} – {dateLabel(detail.end?.dateTime ?? detail.end?.date)}</p><button style={buttonStyle} onClick={() => { const local = (v?: string) => v ? new Date(v).toISOString().slice(0,16) : ""; setEditingId(detail.id); setAllDay(Boolean(detail.start?.date && !detail.start?.dateTime)); setForm(v => ({ ...v, title: detail.summary ?? "", location: detail.location ?? "", start: detail.start?.date ?? local(detail.start?.dateTime), end: detail.end?.date ?? local(detail.end?.dateTime) })); setShowComposer(true); }}>Edit event</button></> : active === "docs" ? <><p>{detail.body || "This document is empty."}</p><a href={"https://docs.google.com/document/d/" + detail.documentId + "/edit"} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open in Google Docs <ExternalLink size={12}/></a></> : active === "sheets" ? <><p>{detail.properties?.title}</p>{detail.sheets?.[0]?.data?.[0]?.rowData && <div style={{ overflow: "auto", maxHeight: 360, margin: "12px 0" }}><table style={{ borderCollapse: "collapse", fontSize: 11, width: "100%" }}><tbody>{detail.sheets[0].data[0].rowData.map((row: Item, ri: number) => <tr key={ri}>{(row.values ?? []).map((cell: Item, ci: number) => <td key={ci} style={{ border: "1px solid var(--line)", padding: "6px 8px", minWidth: 70, textAlign: "left" }}>{cell.formattedValue ?? ""}</td>)}</tr>)}</tbody></table></div>}<a href={"https://docs.google.com/spreadsheets/d/" + detail.spreadsheetId + "/edit"} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open spreadsheet <ExternalLink size={12}/></a></> : active === "drive" ? <><p>{detail.description || detail.mimeType}</p><p style={muted}>Modified {dateLabel(detail.modifiedTime)}</p>{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("image/") && <Image alt={detail.name} src={"data:" + detail.preview.mimeType + ";base64," + detail.preview.contentBase64} width={640} height={360} unoptimized style={{ width: "100%", height: "auto", maxHeight: 360, objectFit: "contain", borderRadius: 10, margin: "10px 0" }}/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("application/pdf") && <iframe title="File preview" src={"data:application/pdf;base64," + detail.preview.contentBase64} style={{ width: "100%", height: 420, border: 0, borderRadius: 8 }}/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("text/") && <pre style={{ whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 300, overflow: "auto" }}>{decodeBody(detail.preview.contentBase64)}</pre>}{detail.webViewLink && <a href={detail.webViewLink} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open in Google Drive <ExternalLink size={12}/></a>}</> : <p>{detail.location ?? detail.description ?? detail.notes ?? " "}</p>}</>
               : selected ? <><h3>{titleOf(selected)}</h3><div className="gcc-detail-meta">{subtitleOf(selected)}</div><p>{selected.description ?? selected.location ?? selected.notes ?? selected.snippet ?? "Select an item to see its details."}</p>{active === "calendar" && <>{selected.htmlLink && <a href={selected.htmlLink} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", fontSize: 12 }}>Open in Calendar <ExternalLink size={12}/></a>}<div style={{ marginTop: 16 }}><button style={buttonStyle} onClick={() => { const local = (v?: string) => v ? new Date(v).toISOString().slice(0,16) : ""; setEditingId(selected.id); setAllDay(Boolean(selected.start?.date && !selected.start?.dateTime)); setForm(v => ({ ...v, title: selected.summary ?? "", location: selected.location ?? "", start: selected.start?.date ?? local(selected.start?.dateTime), end: selected.end?.date ?? local(selected.end?.dateTime) })); setShowComposer(true); }}>Edit event</button></div></>}</>
               : <div className="gcc-empty" style={{ paddingTop: 70 }}>Select an item to view details{canCreate ? ", or create something new." : "."}</div>}
           </div>

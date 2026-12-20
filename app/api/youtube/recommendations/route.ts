@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // or popular starters) merged into one deduped batch. Search.list costs
 // ~100 quota units per seed, so results are cached in-memory for 6 hours
 // per seed set (the client also caches in the workspace payload). The
-// "Aur dikhao" refresh passes refresh=1 to rotate the batch.
+// "Show more" refresh passes refresh=1 to rotate the batch.
 
 type SearchItem = {
   id?: { videoId?: string };

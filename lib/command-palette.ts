@@ -19,17 +19,17 @@ export type ParsedCommand =
   | { kind: "music-stop"; label: string };
 
 export const COMMAND_HINTS = [
-  "expense 500 chai",
-  "kharcha 200 petrol",
-  "task Vaibhav ko call kal",
-  "note kal ka plan",
-  "paani 250",
+  "expense 500 coffee",
+  "expense 200 petrol",
+  "task call Vaibhav tomorrow",
+  "note plan for tomorrow",
+  "water 250",
   "focus 25",
-  "theme sage · theme dark · theme badlo",
+  "theme sage · theme dark · theme switch",
   "go finance",
   "birthday Mom 14 Mar",
-  "music tum hi ho",
-  "music lofi · music recommend · music band karo",
+  "music arijit singh",
+  "music lofi · music recommend · music stop",
 ];
 
 const SECTION_ALIASES: Record<string, string> = {
@@ -195,7 +195,7 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     if (["light", "din", "day"].includes(tailLower))
       return { kind: "theme-mode", mode: "light", label: "Switch to light mode" };
     if (["badlo", "badal", "change", "toggle", "switch", "dusra", "doosra"].includes(tailLower))
-      return { kind: "theme-toggle-variant", label: "Theme badlo · Ivory ↔ Sage & Brass" };
+      return { kind: "theme-toggle-variant", label: "Switch theme · Ivory ↔ Sage & Brass" };
     if (["choose", "chooser", "pick"].includes(tailLower))
       return { kind: "theme-chooser", label: "Choose your theme" };
     return null;
@@ -205,14 +205,14 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
   if (["music", "gaana", "gana", "song", "songs", "play"].includes(head)) {
     if (!tail) return { kind: "navigate", view: "Music", label: "Open Music" };
     if (["band karo", "band", "stop", "pause", "ruk jao", "roko", "chup"].includes(tailLower))
-      return { kind: "music-stop", label: "Music band karo" };
+      return { kind: "music-stop", label: "Stop music" };
     if (["recommend", "recommendations", "suggestions", "suggest", "tumhare liye", "kuch sunao", "kuch naya"].includes(tailLower))
-      return { kind: "music-recommend", label: "Tumhare liye recommendations dikhao" };
+      return { kind: "music-recommend", label: "Show recommendations for you" };
     if (tailLower.startsWith("import ") && tail.slice(7).trim())
-      return { kind: "music-import", input: tail.slice(7).trim(), label: "YouTube playlist import karo" };
+      return { kind: "music-import", input: tail.slice(7).trim(), label: "Import YouTube playlist" };
     if (tailLower.includes("youtube.com/playlist") || tailLower.includes("music.youtube.com/playlist") ||
         /[?&]list=/.test(tailLower))
-      return { kind: "music-import", input: tail, label: "YouTube playlist import karo" };
+      return { kind: "music-import", input: tail, label: "Import YouTube playlist" };
     const shortcuts: Record<string, string> = {
       lofi: "lofi hip hop radio", "lo-fi": "lofi hip hop radio", chill: "lofi chill beats",
       bollywood: "bollywood songs", hindi: "hindi songs", arijit: "arijit singh songs",

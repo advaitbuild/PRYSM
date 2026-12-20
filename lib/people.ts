@@ -82,9 +82,9 @@ export function birthdayLabel(person: Person, fromKey: string): string {
     person.birthYear !== undefined
       ? ` · turns ${Number(nextBirthdayKey(person.monthDay, fromKey).slice(0, 4)) - person.birthYear}`
       : "";
-  if (days === 0) return `Aaj birthday hai · ${when}${turning}`;
-  if (days === 1) return `Kal birthday hai · ${when}${turning}`;
-  return `${when} · ${days} din baad${turning}`;
+  if (days === 0) return `Birthday today · ${when}${turning}`;
+  if (days === 1) return `Birthday tomorrow · ${when}${turning}`;
+  return `${when} · in ${days} days${turning}`;
 }
 
 export function sortedByNextBirthday(people: Person[], fromKey: string): Person[] {

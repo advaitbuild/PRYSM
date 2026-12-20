@@ -413,7 +413,7 @@ test("youtube playlist links parse to playlist ids and junk is rejected", () => 
 test("command palette parses music playlist import commands", () => {
   const link = "https://www.youtube.com/playlist?list=PL1234567890abcdefghij";
   assert.deepEqual(parseCommand("music import " + link), {
-    kind: "music-import", input: link, label: "YouTube playlist import karo",
+    kind: "music-import", input: link, label: "Import YouTube playlist",
   });
   assert.equal(parseCommand("music " + link)?.kind, "music-import");
   assert.equal(parseCommand("music tum hi ho")?.kind, "music-search");
@@ -484,9 +484,9 @@ test("recommendations dedupe and drop tracks he already owns", () => {
 });
 
 test("recommendation cache freshness respects key and 6h TTL", () => {
-  const key = recommendationCacheKey("tumhare-liye", ["Arijit Singh songs"]);
+  const key = recommendationCacheKey("for-you", ["Arijit Singh songs"]);
   const cache = {
-    key, label: "Tumhare liye",
+    key, label: "For you",
     fetchedAt: new Date(1_000_000).toISOString(),
     tracks: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }],
   };
@@ -525,7 +525,7 @@ test("recently played and recommendation cache validate in backups", () => {
     queue: [], favourites: [], playlists: [], lastTrack: null, volume: 70, focusWithMusic: false,
     recentlyPlayed: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }],
     recommendationCache: {
-      key: "tumhare-liye|arijit singh songs", label: "Tumhare liye",
+      key: "for-you|arijit singh songs", label: "For you",
       fetchedAt: "2026-12-20T00:00:00.000Z",
       tracks: [{ videoId: "jfKfPfyJRdk", title: "Kesariya", channel: "Sony Music India" }],
     },

@@ -131,7 +131,7 @@ function sanitizeRecommendationCache(value: unknown): RecommendationCache | null
   if (!tracks.length) return null;
   return {
     key: cache.key,
-    label: typeof cache.label === "string" ? cache.label.slice(0, 80) : "Tumhare liye",
+    label: typeof cache.label === "string" ? cache.label.slice(0, 80) : "For you",
     fetchedAt: cache.fetchedAt,
     tracks,
   };
@@ -160,16 +160,16 @@ export function sanitizeMusicState(value: unknown): MusicState {
 // Recommendations + search suggestions (pure helpers, unit-tested)
 // ---------------------------------------------------------------------------
 
-export type MusicMood = "tumhare-liye" | "bollywood" | "punjabi" | "lofi" | "focus" | "english" | "purane";
+export type MusicMood = "for-you" | "bollywood" | "punjabi" | "lofi" | "focus" | "english" | "classics";
 
 export const MUSIC_MOODS: { id: MusicMood; label: string; query: string }[] = [
-  { id: "tumhare-liye", label: "Tumhare liye", query: "" },
+  { id: "for-you", label: "For you", query: "" },
   { id: "bollywood", label: "Bollywood", query: "bollywood romantic songs" },
   { id: "punjabi", label: "Punjabi", query: "punjabi songs" },
   { id: "lofi", label: "Lo-fi", query: "lofi hip hop radio" },
   { id: "focus", label: "Focus", query: "focus music no lyrics" },
   { id: "english", label: "English", query: "english pop songs" },
-  { id: "purane", label: "Purane gaane", query: "old hindi songs kishore kumar" },
+  { id: "classics", label: "Classics", query: "old hindi songs kishore kumar" },
 ];
 
 /** Honest starter searches when there is no listening history yet. */

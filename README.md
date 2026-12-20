@@ -48,9 +48,10 @@ reorder the home widgets; the layout persists in `localStorage`
 
 ## Command palette, Calendar and birthdays
 
-`⌘K` is both search and a command palette (English + Hinglish): `expense 500
-chai`, `kharcha 200 petrol`, `task Vaibhav ko call kal`, `note …`, `paani 250`,
-`focus 25`, `theme sage|dark|badlo`, `go finance`, `birthday Mom 14 Mar`.
+`⌘K` is both search and a command palette (English UI; a few Hinglish
+input aliases are still accepted silently): `expense 500 coffee`,
+`task call Vaibhav tomorrow`, `note …`, `water 250`, `focus 25`,
+`theme sage|dark|switch`, `go finance`, `birthday Mom 14 Mar`.
 Commands preview as the first row; Enter runs, arrows navigate, Esc closes.
 
 **Birthdays live inside Calendar** (no separate People section): the
@@ -71,21 +72,21 @@ PRYSM (IFrame Player API, youtube-nocookie embeds) with a mini-player fixed
 to the bottom of the screen across sections and scrolling. Search any
 song, or import your own YouTube playlists. Queue, favourites,
 imported playlists, last track, recently played, volume and the
-"focus ke saath music" toggle sync in the workspace payload (`music`,
+"music with focus" toggle sync in the workspace payload (`music`,
 additive and backward compatible).
-Command palette: `music tum hi ho`, `music lofi`, `music recommend`,
-`music band karo`, `music import <playlist link>`.
+Command palette: `music arijit singh`, `music lofi`, `music recommend`,
+`music stop`, `music import <playlist link>`.
 
-The **Tumhare liye** recommendations section suggests songs from your
+The **For you** recommendations section suggests songs from your
 favourite/recent artists and imported playlists (popular starters when
 there is no history yet), with mood chips (Bollywood, Punjabi, Lo-fi,
-Focus, English, Purane gaane) and an "Aur dikhao" refresh. Search shows
-suggestions as you type and "Isse milta-julta" related tracks under
+Focus, English, Classics) and a "Show more" refresh. Search shows
+suggestions as you type and "More like this" related tracks under
 results. Recommendation batches are cached for 6 hours (server memory +
 workspace payload) so opening Music does not burn API quota.
 
-In-app **search** and **playlist import** (the slim "Apni YouTube playlist
-lao" import row at the end of the Music page adds a playlist's tracks to
+In-app **search** and **playlist import** (the slim "Import your YouTube playlist"
+import row at the end of the Music page adds a playlist's tracks to
 the queue, favourites, or saves it as a
 PRYSM playlist; up to 200 tracks, private/deleted/non-embeddable videos
 skipped) need a free YouTube Data API v3 key, kept server-side: create a key

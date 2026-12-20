@@ -198,12 +198,12 @@ export function CalendarView({
     event.preventDefault();
     const monthDay = `${String(Number(formMonth)).padStart(2, "0")}-${String(Number(day)).padStart(2, "0")}`;
     if (!name.trim() || !isValidMonthDay(monthDay)) {
-      notify("Naam aur sahi birthday date daalo (din + mahina).");
+      notify("Enter a name and a valid birthday date (day and month).");
       return;
     }
     const birthYear = year.trim() ? Number(year) : undefined;
     if (birthYear !== undefined && (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > Number(todayKey.slice(0, 4)))) {
-      notify("Birth year sahi nahi lag raha — khaali bhi chhod sakte ho.");
+      notify("That birth year does not look right — you can also leave it blank.");
       return;
     }
     const record: Person = {
@@ -217,10 +217,10 @@ export function CalendarView({
     };
     if (editingId) {
       setPeople((previous) => previous.map((p) => (p.id === editingId ? record : p)));
-      notify(`${record.name} update ho gaya.`);
+      notify(`${record.name} updated.`);
     } else {
       setPeople((previous) => [record, ...previous]);
-      notify(`${record.name} ka birthday Calendar mein add ho gaya · ${birthdayLabel(record, todayKey)}`);
+      notify(`Birthday added to Calendar · ${record.name} · ${birthdayLabel(record, todayKey)}`);
     }
     resetForm();
   };
@@ -248,7 +248,7 @@ export function CalendarView({
         <div>
           <div className="eyebrow">SEE THE BIGGER PICTURE</div>
           <h1>Calendar</h1>
-          <p>Tasks, deadlines, Google events aur birthdays — sab ek hi calendar mein.</p>
+          <p>Tasks, deadlines, Google events and birthdays — all in one calendar.</p>
         </div>
         <button className="primary-button" onClick={() => openAddForm(selectedDate)}>
           <Plus size={15} /> Add birthday
@@ -261,8 +261,8 @@ export function CalendarView({
             <h3>{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h3>
             <small>
               {tasks.filter((t) => t.dueKey).length} dated tasks · {projects.filter((p) => p.dueKey).length} project deadlines
-              {" · "}{monthBirthdays} birthday{monthBirthdays === 1 ? "" : "s"} is mahine
-              {googleState === "ok" ? ` · ${visibleGoogleEvents.length} Google events` : googleState === "loading" ? " · Google events load ho rahe hain…" : ""}
+              {" · "}{monthBirthdays} birthday{monthBirthdays === 1 ? "" : "s"} this month
+              {googleState === "ok" ? ` · ${visibleGoogleEvents.length} Google events` : googleState === "loading" ? " · loading Google events…" : ""}
             </small>
           </div>
           <div>
@@ -313,7 +313,7 @@ export function CalendarView({
             );
           })}
         </div>
-        <p className="calendar-hint">Kisi date pe double-click karo toh us din ka birthday add hoga. 🎂 wale chips tumhare People ke birthdays hain — har saal khud repeat hote hain.</p>
+        <p className="calendar-hint">Double-click any date to add a birthday for that day. 🎂 chips are your saved birthdays — they repeat every year.</p>
       </div>
 
       <section className="surface calendar-agenda">
@@ -332,18 +332,18 @@ export function CalendarView({
           <div className="calendar-agenda-row birthday-agenda-row" key={"b-" + person.id}>
             <div className="agenda-birthday-mark"><Cake size={15} /></div>
             <div className="agenda-event">
-              <b>🎂 {person.name} ka birthday{turningAge(person, selectedDate) ? ` · ${turningAge(person, selectedDate)} saal ke ho rahe hain` : ""}</b>
-              <small>All day · har saal{person.relation ? ` · ${person.relation}` : ""}{person.note ? ` · ${person.note}` : ""}</small>
+              <b>🎂 {person.name}&rsquo;s birthday{turningAge(person, selectedDate) ? ` · turns ${turningAge(person, selectedDate)}` : ""}</b>
+              <small>All day · every year{person.relation ? ` · ${person.relation}` : ""}{person.note ? ` · ${person.note}` : ""}</small>
             </div>
             <button
               className="text-action"
-              title="Aaj baat ho gayi"
+              title="Spoke today"
               onClick={() => {
                 setPeople((previous) => previous.map((p) => (p.id === person.id ? { ...p, lastContacted: todayKey } : p)));
-                notify(`${person.name} se baat note kar li.`);
+                notify(`Marked as contacted · ${person.name}`);
               }}
             >
-              Baat ho gayi
+              Spoke today
             </button>
             <button className="icon-quiet" onClick={() => openEditor(person)} aria-label={`Edit ${person.name}`}><Pencil size={14} /></button>
           </div>
@@ -386,32 +386,32 @@ export function CalendarView({
           </div>
         ))}
 
-        {selectedEmpty && <div className="empty-state">Is din kuch nahi hai. Birthday add karna hai toh upar wala button dabao.</div>}
+        {selectedEmpty && <div className="empty-state">Nothing on this day. Use the button above to add a birthday.</div>}
       </section>
 
       {formOpen && (
         <form ref={formRef} className="surface people-form" onSubmit={submitPerson} aria-label={editingId ? "Edit person" : "Add birthday"}>
           <div className="surface-head">
-            <div><div className="eyebrow">{editingId ? "EDIT PERSON" : "NEW BIRTHDAY"}</div><h3>{editingId ? "Details badlo" : "Kiska birthday Calendar mein daalna hai?"}</h3></div>
+            <div><div className="eyebrow">{editingId ? "EDIT PERSON" : "NEW BIRTHDAY"}</div><h3>{editingId ? "Edit details" : "Whose birthday goes on the calendar?"}</h3></div>
             <button type="button" className="icon-quiet" onClick={resetForm} aria-label="Close form"><X size={16} /></button>
           </div>
           <div className="people-form-grid">
-            <label>Naam<input autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mom, Vaibhav bhai" maxLength={120} /></label>
-            <label>Relation (optional)<input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="Family, Dost, Bhai…" maxLength={80} /></label>
-            <label>Din<input required type="number" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="14" /></label>
-            <label>Mahina
+            <label>Name<input autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mom, Vaibhav" maxLength={120} /></label>
+            <label>Relation (optional)<input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="Family, Friend, Brother…" maxLength={80} /></label>
+            <label>Day<input required type="number" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="14" /></label>
+            <label>Month
               <select required value={formMonth} onChange={(e) => setFormMonth(e.target.value)}>
-                <option value="">Chuno</option>
+                <option value="">Choose</option>
                 {MONTH_NAMES.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
               </select>
             </label>
-            <label>Saal (optional)<input type="number" min="1900" max={todayKey.slice(0, 4)} value={year} onChange={(e) => setYear(e.target.value)} placeholder="Pata ho toh" /></label>
-            <label>Last baat kab hui (optional)<input type="date" value={lastContacted} onChange={(e) => setLastContacted(e.target.value)} /></label>
-            <label className="people-form-wide">Note (optional)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Gift idea, pasand, kuch bhi" maxLength={500} /></label>
+            <label>Year (optional)<input type="number" min="1900" max={todayKey.slice(0, 4)} value={year} onChange={(e) => setYear(e.target.value)} placeholder="If known" /></label>
+            <label>Last contacted (optional)<input type="date" value={lastContacted} onChange={(e) => setLastContacted(e.target.value)} /></label>
+            <label className="people-form-wide">Note (optional)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Gift ideas, preferences, anything" maxLength={500} /></label>
           </div>
           <div className="dialog-actions">
             <button type="button" className="outline-button" onClick={resetForm}>Cancel</button>
-            <button type="submit" className="primary-button">{editingId ? "Save changes" : "Calendar mein add karo"}</button>
+            <button type="submit" className="primary-button">{editingId ? "Save changes" : "Add to Calendar"}</button>
           </div>
         </form>
       )}
@@ -419,11 +419,11 @@ export function CalendarView({
       <section className="surface reminder-list calendar-birthdays">
         <div className="surface-head">
           <div>
-            <div className="eyebrow">BIRTHDAYS · CALENDAR KE ANDAR</div>
-            <h3>Aane wale birthdays, sabse paas wala pehle</h3>
+            <div className="eyebrow">BIRTHDAYS · IN YOUR CALENDAR</div>
+            <h3>Upcoming birthdays, nearest first</h3>
           </div>
           {people.length > 3 && (
-            <input className="people-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Naam dhundo…" aria-label="Search people" />
+            <input className="people-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name…" aria-label="Search people" />
           )}
         </div>
         {visiblePeople.map((person) => {
@@ -436,19 +436,19 @@ export function CalendarView({
                 <small>
                   {birthdayLabel(person, todayKey)}
                   {person.note ? ` · ${person.note}` : ""}
-                  {person.lastContacted ? ` · last baat ${person.lastContacted}` : ""}
+                  {person.lastContacted ? ` · last contacted ${person.lastContacted}` : ""}
                 </small>
               </div>
               <span className={days === 0 ? "reminder-date overdue" : "reminder-date"}>
-                {days === 0 ? "Aaj 🎂" : days === 1 ? "Kal" : `${days} din`}
+                {days === 0 ? "Today 🎂" : days === 1 ? "Tomorrow" : `${days} days`}
               </span>
               <button
                 className="icon-quiet"
-                title="Aaj baat ho gayi"
+                title="Spoke today"
                 aria-label={`Mark ${person.name} contacted today`}
                 onClick={() => {
                   setPeople((previous) => previous.map((p) => (p.id === person.id ? { ...p, lastContacted: todayKey } : p)));
-                  notify(`${person.name} se baat note kar li.`);
+                  notify(`Marked as contacted · ${person.name}`);
                 }}
               >
                 <CheckCircle2 size={14} />
@@ -458,9 +458,9 @@ export function CalendarView({
                 className="icon-quiet"
                 aria-label={`Delete ${person.name}`}
                 onClick={() => {
-                  if (window.confirm(`${person.name} ka birthday Calendar se hata dein?`)) {
+                  if (window.confirm(`Remove ${person.name}&rsquo;s birthday from the calendar?`)) {
                     setPeople((previous) => previous.filter((p) => p.id !== person.id));
-                    notify(`${person.name} hata diya.`);
+                    notify(`${person.name} removed.`);
                   }
                 }}
               >
@@ -471,10 +471,10 @@ export function CalendarView({
         })}
         {people.length === 0 && (
           <div className="empty-state">
-            Abhi koi birthday nahi hai. Upar “Add birthday” se pehla add karo, kisi date pe double-click karo, ya ⌘K dabaa ke “birthday Mom 14 Mar” type karo — woh seedha is calendar pe dikhega.
+            No birthdays yet. Add the first with “Add birthday” above, double-click a date, or press ⌘K and type “birthday Mom 14 Mar” — it will appear right here on the calendar.
           </div>
         )}
-        {people.length > 0 && visiblePeople.length === 0 && <div className="empty-state">Is naam ka koi nahi mila.</div>}
+        {people.length > 0 && visiblePeople.length === 0 && <div className="empty-state">No one matches that name.</div>}
       </section>
     </>
   );
