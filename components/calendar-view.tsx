@@ -2,12 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Cake, CheckCircle2, ChevronLeft, ChevronRight, Circle, FolderKanban,
-  Pencil, Plus, Trash2, X,
+  Cake, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Circle,
+  FolderKanban, Pencil, Plus, Trash2, X,
 } from "lucide-react";
 import {
-  birthdayLabel, birthdaysOnDate, daysUntilBirthday, isDuplicateGoogleBirthday,
-  isValidMonthDay, sortedByNextBirthday, turningAge, type Person,
+  birthdaysOnDate, isDuplicateGoogleBirthday, turningAge, type Person,
 } from "@/lib/people";
 
 export type CalendarTask = {
@@ -17,7 +16,7 @@ export type CalendarTask = {
 export type CalendarProject = { id: string; name: string; category: string; dueKey: string };
 
 type GoogleEvent = {
-  id: string; summary?: string; location?: string; htmlLink?: string;
+  id: string; summary?: string; location?: string; description?: string; htmlLink?: string;
   start?: { date?: string; dateTime?: string };
   end?: { date?: string; dateTime?: string };
 };
@@ -25,19 +24,16 @@ type GoogleEvent = {
 type Props = {
   tasks: CalendarTask[];
   projects: CalendarProject[];
+  /** Previously saved birthdays only reflect here as chips/agenda rows — no management UI. */
   people: Person[];
-  setPeople: (updater: (previous: Person[]) => Person[]) => void;
   todayKey: string;
   notify: (message: string) => void;
   onAddTask: (dateKey: string) => void;
   onToggleTask: (taskId: string) => void;
   onEditTask: (taskId: string) => void;
   onOpenProject: (projectId: string) => void;
-  /** External request to open the add-birthday form (command palette / home strip). */
-  birthdayFormRequest: { nonce: number; dateKey?: string } | null;
 };
 
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function keyOf(date: Date): string {
@@ -65,12 +61,20 @@ function eventDateKeys(event: GoogleEvent): string[] {
 function eventTimeLabel(event: GoogleEvent): string {
   if (event.start?.date) return "All day";
   if (!event.start?.dateTime) return "Google Calendar";
-  return new Date(event.start.dateTime).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const start = new Date(event.start.dateTime).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  if (!event.end?.dateTime) return start;
+  const end = new Date(event.end.dateTime).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  return `${start} – ${end}`;
+}
+function timeInputValue(dateTime?: string): string {
+  if (!dateTime) return "";
+  const date = new Date(dateTime);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 export function CalendarView({
-  tasks, projects, people, setPeople, todayKey, notify,
-  onAddTask, onToggleTask, onEditTask, onOpenProject, birthdayFormRequest,
+  tasks, projects, people, todayKey, notify,
+  onAddTask, onToggleTask, onEditTask, onOpenProject,
 }: Props) {
   const [month, setMonth] = useState(() => {
     const now = new Date(todayKey + "T12:00:00");
@@ -79,6 +83,7 @@ export function CalendarView({
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [googleEvents, setGoogleEvents] = useState<GoogleEvent[]>([]);
   const [googleState, setGoogleState] = useState<"loading" | "ok" | "unavailable">("loading");
+  const [createdIds, setCreatedIds] = useState<Set<string>>(new Set());
 
   // Monday-first 6-week grid, Apple Calendar style.
   const gridStart = useMemo(() => {
@@ -92,7 +97,8 @@ export function CalendarView({
     [gridStart],
   );
 
-  // Google Calendar events for the visible grid (existing API route; silent if not connected).
+  // Google Calendar events for the visible grid (birthdays already in Google
+  // Calendar simply show up here like any other event).
   useEffect(() => {
     let alive = true;
     setGoogleState("loading");
@@ -113,8 +119,6 @@ export function CalendarView({
           if (!pageToken) break;
         }
         if (!alive) return;
-        // Dedupe identical Google events (same title + start), then drop Google
-        // birthdays that duplicate a local person on the same date.
         const seen = new Set<string>();
         const deduped = collected.filter((event) => {
           const signature = (event.summary ?? "") + "|" + (event.start?.date ?? event.start?.dateTime ?? "");
@@ -131,6 +135,7 @@ export function CalendarView({
     return () => { alive = false; };
   }, [gridStart]);
 
+  // Drop Google birthdays that duplicate a previously saved local birthday.
   const visibleGoogleEvents = useMemo(
     () => googleEvents.filter((event) =>
       !eventDateKeys(event).some((dateKey) =>
@@ -145,94 +150,113 @@ export function CalendarView({
     projects: projects.filter((project) => project.dueKey === dateKey),
   });
 
-  // ---- People / birthday form (inside Calendar) ----
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [day, setDay] = useState("");
-  const [formMonth, setFormMonth] = useState("");
-  const [year, setYear] = useState("");
-  const [relation, setRelation] = useState("");
-  const [note, setNote] = useState("");
-  const [lastContacted, setLastContacted] = useState("");
-  const [search, setSearch] = useState("");
-  const formRef = useRef<HTMLFormElement | null>(null);
-  const handledRequest = useRef(0);
+  // ---- Add / edit event (created in Google Calendar) ----
+  const [eventFormOpen, setEventFormOpen] = useState(false);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [eventTitle, setEventTitle] = useState("");
+  const [eventDate, setEventDate] = useState(todayKey);
+  const [allDay, setAllDay] = useState(false);
+  const [startTime, setStartTime] = useState("10:00");
+  const [endTime, setEndTime] = useState("11:00");
+  const [eventLocation, setEventLocation] = useState("");
+  const [eventNotes, setEventNotes] = useState("");
+  const [savingEvent, setSavingEvent] = useState(false);
+  const eventFormRef = useRef<HTMLFormElement | null>(null);
 
-  const resetForm = () => {
-    setEditingId(null);
-    setName(""); setDay(""); setFormMonth(""); setYear("");
-    setRelation(""); setNote(""); setLastContacted("");
-    setFormOpen(false);
+  const openEventForm = (dateKey: string) => {
+    setEditingEventId(null);
+    setEventTitle("");
+    setEventDate(dateKey);
+    setAllDay(false);
+    setStartTime("10:00");
+    setEndTime("11:00");
+    setEventLocation("");
+    setEventNotes("");
+    setEventFormOpen(true);
+    window.setTimeout(() => eventFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
   };
-  const openAddForm = (prefillDateKey?: string) => {
-    resetForm();
-    if (prefillDateKey) {
-      setFormMonth(String(Number(prefillDateKey.slice(5, 7))));
-      setDay(String(Number(prefillDateKey.slice(8, 10))));
-    }
-    setFormOpen(true);
-    window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
-  };
-  const openEditor = (person: Person) => {
-    setEditingId(person.id);
-    setName(person.name);
-    setFormMonth(String(Number(person.monthDay.slice(0, 2))));
-    setDay(String(Number(person.monthDay.slice(3, 5))));
-    setYear(person.birthYear ? String(person.birthYear) : "");
-    setRelation(person.relation ?? "");
-    setNote(person.note ?? "");
-    setLastContacted(person.lastContacted ?? "");
-    setFormOpen(true);
-    window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+  const openEventEditor = (event: GoogleEvent) => {
+    setEditingEventId(event.id);
+    setEventTitle(event.summary ?? "");
+    setEventDate(eventDateKeys(event)[0] ?? selectedDate);
+    setAllDay(Boolean(event.start?.date));
+    setStartTime(timeInputValue(event.start?.dateTime) || "10:00");
+    setEndTime(timeInputValue(event.end?.dateTime) || "11:00");
+    setEventLocation(event.location ?? "");
+    setEventNotes(event.description ?? "");
+    setEventFormOpen(true);
+    window.setTimeout(() => eventFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
   };
 
-  useEffect(() => {
-    if (!birthdayFormRequest || birthdayFormRequest.nonce === handledRequest.current) return;
-    handledRequest.current = birthdayFormRequest.nonce;
-    openAddForm(birthdayFormRequest.dateKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [birthdayFormRequest]);
-
-  const submitPerson = (event: React.FormEvent) => {
-    event.preventDefault();
-    const monthDay = `${String(Number(formMonth)).padStart(2, "0")}-${String(Number(day)).padStart(2, "0")}`;
-    if (!name.trim() || !isValidMonthDay(monthDay)) {
-      notify("Enter a name and a valid birthday date (day and month).");
-      return;
-    }
-    const birthYear = year.trim() ? Number(year) : undefined;
-    if (birthYear !== undefined && (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > Number(todayKey.slice(0, 4)))) {
-      notify("That birth year does not look right — you can also leave it blank.");
-      return;
-    }
-    const record: Person = {
-      id: editingId ?? crypto.randomUUID(),
-      name: name.trim(),
-      monthDay,
-      birthYear,
-      relation: relation.trim() || undefined,
-      note: note.trim() || undefined,
-      lastContacted: lastContacted || undefined,
+  const submitEvent = async (formEvent: React.FormEvent) => {
+    formEvent.preventDefault();
+    if (!eventTitle.trim()) { notify("Give the event a title."); return; }
+    if (!allDay && endTime <= startTime) { notify("The end time must be after the start time."); return; }
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const payload = {
+      summary: eventTitle.trim(),
+      ...(eventLocation.trim() ? { location: eventLocation.trim() } : {}),
+      ...(eventNotes.trim() ? { description: eventNotes.trim() } : {}),
+      start: allDay
+        ? { date: eventDate }
+        : { dateTime: new Date(`${eventDate}T${startTime}:00`).toISOString(), timeZone },
+      end: allDay
+        ? { date: addDays(eventDate, 1) }
+        : { dateTime: new Date(`${eventDate}T${endTime}:00`).toISOString(), timeZone },
     };
-    if (editingId) {
-      setPeople((previous) => previous.map((p) => (p.id === editingId ? record : p)));
-      notify(`${record.name} updated.`);
-    } else {
-      setPeople((previous) => [record, ...previous]);
-      notify(`Birthday added to Calendar · ${record.name} · ${birthdayLabel(record, todayKey)}`);
+    setSavingEvent(true);
+    try {
+      const response = await fetch("/api/google/data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          service: "calendar",
+          action: editingEventId ? "update" : "create",
+          ...(editingEventId ? { id: editingEventId } : {}),
+          event: payload,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not save the event in Google Calendar.");
+      const saved = data as GoogleEvent;
+      setGoogleEvents((previous) =>
+        editingEventId
+          ? previous.map((event) => (event.id === editingEventId ? { ...event, ...saved } : event))
+          : [...previous, saved]);
+      if (saved.id) setCreatedIds((previous) => new Set(previous).add(saved.id));
+      setGoogleState("ok");
+      setSelectedDate(eventDate);
+      const chosen = new Date(eventDate + "T12:00:00");
+      setMonth(new Date(chosen.getFullYear(), chosen.getMonth(), 1));
+      setEventFormOpen(false);
+      setEditingEventId(null);
+      notify(editingEventId ? "Event updated in Google Calendar." : "Event added to Google Calendar.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not save the event in Google Calendar.");
+    } finally {
+      setSavingEvent(false);
     }
-    resetForm();
   };
 
-  const sortedPeople = useMemo(() => sortedByNextBirthday(people, todayKey), [people, todayKey]);
-  const visiblePeople = sortedPeople.filter((p) =>
-    (p.name + " " + (p.relation ?? "") + " " + (p.note ?? "")).toLowerCase().includes(search.trim().toLowerCase()));
+  const deleteEvent = async (event: GoogleEvent) => {
+    if (!window.confirm(`Delete “${event.summary || "Untitled event"}” from Google Calendar?`)) return;
+    try {
+      const response = await fetch("/api/google/data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service: "calendar", action: "delete", id: event.id }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not delete the event.");
+      setGoogleEvents((previous) => previous.filter((item) => item.id !== event.id));
+      notify("Event deleted from Google Calendar.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not delete the event.");
+    }
+  };
+
   const selected = itemsOn(selectedDate);
   const selectedEmpty = !selected.birthdays.length && !selected.google.length && !selected.tasks.length && !selected.projects.length;
-  const monthBirthdays = people.filter((person) =>
-    gridDays.some((dateKey) => dateKey.slice(0, 7) === keyOf(month).slice(0, 7) &&
-      birthdaysOnDate([person], dateKey).length > 0)).length;
 
   const goToday = () => {
     const now = new Date(todayKey + "T12:00:00");
@@ -248,10 +272,10 @@ export function CalendarView({
         <div>
           <div className="eyebrow">SEE THE BIGGER PICTURE</div>
           <h1>Calendar</h1>
-          <p>Tasks, deadlines, Google events and birthdays — all in one calendar.</p>
+          <p>Tasks, deadlines and Google Calendar events — all in one calendar.</p>
         </div>
-        <button className="primary-button" onClick={() => openAddForm(selectedDate)}>
-          <Plus size={15} /> Add birthday
+        <button className="primary-button" onClick={() => openEventForm(selectedDate)}>
+          <CalendarPlus size={15} /> Add event
         </button>
       </div>
 
@@ -261,7 +285,6 @@ export function CalendarView({
             <h3>{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h3>
             <small>
               {tasks.filter((t) => t.dueKey).length} dated tasks · {projects.filter((p) => p.dueKey).length} project deadlines
-              {" · "}{monthBirthdays} birthday{monthBirthdays === 1 ? "" : "s"} this month
               {googleState === "ok" ? ` · ${visibleGoogleEvents.length} Google events` : googleState === "loading" ? " · loading Google events…" : ""}
             </small>
           </div>
@@ -279,12 +302,12 @@ export function CalendarView({
             const inMonth = date.getMonth() === month.getMonth();
             const items = itemsOn(dateKey);
             const chips: Array<{ key: string; label: string; kind: string }> = [
+              ...items.google.map((event) => ({ key: "g-" + event.id, label: event.summary || "Untitled event", kind: "google" })),
               ...items.birthdays.map((person) => ({
                 key: "b-" + person.id,
                 label: `🎂 ${person.name}${turningAge(person, dateKey) ? ` · ${turningAge(person, dateKey)}` : ""}`,
                 kind: "birthday",
               })),
-              ...items.google.map((event) => ({ key: "g-" + event.id, label: event.summary || "Untitled event", kind: "google" })),
               ...items.tasks.map((task) => ({ key: "t-" + task.id, label: task.title, kind: task.done ? "task done" : "task" })),
               ...items.projects.map((project) => ({ key: "p-" + project.id, label: project.name, kind: "project" })),
             ];
@@ -293,16 +316,16 @@ export function CalendarView({
                 type="button"
                 key={dateKey}
                 role="gridcell"
-                aria-label={`${date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}${chips.length ? `, ${chips.length} item${chips.length === 1 ? "" : "s"}` : ""}`}
+                aria-label={`${date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}${dateKey === todayKey ? ", today" : ""}${chips.length ? `, ${chips.length} item${chips.length === 1 ? "" : "s"}` : ""}`}
                 aria-selected={dateKey === selectedDate}
                 className={`calendar-day ${inMonth ? "" : "outside-month"} ${dateKey === todayKey ? "is-today" : ""} ${dateKey === selectedDate ? "is-selected" : ""}`}
                 onClick={() => {
                   setSelectedDate(dateKey);
                   if (!inMonth) setMonth(new Date(date.getFullYear(), date.getMonth(), 1));
                 }}
-                onDoubleClick={() => openAddForm(dateKey)}
+                onDoubleClick={() => openEventForm(dateKey)}
               >
-                <span>{date.getDate()}</span>
+                <span className="calendar-date-num">{date.getDate()}</span>
                 <span className="calendar-chips">
                   {chips.slice(0, 3).map((chip) => (
                     <em key={chip.key} className={`calendar-chip chip-${chip.kind}`} title={chip.label}>{chip.label}</em>
@@ -313,7 +336,7 @@ export function CalendarView({
             );
           })}
         </div>
-        <p className="calendar-hint">Double-click any date to add a birthday for that day. 🎂 chips are your saved birthdays — they repeat every year.</p>
+        <p className="calendar-hint">Select a date to see its agenda. Double-click a date to add an event there.</p>
       </div>
 
       <section className="surface calendar-agenda">
@@ -323,31 +346,10 @@ export function CalendarView({
             <h3>{new Date(selectedDate + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3>
           </div>
           <div className="calendar-agenda-actions">
-            <button className="text-action" onClick={() => openAddForm(selectedDate)}><Cake size={14} /> Add birthday</button>
+            <button className="text-action" onClick={() => openEventForm(selectedDate)}><CalendarPlus size={14} /> Add event</button>
             <button className="text-action" onClick={() => onAddTask(selectedDate)}><Plus size={14} /> Add task</button>
           </div>
         </div>
-
-        {selected.birthdays.map((person) => (
-          <div className="calendar-agenda-row birthday-agenda-row" key={"b-" + person.id}>
-            <div className="agenda-birthday-mark"><Cake size={15} /></div>
-            <div className="agenda-event">
-              <b>🎂 {person.name}&rsquo;s birthday{turningAge(person, selectedDate) ? ` · turns ${turningAge(person, selectedDate)}` : ""}</b>
-              <small>All day · every year{person.relation ? ` · ${person.relation}` : ""}{person.note ? ` · ${person.note}` : ""}</small>
-            </div>
-            <button
-              className="text-action"
-              title="Spoke today"
-              onClick={() => {
-                setPeople((previous) => previous.map((p) => (p.id === person.id ? { ...p, lastContacted: todayKey } : p)));
-                notify(`Marked as contacted · ${person.name}`);
-              }}
-            >
-              Spoke today
-            </button>
-            <button className="icon-quiet" onClick={() => openEditor(person)} aria-label={`Edit ${person.name}`}><Pencil size={14} /></button>
-          </div>
-        ))}
 
         {selected.google.map((event) => (
           <div className="calendar-agenda-row" key={"g-" + event.id}>
@@ -356,9 +358,25 @@ export function CalendarView({
               <b>{event.summary || "Untitled event"}</b>
               <small>{eventTimeLabel(event)}{event.location ? ` · ${event.location}` : ""} · Google Calendar</small>
             </div>
+            {createdIds.has(event.id) && (
+              <>
+                <button className="icon-quiet" onClick={() => openEventEditor(event)} aria-label="Edit event"><Pencil size={14} /></button>
+                <button className="icon-quiet" onClick={() => deleteEvent(event)} aria-label="Delete event"><Trash2 size={14} /></button>
+              </>
+            )}
             {event.htmlLink && (
               <a className="text-action" href={event.htmlLink} target="_blank" rel="noreferrer">Open</a>
             )}
+          </div>
+        ))}
+
+        {selected.birthdays.map((person) => (
+          <div className="calendar-agenda-row" key={"b-" + person.id}>
+            <div className="agenda-birthday-mark"><Cake size={15} /></div>
+            <div className="agenda-event">
+              <b>🎂 {person.name}&rsquo;s birthday{turningAge(person, selectedDate) ? ` · turns ${turningAge(person, selectedDate)}` : ""}</b>
+              <small>All day{person.relation ? ` · ${person.relation}` : ""}</small>
+            </div>
           </div>
         ))}
 
@@ -386,96 +404,53 @@ export function CalendarView({
           </div>
         ))}
 
-        {selectedEmpty && <div className="empty-state">Nothing on this day. Use the button above to add a birthday.</div>}
+        {selectedEmpty && <div className="empty-state">Nothing on this day. Use “Add event” or “Add task” above.</div>}
       </section>
 
-      {formOpen && (
-        <form ref={formRef} className="surface people-form" onSubmit={submitPerson} aria-label={editingId ? "Edit person" : "Add birthday"}>
+      {eventFormOpen && (
+        <form ref={eventFormRef} className="surface people-form calendar-event-form" onSubmit={submitEvent} aria-label={editingEventId ? "Edit event" : "Add event"}>
           <div className="surface-head">
-            <div><div className="eyebrow">{editingId ? "EDIT PERSON" : "NEW BIRTHDAY"}</div><h3>{editingId ? "Edit details" : "Whose birthday goes on the calendar?"}</h3></div>
-            <button type="button" className="icon-quiet" onClick={resetForm} aria-label="Close form"><X size={16} /></button>
+            <div>
+              <div className="eyebrow">{editingEventId ? "EDIT EVENT" : "NEW EVENT"}</div>
+              <h3>{editingEventId ? "Edit this event" : "Add an event to Google Calendar"}</h3>
+            </div>
+            <button type="button" className="icon-quiet" onClick={() => { setEventFormOpen(false); setEditingEventId(null); }} aria-label="Close form"><X size={16} /></button>
           </div>
           <div className="people-form-grid">
-            <label>Name<input autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mom, Vaibhav" maxLength={120} /></label>
-            <label>Relation (optional)<input value={relation} onChange={(e) => setRelation(e.target.value)} placeholder="Family, Friend, Brother…" maxLength={80} /></label>
-            <label>Day<input required type="number" min="1" max="31" value={day} onChange={(e) => setDay(e.target.value)} placeholder="14" /></label>
-            <label>Month
-              <select required value={formMonth} onChange={(e) => setFormMonth(e.target.value)}>
-                <option value="">Choose</option>
-                {MONTH_NAMES.map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
-              </select>
+            <label className="people-form-wide">Title
+              <input autoFocus required value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="e.g. Dentist, Team call, Flight to Delhi" maxLength={200} />
             </label>
-            <label>Year (optional)<input type="number" min="1900" max={todayKey.slice(0, 4)} value={year} onChange={(e) => setYear(e.target.value)} placeholder="If known" /></label>
-            <label>Last contacted (optional)<input type="date" value={lastContacted} onChange={(e) => setLastContacted(e.target.value)} /></label>
-            <label className="people-form-wide">Note (optional)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Gift ideas, preferences, anything" maxLength={500} /></label>
+            <label>Date
+              <input required type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+            </label>
+            <label className="calendar-allday-toggle">All day
+              <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
+            </label>
+            {!allDay && (
+              <>
+                <label>Starts
+                  <input required type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                </label>
+                <label>Ends
+                  <input required type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                </label>
+              </>
+            )}
+            <label>Location (optional)
+              <input value={eventLocation} onChange={(e) => setEventLocation(e.target.value)} placeholder="Where is it?" maxLength={200} />
+            </label>
+            <label className="people-form-wide">Notes (optional)
+              <input value={eventNotes} onChange={(e) => setEventNotes(e.target.value)} placeholder="Anything to remember" maxLength={1000} />
+            </label>
           </div>
           <div className="dialog-actions">
-            <button type="button" className="outline-button" onClick={resetForm}>Cancel</button>
-            <button type="submit" className="primary-button">{editingId ? "Save changes" : "Add to Calendar"}</button>
+            <button type="button" className="outline-button" onClick={() => { setEventFormOpen(false); setEditingEventId(null); }}>Cancel</button>
+            <button type="submit" className="primary-button" disabled={savingEvent}>
+              {savingEvent ? "Saving…" : editingEventId ? "Save changes" : "Add event"}
+            </button>
           </div>
         </form>
       )}
-
-      <section className="surface reminder-list calendar-birthdays">
-        <div className="surface-head">
-          <div>
-            <div className="eyebrow">BIRTHDAYS · IN YOUR CALENDAR</div>
-            <h3>Upcoming birthdays, nearest first</h3>
-          </div>
-          {people.length > 3 && (
-            <input className="people-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name…" aria-label="Search people" />
-          )}
-        </div>
-        {visiblePeople.map((person) => {
-          const days = daysUntilBirthday(person.monthDay, todayKey);
-          return (
-            <div className={`reminder-row people-row ${days === 0 ? "is-today" : days <= 7 ? "is-soon" : ""}`} key={person.id}>
-              <div className="reminder-mark"><Cake size={16} /></div>
-              <div className="reminder-copy">
-                <b>{person.name}{person.relation ? <small className="people-relation"> · {person.relation}</small> : null}</b>
-                <small>
-                  {birthdayLabel(person, todayKey)}
-                  {person.note ? ` · ${person.note}` : ""}
-                  {person.lastContacted ? ` · last contacted ${person.lastContacted}` : ""}
-                </small>
-              </div>
-              <span className={days === 0 ? "reminder-date overdue" : "reminder-date"}>
-                {days === 0 ? "Today 🎂" : days === 1 ? "Tomorrow" : `${days} days`}
-              </span>
-              <button
-                className="icon-quiet"
-                title="Spoke today"
-                aria-label={`Mark ${person.name} contacted today`}
-                onClick={() => {
-                  setPeople((previous) => previous.map((p) => (p.id === person.id ? { ...p, lastContacted: todayKey } : p)));
-                  notify(`Marked as contacted · ${person.name}`);
-                }}
-              >
-                <CheckCircle2 size={14} />
-              </button>
-              <button className="icon-quiet" aria-label={`Edit ${person.name}`} onClick={() => openEditor(person)}><Pencil size={14} /></button>
-              <button
-                className="icon-quiet"
-                aria-label={`Delete ${person.name}`}
-                onClick={() => {
-                  if (window.confirm(`Remove ${person.name}&rsquo;s birthday from the calendar?`)) {
-                    setPeople((previous) => previous.filter((p) => p.id !== person.id));
-                    notify(`${person.name} removed.`);
-                  }
-                }}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          );
-        })}
-        {people.length === 0 && (
-          <div className="empty-state">
-            No birthdays yet. Add the first with “Add birthday” above, double-click a date, or press ⌘K and type “birthday Mom 14 Mar” — it will appear right here on the calendar.
-          </div>
-        )}
-        {people.length > 0 && visiblePeople.length === 0 && <div className="empty-state">No one matches that name.</div>}
-      </section>
     </>
   );
 }

@@ -27,7 +27,6 @@ export const COMMAND_HINTS = [
   "focus 25",
   "theme sage · theme dark · theme switch",
   "go finance",
-  "birthday Mom 14 Mar",
   "music arijit singh",
   "music lofi · music recommend · music stop",
 ];

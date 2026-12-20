@@ -46,24 +46,41 @@ today's focus). **Settings → Home layout** lets each user show/hide and
 reorder the home widgets; the layout persists in `localStorage`
 (`prysm-home-layout`), shared between Settings and the Overview.
 
-## Command palette, Calendar and birthdays
+## Command palette and Calendar
 
 `⌘K` is both search and a command palette (English UI; a few Hinglish
 input aliases are still accepted silently): `expense 500 coffee`,
 `task call Vaibhav tomorrow`, `note …`, `water 250`, `focus 25`,
-`theme sage|dark|switch`, `go finance`, `birthday Mom 14 Mar`.
+`theme sage|dark|switch`, `go finance`.
 Commands preview as the first row; Enter runs, arrows navigate, Esc closes.
 
-**Birthdays live inside Calendar** (no separate People section): the
-Apple-Calendar-style month grid shows 🎂 birthday chips alongside tasks,
-project deadlines and Google Calendar events, with a day agenda and an
-upcoming-birthdays list. Add/edit/delete people from Calendar (Add birthday
-button, double-click a date, or ⌘K `birthday Mom 14 Mar`; `go people` opens
-Calendar). People (birthday year optional, relation, note, last-contacted)
-sync in the workspace payload (`people`, additive and backward compatible),
-and upcoming birthdays still appear in the day summary, a home strip (within
-7 days), Reminders and the bell (within 30 days). Push notifications are
-planned next, not included yet.
+**Calendar** is an Apple-Calendar-style month grid with a day agenda:
+Google Calendar events, dated tasks and project deadlines as chips.
+Select a date and use **Add event** (or double-click the date) to create a
+real event in Google Calendar — title, date, optional times or all-day,
+location and notes; events created here can be edited or deleted from the
+agenda. Birthdays get no special section or form: birthday events already
+in Google Calendar (and any previously saved local birthdays) simply
+reflect as chips/agenda rows, deduped against each other. Local people
+data still syncs in the workspace payload (`people`, additive and backward
+compatible), and upcoming birthdays still appear quietly in the day
+summary, a home strip (within 7 days), Reminders and the bell (within
+30 days). Push notifications are planned next, not included yet.
+
+## Premium pages
+
+Focus, Water, Document Vault, Finance (and Financial Planning), Notes,
+Goals & Habits and Reminders share one classy premium design system in
+place — same sidebar sections, data and storage, restyled to match
+Calendar/Music/Google Connect in both themes (A/F x light/dark), English
+only. Focus has a timer ring with presets and today's stats; Water a
+hydration vessel with quick-add and a weekly rhythm chart; the Vault
+searchable, category-filtered document cards with expiry highlights;
+Finance a balance hero, six-month spending chart, transactions and
+budget progress; Notes editorial cards with pinning, search and
+categories; Goals progress rings with habit streak week-dots; Reminders
+grouped upcoming items with priority and an aligned quick-add bar
+(creates a dated task). Nothing functional was removed.
 
 ## Music (YouTube)
 

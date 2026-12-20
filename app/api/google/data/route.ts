@@ -171,6 +171,10 @@ export async function POST(request: NextRequest) {
       if (action === "update" && !String(body.id ?? "").trim()) throw new Error("A calendar event ID is required for editing.");
       const id = encodeURIComponent(String(body.id ?? ""));
       data = await googleRequest(user.id, "/calendar/v3/calendars/primary/events" + (action === "update" ? "/" + id : ""), { method: action === "create" ? "POST" : "PATCH", body: json(event) });
+    } else if (service === "calendar" && action === "delete") {
+      if (!String(body.id ?? "").trim()) throw new Error("A calendar event ID is required for deleting.");
+      await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(String(body.id)), { method: "DELETE" });
+      data = { deleted: true };
     } else if (service === "gmail" && (action === "send" || action === "reply")) {
       const to = String(body.to ?? "").trim();
       const subject = String(body.subject ?? "").trim();
