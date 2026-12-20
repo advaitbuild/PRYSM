@@ -42,9 +42,9 @@ changed anytime from the avatar Appearance menu. No database change is
 needed for theme persistence.
 
 The home page uses one fixed morning-plan layout (Needs you first, then
-today's focus), and **Customize home** lets each user show/hide and reorder
-the home widgets. The layout persists in `localStorage`
-(`prysm-home-layout`).
+today's focus). **Settings → Home layout** lets each user show/hide and
+reorder the home widgets; the layout persists in `localStorage`
+(`prysm-home-layout`), shared between Settings and the Overview.
 
 ## Command palette and People
 
@@ -58,3 +58,20 @@ relation, note and last-contacted date in the synced workspace payload
 (`people`, additive and backward compatible). Upcoming birthdays appear in the
 day summary, a home strip (within 7 days), Reminders and the bell (within
 30 days). Push notifications are planned next, not included yet.
+
+## Music (YouTube)
+
+The **Music** section plays any song from YouTube inside PRYSM (IFrame Player
+API, youtube-nocookie embeds) with a persistent mini-player across sections,
+queue, favourites and curated Lo-fi / Bollywood / Focus / Punjabi playlists.
+Queue, favourites, last track, volume and the "focus ke saath music" toggle
+sync in the workspace payload (`music`, additive and backward compatible).
+Command palette: `music tum hi ho`, `music lofi`, `music band karo`.
+
+In-app **search** needs a free YouTube Data API v3 key, kept server-side:
+create a key in Google Cloud Console (enable *YouTube Data API v3*), then add
+it in Vercel → Project → Settings → Environment Variables as
+`YOUTUBE_API_KEY` and redeploy. The search route (`app/api/youtube/search`)
+requires sign-in and never exposes the key to the browser. Without the key,
+curated playlists and paste-a-YouTube-link playback still work, and the Music
+page explains the setup.

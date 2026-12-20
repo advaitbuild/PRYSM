@@ -12,7 +12,10 @@ export type ParsedCommand =
   | { kind: "theme-toggle-variant"; label: string }
   | { kind: "theme-chooser"; label: string }
   | { kind: "navigate"; view: string; label: string }
-  | { kind: "birthday"; name: string; monthDay: string; birthYear?: number; label: string };
+  | { kind: "birthday"; name: string; monthDay: string; birthYear?: number; label: string }
+  | { kind: "music-search"; query: string; label: string }
+  | { kind: "music-playlist"; playlistId: string; label: string }
+  | { kind: "music-stop"; label: string };
 
 export const COMMAND_HINTS = [
   "expense 500 chai",
@@ -24,6 +27,8 @@ export const COMMAND_HINTS = [
   "theme sage · theme dark · theme badlo",
   "go finance",
   "birthday Mom 14 Mar",
+  "music tum hi ho",
+  "music lofi · music band karo",
 ];
 
 const SECTION_ALIASES: Record<string, string> = {
@@ -41,6 +46,7 @@ const SECTION_ALIASES: Record<string, string> = {
   water: "Water", paani: "Water", pani: "Water", hydration: "Water",
   focus: "Focus",
   people: "People", birthdays: "People", birthday: "People", dost: "People",
+  music: "Music", gaana: "Music", gana: "Music", songs: "Music",
 };
 
 const MONTHS: Record<string, number> = {
@@ -192,6 +198,23 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     if (["choose", "chooser", "pick"].includes(tailLower))
       return { kind: "theme-chooser", label: "Choose your theme" };
     return null;
+  }
+
+  // Music: music <query> | music lofi/bollywood/focus/punjabi | music band karo
+  if (["music", "gaana", "gana", "song", "songs", "play"].includes(head)) {
+    if (!tail) return { kind: "navigate", view: "Music", label: "Open Music" };
+    if (["band karo", "band", "stop", "pause", "ruk jao", "roko", "chup"].includes(tailLower))
+      return { kind: "music-stop", label: "Music band karo" };
+    const playlists: Record<string, string> = {
+      lofi: "lofi", "lo-fi": "lofi", chill: "lofi",
+      bollywood: "bollywood", hindi: "bollywood", arijit: "bollywood",
+      focus: "focus", study: "focus", padhai: "focus",
+      punjabi: "punjabi",
+    };
+    const playlistId = playlists[tailLower];
+    if (playlistId)
+      return { kind: "music-playlist", playlistId, label: `Play ${playlistId === "lofi" ? "Lo-fi" : playlistId[0].toUpperCase() + playlistId.slice(1)} playlist` };
+    return { kind: "music-search", query: tail, label: `Play “${tail}” on Music` };
   }
 
   // Birthday add

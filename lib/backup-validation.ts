@@ -239,6 +239,22 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     (person.lastContacted === undefined || isDateKey(person.lastContacted))
   )) return { ok: false, error: "The backup people/birthdays list is invalid." };
 
+  const music = value.music ?? { queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false };
+  const isMusicTrack = (track: unknown) =>
+    isRecord(track) &&
+    typeof track.videoId === "string" && /^[A-Za-z0-9_-]{11}$/.test(track.videoId) &&
+    typeof track.title === "string" && track.title.trim().length > 0 && track.title.length <= 200 &&
+    typeof track.channel === "string" && track.channel.length <= 120 &&
+    (track.thumbnail === undefined || (typeof track.thumbnail === "string" && track.thumbnail.startsWith("https://") && track.thumbnail.length <= 500)) &&
+    (track.durationSeconds === undefined || (typeof track.durationSeconds === "number" && Number.isFinite(track.durationSeconds) && track.durationSeconds > 0 && track.durationSeconds <= 86400));
+  if (!isRecord(music) ||
+    !Array.isArray(music.queue) || music.queue.length > 200 || !music.queue.every(isMusicTrack) ||
+    !Array.isArray(music.favourites) || music.favourites.length > 500 || !music.favourites.every(isMusicTrack) ||
+    !(music.lastTrack === null || music.lastTrack === undefined || isMusicTrack(music.lastTrack)) ||
+    typeof music.volume !== "number" || !Number.isFinite(music.volume) || music.volume < 0 || music.volume > 100 ||
+    typeof music.focusWithMusic !== "boolean"
+  ) return { ok: false, error: "The backup music queue/favourites are invalid." };
+
   const dismissedNotificationKeys = value.dismissedNotificationKeys ?? [];
   if (!Array.isArray(dismissedNotificationKeys) || dismissedNotificationKeys.length > 500 ||
     !dismissedNotificationKeys.every((key) => typeof key === "string" && key.length > 0 && key.length <= 300)
@@ -251,6 +267,6 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
 
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, people, dismissedNotificationKeys, readNotificationKeys },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, people, music, dismissedNotificationKeys, readNotificationKeys },
   };
 }

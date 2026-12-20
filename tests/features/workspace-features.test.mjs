@@ -304,3 +304,62 @@ test("people are validated and preserved in workspace backups", () => {
   if (legacy.ok) assert.deepEqual(legacy.workspace.people, []);
   assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), people: [{ id: "p1", name: "X", monthDay: "99-99" }] }).ok, false);
 });
+
+import { parseYouTubeLink, sanitizeMusicState, CURATED_PLAYLISTS } from "../../lib/music.ts";
+import { normalizeHomeLayout, DEFAULT_HOME_ORDER } from "../../lib/home-layout.ts";
+
+test("command palette parses music search, playlist and stop commands", () => {
+  assert.deepEqual(parseCommand("music tum hi ho"), { kind: "music-search", query: "tum hi ho", label: "Play “tum hi ho” on Music" });
+  assert.equal(parseCommand("music lofi")?.playlistId, "lofi");
+  assert.equal(parseCommand("music bollywood")?.playlistId, "bollywood");
+  assert.equal(parseCommand("music band karo")?.kind, "music-stop");
+  assert.equal(parseCommand("music stop")?.kind, "music-stop");
+  assert.equal(parseCommand("music")?.view, "Music");
+  assert.equal(parseCommand("go music")?.view, "Music");
+  assert.equal(parseCommand("focus 25")?.kind, "focus");
+});
+
+test("youtube links parse to video ids and junk is rejected", () => {
+  assert.equal(parseYouTubeLink("https://www.youtube.com/watch?v=Umqb9KENgmk"), "Umqb9KENgmk");
+  assert.equal(parseYouTubeLink("https://youtu.be/Umqb9KENgmk?si=abc"), "Umqb9KENgmk");
+  assert.equal(parseYouTubeLink("https://music.youtube.com/watch?v=BddP6PYo2gs"), "BddP6PYo2gs");
+  assert.equal(parseYouTubeLink("youtube.com/shorts/vX2cDW8LUWk"), "vX2cDW8LUWk");
+  assert.equal(parseYouTubeLink("https://example.com/watch?v=Umqb9KENgmk"), null);
+  assert.equal(parseYouTubeLink("not a link"), null);
+});
+
+test("music state sanitizes old and malformed payloads", () => {
+  assert.deepEqual(sanitizeMusicState(undefined), { queue: [], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false });
+  const state = sanitizeMusicState({
+    queue: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }, { videoId: "bad", title: "x" }, { videoId: "Umqb9KENgmk", title: "dupe" }],
+    favourites: "junk",
+    lastTrack: { videoId: "jfKfPfyJRdk", title: "lofi", channel: "Lofi Girl" },
+    volume: 250,
+    focusWithMusic: true,
+  });
+  assert.equal(state.queue.length, 1);
+  assert.deepEqual(state.favourites, []);
+  assert.equal(state.lastTrack?.videoId, "jfKfPfyJRdk");
+  assert.equal(state.volume, 100);
+  assert.equal(state.focusWithMusic, true);
+  for (const playlist of CURATED_PLAYLISTS) assert.ok(playlist.tracks.length > 0);
+});
+
+test("music is validated and defaulted in workspace backups", () => {
+  const older = validateWorkspaceBackup(baseWorkspace());
+  assert.equal(older.ok, true);
+  if (older.ok) assert.deepEqual(older.workspace.music.queue, []);
+  const valid = validateWorkspaceBackup({ ...baseWorkspace(), music: { queue: [{ videoId: "Umqb9KENgmk", title: "Tum Hi Ho", channel: "T-Series" }], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false } });
+  assert.equal(valid.ok, true);
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), music: { queue: [{ videoId: "nope", title: "x", channel: "" }], favourites: [], lastTrack: null, volume: 70, focusWithMusic: false } }).ok, false);
+});
+
+test("home layout normalization keeps custom order and resets stale mode orders", () => {
+  assert.deepEqual(normalizeHomeLayout(null), { order: DEFAULT_HOME_ORDER, hidden: [] });
+  const custom = normalizeHomeLayout({ order: ["life", "google", "focus", "stats", "schedule"], hidden: ["stats", "bogus"] });
+  assert.deepEqual(custom.order, ["life", "google", "focus", "stats", "schedule"]);
+  assert.deepEqual(custom.hidden, ["stats"]);
+  const stale = normalizeHomeLayout({ order: ["schedule", "life", "focus", "stats", "google"], hidden: ["life"] });
+  assert.deepEqual(stale.order, DEFAULT_HOME_ORDER);
+  assert.deepEqual(stale.hidden, ["life"]);
+});
