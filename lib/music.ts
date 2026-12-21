@@ -17,22 +17,14 @@ export type ImportedPlaylist = {
   importedAt?: string;
 };
 
-export type RecommendationCache = {
-  key: string;
-  label: string;
-  fetchedAt: string; // ISO timestamp
-  tracks: MusicTrack[];
-};
 
 export type MusicState = {
   queue: MusicTrack[];
   favourites: MusicTrack[];
   playlists: ImportedPlaylist[];
   lastTrack: MusicTrack | null;
-  /** Most-recently played first, capped at 50. Seeds recommendations. */
+  /** Most-recently played first, capped at 50. */
   recentlyPlayed: MusicTrack[];
-  /** Last recommendation batch (6h TTL), so opening Music costs no quota. */
-  recommendationCache: RecommendationCache | null;
   volume: number; // 0-100
   focusWithMusic: boolean;
 };
@@ -43,7 +35,6 @@ export const EMPTY_MUSIC_STATE: MusicState = {
   playlists: [],
   lastTrack: null,
   recentlyPlayed: [],
-  recommendationCache: null,
   volume: 70,
   focusWithMusic: false,
 };
@@ -122,20 +113,6 @@ function sanitizePlaylists(value: unknown): ImportedPlaylist[] {
   return playlists;
 }
 
-function sanitizeRecommendationCache(value: unknown): RecommendationCache | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const cache = value as Record<string, unknown>;
-  if (typeof cache.key !== "string" || !cache.key || cache.key.length > 300) return null;
-  if (typeof cache.fetchedAt !== "string" || Number.isNaN(Date.parse(cache.fetchedAt))) return null;
-  const tracks = sanitizeTrackList(cache.tracks, 30);
-  if (!tracks.length) return null;
-  return {
-    key: cache.key,
-    label: typeof cache.label === "string" ? cache.label.slice(0, 80) : "For you",
-    fetchedAt: cache.fetchedAt,
-    tracks,
-  };
-}
 
 /** Additive workspace field: old payloads (no `music`) load as empty state. */
 export function sanitizeMusicState(value: unknown): MusicState {
@@ -150,132 +127,22 @@ export function sanitizeMusicState(value: unknown): MusicState {
     playlists: sanitizePlaylists(state.playlists),
     lastTrack: sanitizeTrack(state.lastTrack),
     recentlyPlayed: sanitizeTrackList(state.recentlyPlayed, 50),
-    recommendationCache: sanitizeRecommendationCache(state.recommendationCache),
     volume,
     focusWithMusic: state.focusWithMusic === true,
   };
 }
 
-// ---------------------------------------------------------------------------
-// Recommendations + search suggestions (pure helpers, unit-tested)
-// ---------------------------------------------------------------------------
-
-export type MusicMood = "for-you" | "bollywood" | "punjabi" | "lofi" | "focus" | "english" | "classics";
-
-export const MUSIC_MOODS: { id: MusicMood; label: string; query: string }[] = [
-  { id: "for-you", label: "For you", query: "" },
-  { id: "bollywood", label: "Bollywood", query: "bollywood romantic songs" },
-  { id: "punjabi", label: "Punjabi", query: "punjabi songs" },
-  { id: "lofi", label: "Lo-fi", query: "lofi hip hop radio" },
-  { id: "focus", label: "Focus", query: "focus music no lyrics" },
-  { id: "english", label: "English", query: "english pop songs" },
-  { id: "classics", label: "Classics", query: "old hindi songs kishore kumar" },
-];
-
-/** Honest starter searches when there is no listening history yet. */
-export const POPULAR_SEED_QUERIES = [
-  "bollywood romantic songs",
-  "punjabi songs",
-  "lofi hip hop radio",
-  "english pop songs",
-];
+// Search suggestions (pure helpers, unit-tested)
 
 const CHANNEL_NOISE = /\b(vevo|official|music|records|entertainment|india|topic)\b/gi;
 
-/** "T-Series" stays, "Arijit Singh - Topic" → "Arijit Singh". */
+/** "T-Series" stays, "Arijit Singh - Topic" -> "Arijit Singh". */
 export function cleanArtistName(channel: string): string {
   return channel
-    .replace(/[-–—]\s*topic$/i, "")
+    .replace(/[-\u2013\u2014]\s*topic$/i, "")
     .replace(CHANNEL_NOISE, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-const LABEL_CHANNELS = new Set([
-  "t-series", "zee music company", "sony music india", "saregama music",
-  "tips official", "venus", "yrf", "speed records", "desi music factory",
-]);
-
-/**
- * Seed search queries for recommendations, from his own listening:
- * favourite/recent/playlist artists first (frequency-weighted), then
- * similar-song searches from recent titles. Empty when no history.
- */
-export function deriveRecommendationSeeds(music: MusicState, maxSeeds = 3): string[] {
-  const weights = new Map<string, { name: string; score: number }>();
-  const add = (track: MusicTrack, weight: number) => {
-    const name = cleanArtistName(track.channel ?? "");
-    if (!name || LABEL_CHANNELS.has(name.toLowerCase())) return;
-    const key = name.toLowerCase();
-    const entry = weights.get(key) ?? { name, score: 0 };
-    entry.score += weight;
-    weights.set(key, entry);
-  };
-  music.favourites.forEach((t) => add(t, 3));
-  music.recentlyPlayed.forEach((t, i) => add(t, i < 5 ? 3 : 2));
-  if (music.lastTrack) add(music.lastTrack, 2);
-  music.playlists.forEach((p) => p.tracks.slice(0, 20).forEach((t) => add(t, 1)));
-  music.queue.slice(0, 10).forEach((t) => add(t, 1));
-
-  const artists = [...weights.values()].sort((a, b) => b.score - a.score).map((e) => e.name);
-  const seeds: string[] = [];
-  for (const artist of artists) {
-    if (seeds.length >= maxSeeds) break;
-    seeds.push(`${artist} songs`);
-  }
-  // Similar-song seed from the most recent favourite/recent title.
-  const anchor = music.favourites[0] ?? music.recentlyPlayed[0] ?? music.lastTrack;
-  if (anchor && seeds.length < maxSeeds) {
-    const title = anchor.title.split(/[|(\-–—]/)[0].trim().slice(0, 60);
-    if (title) seeds.push(`${title} similar songs`);
-  }
-  return [...new Set(seeds)].slice(0, maxSeeds);
-}
-
-/** Every videoId he already has, so recommendations never repeat his own. */
-export function ownedTrackIds(music: MusicState): Set<string> {
-  const ids = new Set<string>();
-  const add = (t: MusicTrack | null) => { if (t) ids.add(t.videoId); };
-  music.queue.forEach(add);
-  music.favourites.forEach(add);
-  music.recentlyPlayed.forEach(add);
-  add(music.lastTrack);
-  music.playlists.forEach((p) => p.tracks.forEach(add));
-  return ids;
-}
-
-/** Dedupe a recommendation batch and drop tracks he already owns. */
-export function dedupeRecommendations(
-  tracks: MusicTrack[],
-  owned: Set<string>,
-  max = 18,
-): MusicTrack[] {
-  const seen = new Set<string>();
-  const out: MusicTrack[] = [];
-  for (const track of tracks) {
-    if (!track || seen.has(track.videoId) || owned.has(track.videoId)) continue;
-    seen.add(track.videoId);
-    out.push(track);
-    if (out.length >= max) break;
-  }
-  return out;
-}
-
-export const RECOMMENDATION_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-
-export function recommendationCacheKey(mood: MusicMood, seeds: string[]): string {
-  return `${mood}|${seeds.join("|").toLowerCase()}`;
-}
-
-export function isRecommendationCacheFresh(
-  cache: RecommendationCache | null,
-  key: string,
-  now = Date.now(),
-): boolean {
-  return Boolean(
-    cache && cache.key === key &&
-    now - Date.parse(cache.fetchedAt) < RECOMMENDATION_CACHE_TTL_MS,
-  );
 }
 
 const POPULAR_TERMS = [

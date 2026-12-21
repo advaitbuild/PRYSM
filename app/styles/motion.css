@@ -74,7 +74,7 @@ button:active{transform:scale(.975)}
 [class*="track"]>i,[class*="progress"]>i,.finance-breakdown-track i{transition:width var(--dur-slow) var(--ease-lux)}
 
 /* Toast slide with Undo */
-.toast{animation:toast-in var(--dur-med) var(--ease-lux) both;display:flex;align-items:center;gap:14px}
+.toast{animation:toast-in var(--dur-med) var(--ease-lux) both;display:flex;align-items:center}
 @keyframes toast-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 .toast-undo{font:inherit;font-weight:600;color:var(--brass);background:none;border:0;cursor:pointer;padding:4px 2px}
 .toast-undo:hover{text-decoration:underline}
@@ -113,16 +113,10 @@ kbd.shortcut-hint{font-family:var(--sans);font-size:var(--fs-xs);border:1px soli
 }
 
 /* ---- Breathing room: premium through space, not text ---- */
-.page-content{display:grid;gap:22px;align-content:start}
-.surface{padding:26px 28px}
-.surface-head{margin-bottom:18px}
-.page-heading{margin-bottom:6px}
-.page-heading p{max-width:52ch;line-height:1.65}
-.metric-card{padding:22px}
-.metrics-grid{gap:16px}
+.page-content{display:grid;align-content:start}
+.page-heading p{line-height:1.65}
 .task-row,.reminder-row,.expense-row{padding-block:15px}
 .goal-row,.habit-row{padding-block:16px}
 .timer-display,.focus-timer-time{font-size:var(--fs-2xl);font-weight:600}
 .focus-panel,.timer-card{padding:34px 28px}
 .calendar-agenda,.day-agenda{padding:24px 26px}
-@media(max-width:860px){.surface{padding:20px}.page-content{gap:16px}}

@@ -5,7 +5,6 @@
 :root{
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;
   --control-h:44px;
-  --card-pad:26px 28px;
 }
 
 /* ---- Typography: italic accent only on the greeting name ---- */
@@ -16,15 +15,12 @@ html[data-variant] :is(h1,h2,h3,h4,h5,h6,p,span,small,b,strong,button,input,text
   font-size:clamp(42px,5vw,56px);line-height:.95;
   color:var(--accent-strong,var(--accent));letter-spacing:0;
 }
-.welcome-line h1{letter-spacing:-.01em}
-.welcome-line h1 .greeting-mark{font-size:var(--fs-md);color:var(--brass);vertical-align:.35em;margin-left:2px}
+.welcome-line h1 .greeting-mark{color:var(--brass);margin-left:2px}
 .theme-chooser h2 span,.gcc-picker h1 em{font-style:normal}
-html[data-variant] :is(h1,h2,h3,h4){font-style:normal}
 
 /* ---- Page rhythm ---- */
 .page-content{padding:40px clamp(20px,3.5vw,48px) 36px;gap:var(--sp-5)}
-.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:2px}
-.page-heading h1{margin:8px 0 6px}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:2px}
 .page-heading p{max-width:46ch}
 .surface{padding:var(--card-pad)}
 .surface-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-4);margin-bottom:var(--sp-4)}
@@ -81,9 +77,7 @@ select{padding-right:28px}
 .command-hints button{height:30px;padding:0 12px;display:inline-flex;align-items:center}
 
 /* ---- Rows: main / meta / action always aligned, never clipped ---- */
-.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,
-.calendar-agenda-row,.finance-suite-row,.finance-payment-row,.recurring-row,
-.focus-history-row,.water-log-row,.travel-row,.gcc-row,.notification-item{
+.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,.calendar-agenda-row,.finance-suite-row,.finance-payment-row,.recurring-row,.focus-history-row,.water-log-row,.gcc-row,.notification-item{
   display:flex;align-items:center;gap:var(--sp-3);min-width:0;
   padding-block:14px;
 }
@@ -110,7 +104,7 @@ select{padding-right:28px}
 .metric-card strong{margin:2px 0 0}
 .metric-card small{line-height:1.45}
 .overview-grid,.overview-top-grid,.overview-life-grid,.bottom-grid{gap:var(--sp-5)}
-.welcome-line{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-5);flex-wrap:wrap;margin-bottom:4px;padding:8px 2px 0}
+.welcome-line{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}
 .welcome-line .day-summary{margin-top:8px;max-width:56ch;line-height:1.6}
 
 /* Music rows + cards */
@@ -133,14 +127,12 @@ select{padding-right:28px}
 
 /* Google Connect / Gmail */
 .gcc-panel{padding:0;overflow:hidden}
-.gcc-panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;padding:20px 22px}
-.gcc-search{padding:0 22px 16px}
-.gcc-list{padding:4px 10px 12px}
+.gcc-panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
 .gcc-row{padding:12px;border-radius:10px}
 .gcc-mail-date{flex:none;white-space:nowrap;text-align:right}
 .gcc-detail{padding:24px 26px;min-width:0}
 .gcc-app-picker{gap:var(--sp-4)}
-.gcc-app-card{padding:24px 20px;display:grid;gap:8px;align-content:start}
+.gcc-app-card{display:grid;gap:8px;align-content:start}
 .gcc-form{display:grid;gap:var(--sp-3)}
 .gcc-actions{gap:var(--sp-2);flex-wrap:wrap}
 
@@ -177,7 +169,6 @@ label{display:grid;gap:7px;line-height:1.4}
   .gcc-panel-head,.gcc-search{padding-left:16px;padding-right:16px}
   .gcc-detail{padding:20px 16px}
   .calendar-surface,.calendar-agenda{padding:18px 16px}
-  .dialog{padding:22px 18px}
   .global-search{width:auto;flex:1}
 }
 
@@ -225,7 +216,7 @@ html[data-music-playing="true"] .toast{bottom:calc(112px + env(safe-area-inset-b
 .prysm-picker-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prysm-picker-validity{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;border:0;padding:0}
 label>.prysm-picker{margin-top:6px}
-.milestone-add .prysm-picker,.travel-inline-form .prysm-picker{flex:0 1 190px;width:auto}
+.milestone-add .prysm-picker{flex:0 1 190px;width:auto}
 .prysm-picker-pop{
   position:fixed;z-index:400;box-sizing:border-box;padding:18px 18px 12px;
   background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;
@@ -353,10 +344,6 @@ html[data-music-playing="true"] .overview-quick-actions{bottom:calc(14px + env(s
 html[data-variant] .music-miniplayer,
 html[data-variant] .overview-quick-actions,
 html[data-variant] .toast{
-  -webkit-backdrop-filter:blur(18px) saturate(180%);
-  backdrop-filter:blur(18px) saturate(180%);
-  border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);
-  box-shadow:0 18px 48px rgba(38,32,24,.20),inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent);
   transition:background .28s ease,opacity .32s ease,
     transform .32s cubic-bezier(.22,.8,.3,1),max-height .38s cubic-bezier(.22,.8,.3,1),
     padding .38s ease,margin .38s ease,border-color .32s ease,box-shadow .32s ease;
@@ -376,13 +363,6 @@ html[data-variant] .toast{
     color-mix(in srgb,var(--panel) 48%,transparent),
     color-mix(in srgb,var(--accent-soft) 36%,transparent));
 }
-@media (hover:hover) and (pointer:fine){
-  html[data-variant] .music-miniplayer:hover,html[data-variant] .music-miniplayer:focus-within,
-  html[data-variant] .overview-quick-actions:hover,html[data-variant] .overview-quick-actions:focus-within,
-  html[data-variant] .toast:hover,html[data-variant] .toast:focus-within{
-    background:color-mix(in srgb,var(--panel) 97%,transparent);
-  }
-}
 @media (hover:none){
   html[data-variant] .music-miniplayer{
     background:linear-gradient(135deg,
@@ -398,19 +378,6 @@ html[data-variant] .toast{
     background:linear-gradient(135deg,
       color-mix(in srgb,var(--panel) 62%,transparent),
       color-mix(in srgb,var(--accent-soft) 46%,transparent));
-  }
-  html[data-variant] .music-miniplayer:active,
-  html[data-variant] .overview-quick-actions:active,
-  html[data-variant] .toast:active{
-    background:color-mix(in srgb,var(--panel) 97%,transparent);
-  }
-}
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  html[data-variant] .music-miniplayer,
-  html[data-variant] .overview-quick-actions,
-  html[data-variant] .toast{
-    background:var(--panel);
-    -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
 @media (prefers-reduced-motion:reduce){
@@ -441,9 +408,7 @@ html[data-variant] .toast{
 }
 
 /* ---- Wordmark in the default UI font (no serif, no wide letterspacing) ---- */
-.brand-wordmark,.brand-short,.auth-brand{
-  font-family:var(--sans);font-size:var(--fs-md);font-weight:600;
-  letter-spacing:.02em;margin-right:0;color:var(--text);
+.brand-wordmark,.brand-short,.auth-brand{font-size:var(--fs-md);font-weight:600;margin-right:0;color:var(--text);
 }
 .auth-brand:before{display:none}
 .footer{letter-spacing:.02em;text-transform:none}
@@ -469,10 +434,7 @@ html[data-variant] .toast{
 
 /* ---- Command centre: one screen, scroll inside, 4-5 items visible ---- */
 html[data-variant] .google-home{padding:16px 18px 12px;margin:2px 0 18px}
-.google-home-head{margin-bottom:12px}
-.google-home-grid{gap:10px}
-html[data-variant] .google-home-card{
-  height:236px;min-height:0;padding:12px 13px 8px;
+html[data-variant] .google-home-card{min-height:0;
 }
 .google-home-card-head{margin-bottom:6px;flex:none}
 .google-home-card-list{
@@ -488,9 +450,7 @@ html[data-variant] .google-home-card{
 .google-home-card-list .google-home-row:first-child{border-top:0}
 .google-home-card-foot{flex:none;padding-top:7px}
 .google-home-loading{height:210px}
-.needs-you{margin-top:12px;padding-top:10px}
-.needs-you-list{
-  max-height:232px;overflow-y:auto;overscroll-behavior:contain;
+.needs-you-list{overflow-y:auto;overscroll-behavior:contain;
   padding-right:5px;scrollbar-width:thin;
   scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent;
 }
@@ -545,8 +505,7 @@ html[data-variant] :is(h1,h2,h3,h4){font-family:var(--sans);font-style:normal}
 .weather-summary span{line-height:1.3}
 img,video{max-width:100%}
 .surface,.dialog,.command-box,.notification-dialog,.weather-popover{min-width:0}
-:is(.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,
-.calendar-agenda-row,.finance-row,.music-track-row,.google-home-row)>*{min-width:0}
+:is(.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,.calendar-agenda-row,.finance-row,.music-track-row,.google-home-row)>*{min-width:0}
 @media(max-width:640px){
   .page-content{padding:24px 16px 28px}
   .surface{padding:20px 18px}
@@ -560,9 +519,7 @@ img,video{max-width:100%}
    Spacing below is the shared rhythm for every view, so pages no longer
    each carry their own padding/gap values. */
 :root{
-  --page-pad-y:36px;--page-pad-x:clamp(20px,3.5vw,48px);
-  --section-gap:20px;--grid-gap:16px;--card-pad:24px;
-  --head-gap:16px;--row-pad:12px;
+  --page-pad-y:36px;--page-pad-x:clamp(20px,3.5vw,48px);--row-pad:12px;
 }
 html[data-variant] body,html[data-variant] button,html[data-variant] input,
 html[data-variant] textarea,html[data-variant] select,
@@ -574,25 +531,18 @@ html[data-variant] h1{font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.0
 html[data-variant] h2{font-size:var(--fs-xl);font-weight:600;letter-spacing:-.01em;line-height:1.2}
 html[data-variant] h3{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.25}
 html[data-variant] h4{font-size:var(--fs-md);font-weight:600;letter-spacing:0;line-height:1.3}
-html[data-variant] :is(.page-heading h1,.music-page .page-heading h1,
-  .personal-suite-heading h2,.finance-suite-head h2,.gcc-picker h1,
-  .gcc-heading h1,.theme-chooser h2,.legal-page .legal-title,.offline-page h1){
+html[data-variant] :is(.page-heading h1,.music-page .page-heading h1,.personal-suite-heading h2,.finance-suite-head h2,.gcc-picker h1,.gcc-heading h1,.theme-chooser h2,.legal-page .legal-title,.offline-page h1){
   font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.15;
 }
-html[data-variant] :is(.surface-head h3,.music-columns h3,.gcc-panel-head h2,
-  .vault-form h3,.prysm-cal-title,.section-title h2,.calendar-head h3,
-  .dialog-head h3,.empty-state h4,.notification-today-empty b){
+html[data-variant] :is(.surface-head h3,.music-columns h3,.gcc-panel-head h2,.vault-form h3,.prysm-cal-title,.section-title h2,.calendar-head h3,.dialog-head h3,.empty-state h4,.notification-today-empty b){
   font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.25;
 }
-html[data-variant] :is(.gcc-app-card strong,.gcc-detail h3,.theme-preview-meta h3,
-  .music-playlist-card b,.note-select b,.goal-row-head b,.water-glass-caption b){
+html[data-variant] :is(.gcc-app-card strong,.gcc-detail h3,.theme-preview-meta h3,.music-playlist-card b,.note-select b,.goal-row-head b,.water-glass-caption b){
   font-size:var(--fs-md);font-weight:600;letter-spacing:0;line-height:1.35;
 }
 .eyebrow,.nav-caption{font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;line-height:1.4}
 .page-heading p,.muted{font-size:var(--fs-sm);line-height:1.55}
-html[data-variant] :is(.timer-ring span,.focus-stat-grid strong,.water-percent,
-  .finance-total strong,.reminder-summary strong,.metric-card strong,
-  .habit-insight-metrics strong,.weather-summary strong){
+html[data-variant] :is(.timer-ring span,.focus-stat-grid strong,.water-percent,.finance-total strong,.reminder-summary strong,.metric-card strong,.habit-insight-metrics strong,.weather-summary strong){
   font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;
 }
 .note-title-input{font-size:var(--fs-xl);font-weight:600;letter-spacing:-.01em}
@@ -615,11 +565,6 @@ html[data-variant] :is(.timer-ring span,.focus-stat-grid strong,.water-percent,
 .page-heading{margin:0;padding:0;gap:var(--grid-gap)}
 .page-heading h1{margin:6px 0 4px}
 .welcome-line{margin:0;padding:0;gap:var(--section-gap)}
-.surface,.metric-card,.project-card,.settings-card,.auth-card,
-.calendar-surface,.calendar-agenda,.music-search-card,.music-import-footer,
-.notes-list,.note-editor,.gcc-detail,.dialog,.notification-dialog{
-  padding:var(--card-pad);
-}
 .surface-head,.section-title,.calendar-head,.dialog-head,.gcc-panel-head{
   margin-bottom:var(--head-gap);gap:var(--grid-gap);
 }
@@ -634,10 +579,7 @@ html[data-variant] :is(.timer-ring span,.focus-stat-grid strong,.water-percent,
 .personal-suite-grid,.focus-side,.water-side,.gcc-app-picker{
   gap:var(--grid-gap);
 }
-.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,
-.calendar-agenda-row,.finance-suite-row,.finance-payment-row,.recurring-row,
-.focus-history-row,.water-log-row,.travel-row,.notification-item,
-.music-track-row,.note-row,.project-mini,.vault-document{
+.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,.calendar-agenda-row,.finance-suite-row,.finance-payment-row,.recurring-row,.focus-history-row,.water-log-row,.notification-item,.music-track-row,.note-row,.project-mini,.vault-document{
   gap:var(--sp-3);padding-block:var(--row-pad);
 }
 .google-home{padding:var(--grid-gap);margin:0}
@@ -648,10 +590,9 @@ html[data-variant] .google-home-card{padding:14px}
 .needs-you{margin-top:var(--sp-3);padding-top:var(--sp-3)}
 
 @media(max-width:860px){
-  :root{--page-pad-y:24px;--page-pad-x:16px;--section-gap:16px;--card-pad:20px}
+  :root{--page-pad-y:24px;--page-pad-x:16px}
   .page-content,.page-content[data-view],.music-page-content{padding-bottom:30px}
   .welcome-line h1{font-size:24px}
-  .welcome-line h1 .greeting-name{font-size:42px}
 }
 @media(max-width:640px){
   :root{--card-pad:18px}
@@ -691,8 +632,7 @@ html[data-variant] .legal-page p{font-size:var(--fs-sm);line-height:1.6}
   .crumbs{gap:8px}
   .sync-pill{font-size:0;gap:0;padding:0;background:transparent;border:0;min-width:0}
   .sync-pill i{margin:0}
-  .weather-header{flex:none;margin-left:0;margin-right:0;min-height:40px;padding:3px 3px 3px 9px}
-  .weather-summary span{display:none}
+  .weather-header{margin-left:0;margin-right:0;min-height:40px;padding:3px 3px 3px 9px}
   .weather-summary strong{font-size:var(--fs-sm)}
   .top-tools{flex:none;gap:6px}
   .top-add{padding:0 11px;min-width:0}
@@ -700,7 +640,7 @@ html[data-variant] .legal-page p{font-size:var(--fs-sm);line-height:1.6}
 @media(max-width:430px){
   .topbar{gap:4px}
   .crumbs{gap:6px}
-  .crumbs strong{flex:none;max-width:96px}
+  .crumbs strong{flex:none}
   .weather-header{padding:3px 3px 3px 7px;gap:3px}
   .top-tools{gap:4px}
   .top-add{font-size:0;gap:0;width:36px;height:36px;padding:0;justify-content:center}
@@ -708,13 +648,11 @@ html[data-variant] .legal-page p{font-size:var(--fs-sm);line-height:1.6}
 }
 @media(max-width:360px){
   .topbar{padding:0 10px;gap:6px}
-  .weather-header{display:none}
 }
 
 
 /* ---- Batch: his rules back + premium controls ---- */
 .command-hints,.command-search kbd,.command-enter{display:none!important}
-html[data-variant] :is(input,select,textarea){font-size:16px}
 html[data-variant] select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px!important;border-radius:14px;cursor:pointer}
 @media(max-width:700px){
   .weather-header{display:flex!important;flex:none}
@@ -758,43 +696,22 @@ html[data-variant="ivory"][data-theme="dark"]{
 /* Type sizes */
 html[data-variant] body{font-size:var(--fs-body)}
 html[data-variant] h1,
-html[data-variant] :is(.page-heading h1,.music-page .page-heading h1,
-  .personal-suite-heading h2,.finance-suite-head h2,.gcc-picker h1,
-  .gcc-heading h1,.theme-chooser h2,.legal-page .legal-title,.offline-page h1,
-  .welcome-line h1){font-size:var(--fs-heading)}
+html[data-variant] :is(.page-heading h1,.music-page .page-heading h1,.personal-suite-heading h2,.finance-suite-head h2,.gcc-picker h1,.gcc-heading h1,.theme-chooser h2,.legal-page .legal-title,.offline-page h1,.welcome-line h1){font-size:var(--fs-heading)}
 .welcome-line h1 .greeting-name,.greeting-name{
   font-family:var(--greeting-serif);font-style:italic;font-weight:600;
   font-size:var(--fs-greeting);line-height:.95;
 }
-html[data-variant] :is(.metric-card strong,.timer-ring span,.focus-glance .surface-head h3,
-  .water-percent,.finance-total strong,.finance-suite-net strong,.spend-total,
-  .reminder-summary strong,.habit-insight-metrics strong,.analytics-metric strong,
-  .goal-ring span,.weather-popover-head b){
-  font-size:var(--fs-number);font-weight:600;letter-spacing:-.01em;
-  font-variant-numeric:tabular-nums lining-nums;
-}
 /* Inputs stay 16px so iOS never auto-zooms, despite 14.5px body */
 html[data-variant] :is(input,select,textarea){font-size:16px}
 /* Corners per element type */
-html[data-variant] :is(.surface,.metric-card,.project-card,.settings-card,.auth-card,
-  .dialog,.command-box,.notification-dialog,.account-menu,.weather-popover,
-  .google-home,.google-home-card,.calendar-surface,.calendar-agenda,
-  .music-search-card,.music-import-footer,.music-playlist-card,.notes-list,
-  .note-editor,.gcc-detail,.gcc-app-card,.kanban-column,.finance-card,
-  .personal-card,.hero-banner,.theme-preview,.prysm-picker-pop,.music-suggestions){
-  border-radius:var(--radius-card);
-}
 html[data-variant] button:not(.calendar-day,.prysm-cal-day,.prysm-cal-nav,
   .task-check,.agenda-check,.habit-check,.music-mini-play){
   border-radius:var(--radius-button);
 }
-html[data-variant] :is(input,select,textarea,.global-search,.weather-header,
-  .prysm-picker-trigger,.weather-city-form>div){
+html[data-variant] :is(input,select,textarea,.global-search,.weather-header,.prysm-picker-trigger,.weather-city-form>div){
   border-radius:var(--radius-input);
 }
-html[data-variant] :is(.priority,.overdue-label,.beta,.nav-link em,.google-home-count,
-  .reminder-date,.calendar-chip,.sync-pill,.vault-security,.focus-tabs button,
-  .music-mood-chip,.filter-chip,.gcc-chip,.status-pill,.badge){
+html[data-variant] :is(.priority,.overdue-label,.beta,.nav-link em,.google-home-count,.reminder-date,.calendar-chip,.sync-pill,.vault-security,.focus-tabs button,.music-mood-chip,.filter-chip,.gcc-chip,.status-pill,.badge){
   border-radius:var(--radius-pill);
 }
 /* Card size 105% + 18px padding + 20px spacing */
@@ -924,26 +841,15 @@ html[data-variant] .sidebar-dock .brand{justify-content:center;text-align:center
   }
 }
 /* Rows living inside cards/dialogs follow the card curve, inset by the gap */
-html[data-variant] :is(.command-item,.account-menu>button,.settings-link,
-  .music-track-row,.needs-you-row,.google-home-row,.gcc-mail-row,.gcc-row,
-  .calendar-agenda-row,.notification-item,.reminder-row,.task-row,.note-row,
-  .finance-row,.expense-row,.habit-row,.goal-row,.people-row,.focus-history-row,
-  .water-log-row,.recurring-row,.google-service-row,.music-suggestion-item){
+html[data-variant] :is(.command-item,.account-menu>button,.settings-link,.music-track-row,.needs-you-row,.google-home-row,.gcc-mail-row,.gcc-row,.calendar-agenda-row,.notification-item,.reminder-row,.task-row,.note-row,.finance-row,.expense-row,.habit-row,.goal-row,.people-row,.focus-history-row,.water-log-row,.recurring-row,.google-service-row,.music-suggestion-item){
   border-radius:var(--radius-nested);
 }
 html[data-variant] .music-track-row.is-current{border-radius:var(--radius-nested)}
 /* Artwork, thumbnails and icon medallions inside cards */
-html[data-variant] :is(.music-track-main img,.music-miniplayer img,
-  .notification-item-icon,.metric-icon,.google-home-app-icon,.gcc-app-icon,
-  .expense-icon,.settings-icon,.promo-icon,.project-symbol,.vault-file-icon,
-  .reminder-mark,.schedule-date,.google-home-symbol){
+html[data-variant] :is(.music-track-main img,.music-miniplayer img,.notification-item-icon,.metric-icon,.google-home-app-icon,.gcc-app-icon,.expense-icon,.settings-icon,.promo-icon,.project-symbol,.vault-file-icon,.reminder-mark,.schedule-date,.google-home-symbol){
   border-radius:var(--radius-thumb);
 }
 /* Weather box: input curve outside, search button concentric inside */
-html[data-variant] .weather-header{border-radius:var(--radius-input)}
-html[data-variant] .weather-header .weather-search-trigger{
-  border-radius:calc(var(--radius-input) - 6px);
-}
 /* Bottom glass bars: card curve outside, artwork concentric inside */
 html[data-variant] .music-miniplayer img{border-radius:var(--radius-nested-sm)}
 /* Picker popovers: card curve outside, day/month cells concentric inside */
@@ -988,3 +894,19 @@ html[data-variant] .weather-header .weather-search-trigger{
 @media(prefers-reduced-transparency:reduce){
   html[data-variant] .weather-header{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* ---- Small premium: elegant empty states + phone swipe actions ---- */
+.premium-empty{display:grid;justify-items:center;gap:6px;padding:34px 22px;text-align:center}
+.premium-empty-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent-strong,var(--accent));margin-bottom:2px}
+.premium-empty h4{margin:0;font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em}
+.premium-empty p{margin:0;max-width:38ch;color:var(--muted);font-size:var(--fs-sm);line-height:1.55}
+.premium-empty-action{margin-top:8px;border-radius:var(--radius-pill)}
+.swipe-row{position:relative;overflow:hidden;border-radius:var(--radius-nested)}
+.swipe-row-under{position:absolute;inset:0;display:flex;align-items:center;gap:7px;padding:0 18px;font-size:var(--fs-xs);font-weight:600;letter-spacing:.02em}
+.swipe-row-under-right{justify-content:flex-start;background:var(--accent-soft);color:var(--accent-strong,var(--accent))}
+.swipe-row-under-left{justify-content:flex-end;background:color-mix(in srgb,#c0392b 14%,transparent);color:#b03a2e}
+html[data-theme="dark"] .swipe-row-under-left{color:#f0a49c}
+.swipe-row-content{position:relative;background:var(--panel);touch-action:pan-y;will-change:transform}
+.swipe-row-content>.task-row,.swipe-row-content>.reminder-row,.swipe-row-content>.expense-row,.swipe-row-content>.note-card{border-radius:var(--radius-nested)}
+@media(hover:hover) and (pointer:fine){.swipe-row-under{display:none}}
+@media(prefers-reduced-motion:reduce){.swipe-row-content{transition:none!important}}

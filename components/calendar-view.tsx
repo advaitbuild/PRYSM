@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import { DatePicker, TimePicker } from "@/components/date-time-picker";
+import { EmptyState } from "@/components/premium-interactions";
 import {
   birthdaysOnDate, isDuplicateGoogleBirthday, turningAge, type Person,
 } from "@/lib/people";
@@ -29,7 +30,7 @@ type Props = {
   /** Previously saved birthdays only reflect here as chips/agenda rows — no management UI. */
   people: Person[];
   todayKey: string;
-  notify: (message: string) => void;
+  notify: (message: string, undo?: () => void) => void;
   onAddTask: (dateKey: string) => void;
   onToggleTask: (taskId: string) => void;
   onEditTask: (taskId: string) => void;
@@ -245,7 +246,6 @@ export function CalendarView({
   };
 
   const deleteEvent = async (event: GoogleEvent) => {
-    if (!window.confirm(`Delete “${event.summary || "Untitled event"}” from Google Calendar?`)) return;
     try {
       const response = await fetch("/api/google/data", {
         method: "POST",
@@ -255,7 +255,34 @@ export function CalendarView({
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Could not delete the event.");
       setGoogleEvents((previous) => previous.filter((item) => item.id !== event.id));
-      notify("Event deleted from Google Calendar.");
+      notify("Event deleted from Google Calendar.", () => {
+        void (async () => {
+          try {
+            const restore = await fetch("/api/google/data", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                service: "calendar",
+                action: "create",
+                event: {
+                  summary: event.summary || "Untitled event",
+                  ...(event.location ? { location: event.location } : {}),
+                  ...(event.description ? { description: event.description } : {}),
+                  start: event.start,
+                  end: event.end,
+                },
+              }),
+            });
+            const saved = await restore.json().catch(() => ({}));
+            if (!restore.ok) throw new Error(saved.error || "Could not restore the event.");
+            setGoogleEvents((previous) => [...previous, saved as GoogleEvent]);
+            if ((saved as GoogleEvent).id) setCreatedIds((previous) => new Set(previous).add((saved as GoogleEvent).id));
+            notify("Event restored.");
+          } catch (error) {
+            notify(error instanceof Error ? error.message : "Could not restore the event.");
+          }
+        })();
+      });
     } catch (error) {
       notify(error instanceof Error ? error.message : "Could not delete the event.");
     }
@@ -410,7 +437,7 @@ export function CalendarView({
           </div>
         ))}
 
-        {selectedEmpty && <div className="empty-state">Nothing on this day. Use “Add event” or “Add task” above.</div>}
+        {selectedEmpty && <EmptyState title="Nothing on this day" text="A clear day. Add an event or a task when you are ready." actionLabel="Add event" onAction={() => openEventForm(selectedDate)}/>} 
       </section>
 
       {eventFormOpen && (

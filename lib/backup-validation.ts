@@ -239,7 +239,7 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     (person.lastContacted === undefined || isDateKey(person.lastContacted))
   )) return { ok: false, error: "The backup people/birthdays list is invalid." };
 
-  const music = value.music ?? { queue: [], favourites: [], playlists: [], lastTrack: null, recentlyPlayed: [], recommendationCache: null, volume: 70, focusWithMusic: false };
+  const music = value.music ?? { queue: [], favourites: [], playlists: [], lastTrack: null, recentlyPlayed: [], volume: 70, focusWithMusic: false };
   const isMusicTrack = (track: unknown) =>
     isRecord(track) &&
     typeof track.videoId === "string" && /^[A-Za-z0-9_-]{11}$/.test(track.videoId) &&
@@ -264,16 +264,6 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     !(music.recentlyPlayed === undefined ||
       (Array.isArray(music.recentlyPlayed) && music.recentlyPlayed.length <= 50 &&
         music.recentlyPlayed.every(isMusicTrack))) ||
-    !(music.recommendationCache === undefined || music.recommendationCache === null ||
-      (isRecord(music.recommendationCache) &&
-        typeof music.recommendationCache.key === "string" && music.recommendationCache.key.length > 0 &&
-        music.recommendationCache.key.length <= 300 &&
-        typeof music.recommendationCache.label === "string" && music.recommendationCache.label.length <= 80 &&
-        typeof music.recommendationCache.fetchedAt === "string" &&
-        !Number.isNaN(Date.parse(music.recommendationCache.fetchedAt)) &&
-        Array.isArray(music.recommendationCache.tracks) &&
-        music.recommendationCache.tracks.length <= 30 &&
-        music.recommendationCache.tracks.every(isMusicTrack))) ||
     typeof music.volume !== "number" || !Number.isFinite(music.volume) || music.volume < 0 || music.volume > 100 ||
     typeof music.focusWithMusic !== "boolean"
   ) return { ok: false, error: "The backup music queue/favourites are invalid." };

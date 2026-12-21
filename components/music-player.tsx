@@ -10,6 +10,7 @@ import {
   parseYouTubePlaylistLink, trackThumbnail,
   type ImportedPlaylist, type MusicState, type MusicTrack,
 } from "@/lib/music";
+import { EmptyState, SwipeRow } from "@/components/premium-interactions";
 
 export type MusicCommand =
   | { nonce: number; kind: "search"; query: string }
@@ -75,7 +76,7 @@ export function MusicPlayer({
   setMusic: (updater: (previous: MusicState) => MusicState) => void;
   view: string;
   go: (view: string) => void;
-  notify: (message: string) => void;
+  notify: (message: string, undo?: () => void) => void;
   command: MusicCommand | null;
   focusRunning: boolean;
   onCurrentChange?: (active: boolean) => void;
@@ -451,7 +452,15 @@ export function MusicPlayer({
         ? previous.favourites.filter((t) => t.videoId !== track.videoId)
         : [track, ...previous.favourites],
     }));
-    notify(isFavourite ? "Removed from Liked Songs." : "Added to Liked Songs.");
+    if (isFavourite) {
+      const index = music.favourites.findIndex((t) => t.videoId === track.videoId);
+      notify("Removed from Liked Songs.", () => setMusic((previous) => previous.favourites.some((t) => t.videoId === track.videoId) ? previous : {
+        ...previous,
+        favourites: [...previous.favourites.slice(0, index), track, ...previous.favourites.slice(index)],
+      }));
+    } else {
+      notify("Added to Liked Songs.");
+    }
   };
 
   const mergeTracks = (existing: MusicTrack[], incoming: MusicTrack[], max: number) => {
@@ -616,40 +625,40 @@ export function MusicPlayer({
               <div className="surface-head">
                 <div><div className="eyebrow">UP NEXT</div><h3>Queue</h3></div>
                 {music.queue.length > 0 && (
-                  <button className="text-action" onClick={() => setMusic((p) => ({ ...p, queue: [] }))}>Clear</button>
+                  <button className="text-action" onClick={() => { const snapshot = music.queue; setMusic((p) => ({ ...p, queue: [] })); notify("Queue cleared.", () => setMusic((p) => ({ ...p, queue: snapshot }))); }}>Clear</button>
                 )}
               </div>
               {music.queue.length === 0
-                ? <p className="music-empty">The queue is empty. Play a playlist or add songs from search.</p>
-                : <div className="music-scroll-list">{music.queue.map((track, index) => trackRow(track, (
+                ? <EmptyState title="Queue is empty" text="Play a playlist or add songs from search."/>
+                : <div className="music-scroll-list">{music.queue.map((track, index) => <SwipeRow key={track.videoId + index} onSwipeLeft={() => { setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) })); notify("Removed from queue.", () => setMusic((p) => ({ ...p, queue: [...p.queue.slice(0, index), track, ...p.queue.slice(index)] }))); }} leftLabel="Remove">{trackRow(track, (
                   <>
                     <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                     <button
                       type="button" aria-label="Remove from queue"
-                      onClick={() => setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) }))}
+                      onClick={() => { setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) })); notify("Removed from queue.", () => setMusic((p) => ({ ...p, queue: [...p.queue.slice(0, index), track, ...p.queue.slice(index)] }))); }}
                     ><Trash2 size={15} /></button>
                   </>
-                )))}</div>}
+                ))}</SwipeRow>)}</div>}
             </section>
             <section className="surface">
               <div className="surface-head">
                 <div><div className="eyebrow">YOUR COLLECTION</div><h3>Liked Songs{music.favourites.length ? ` · ${music.favourites.length}` : ""}</h3></div>{music.favourites.length > 0 && (<button className="text-action" type="button" onClick={() => void playTrack(music.favourites[0], music.favourites)}>Play all</button>)}
               </div>
               {music.favourites.length === 0
-                ? <p className="music-empty">No liked songs yet. Tap the heart on any song.</p>
-                : <div className="music-scroll-list">{music.favourites.map((track) => trackRow(track, (
+                ? <EmptyState title="No liked songs yet" text="Tap the heart on any song."/>
+                : <div className="music-scroll-list">{music.favourites.map((track) => <SwipeRow key={track.videoId} onSwipeLeft={() => toggleFavourite(track)} leftLabel="Unlike">{trackRow(track, (
                   <>
                     <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
                     <button type="button" aria-label="Unlike song" aria-pressed={true} className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                   </>
-                )))}</div>}
+                ))}</SwipeRow>)}</div>}
             </section>
             <section className="surface music-playlists-col">
               <div className="surface-head">
                 <div><div className="eyebrow">IMPORTED</div><h3>Your Playlists{music.playlists.length ? ` · ${music.playlists.length}` : ""}</h3></div>
               </div>
               {music.playlists.length === 0
-                ? <p className="music-empty">No imported playlists yet. Use the import row below to bring one in.</p>
+                ? <EmptyState title="No playlists yet" text="Use the import row below to bring one in."/>
                 : <div className="music-scroll-list music-playlist-list">{music.playlists.map((playlist) => (
                 <div key={playlist.id} className="music-playlist-card music-playlist-card-saved">
                   <button
@@ -668,11 +677,15 @@ export function MusicPlayer({
                     className="music-playlist-delete"
                     aria-label={`Delete playlist ${playlist.name}`}
                     onClick={() => {
+                      const index = music.playlists.findIndex((p) => p.id === playlist.id);
                       setMusic((previous) => ({
                         ...previous,
                         playlists: previous.playlists.filter((p) => p.id !== playlist.id),
                       }));
-                      notify("Playlist removed · " + playlist.name);
+                      notify("Playlist deleted · " + playlist.name, () => setMusic((previous) => previous.playlists.some((p) => p.id === playlist.id) ? previous : {
+                        ...previous,
+                        playlists: [...previous.playlists.slice(0, index), playlist, ...previous.playlists.slice(index)],
+                      }));
                     }}
                   ><Trash2 size={14} /></button>
                 </div>

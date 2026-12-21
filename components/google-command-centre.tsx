@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/premium-interactions";
 import Image from "next/image";
 import { DatePicker, DateTimePicker } from "@/components/date-time-picker";
 import { CalendarDays, Mail, HardDrive, ListTodo, Sheet, FileText, Contact, Search, Plus, RefreshCw, ExternalLink, Send, Check, Clock3, X, LoaderCircle, ArrowUpRight } from "lucide-react";
@@ -392,7 +393,7 @@ export default function GoogleCommandCentre() {
         {notice && <div className="gcc-notice" role="status">{notice}</div>}
         <div className="gcc-content">
           <div className="gcc-list">
-            {loading ? <div className="gcc-loading"><LoaderCircle size={16} className="animate-spin"/> Loading Google data…</div> : filtered.length === 0 ? <div className="gcc-empty">Nothing to show here yet.</div> : filtered.map((item, index) => {
+            {loading ? <div className="gcc-loading"><LoaderCircle size={16} className="animate-spin"/> Loading Google data…</div> : filtered.length === 0 ? <EmptyState title={query ? "Nothing matches" : "Nothing here yet"} text={query ? "Try a different search." : active === "gmail" ? "Your inbox is clear." : active === "calendar" ? "No upcoming events." : active === "tasks" ? "No tasks in this list." : active === "contacts" ? "No contacts to show." : "Nothing to show here yet."}/> : filtered.map((item, index) => {
               const title = titleOf(item);
               const subtitle = subtitleOf(item);
               const isDone = active === "tasks" && item.status === "completed";
