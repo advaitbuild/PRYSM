@@ -439,3 +439,77 @@ html[data-variant] .toast{
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
   .music-suggestions{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+
+/* ---- Wordmark in the default UI font (no serif, no wide letterspacing) ---- */
+.brand-wordmark,.brand-short,.auth-brand{
+  font-family:var(--sans);font-size:var(--fs-md);font-weight:650;
+  letter-spacing:.02em;margin-right:0;color:var(--text);
+}
+.auth-brand:before{display:none}
+.footer{letter-spacing:.02em;text-transform:none}
+
+/* ---- Weather in a bordered box: temperature + area, city ---- */
+.weather-header{
+  gap:10px;padding:6px 6px 6px 14px;
+  border:1px solid var(--line);border-radius:14px;
+  background:color-mix(in srgb,var(--panel) 82%,transparent);
+}
+.weather-summary{gap:0}
+.weather-summary strong{font-size:var(--fs-lg);font-weight:650;line-height:1.15}
+.weather-summary span{font-size:var(--fs-xs);color:var(--muted);max-width:190px}
+.weather-search-trigger{border-color:transparent;background:transparent}
+.weather-search-trigger:hover,.weather-search-trigger[aria-expanded="true"]{
+  background:var(--surface-hover);border-color:var(--line);
+}
+@media(max-width:760px){
+  .weather-header{padding:5px 5px 5px 11px;gap:7px}
+  .weather-summary span{max-width:118px}
+  .weather-summary strong{font-size:var(--fs-md)}
+}
+
+/* ---- Command centre: one screen, scroll inside, 4-5 items visible ---- */
+html[data-variant] .google-home{padding:16px 18px 12px;margin:2px 0 18px}
+.google-home-head{margin-bottom:12px}
+.google-home-grid{gap:10px}
+html[data-variant] .google-home-card{
+  height:236px;min-height:0;padding:12px 13px 8px;
+}
+.google-home-card-head{margin-bottom:6px;flex:none}
+.google-home-card-list{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding-right:5px;scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent;
+}
+.google-home-card-list::-webkit-scrollbar{width:5px}
+.google-home-card-list::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb,var(--muted) 40%,transparent);border-radius:99px;
+}
+.google-home-card-list .google-home-row{padding:6px 0}
+.google-home-card-list .google-home-row:first-child{border-top:0}
+.google-home-card-foot{flex:none;padding-top:7px}
+.google-home-loading{height:210px}
+.needs-you{margin-top:12px;padding-top:10px}
+.needs-you-list{
+  max-height:232px;overflow-y:auto;overscroll-behavior:contain;
+  padding-right:5px;scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent;
+}
+.needs-you-list::-webkit-scrollbar{width:5px}
+.needs-you-list::-webkit-scrollbar-thumb{
+  background:color-mix(in srgb,var(--muted) 40%,transparent);border-radius:99px;
+}
+.needs-you-list .needs-you-row{padding:7px 0}
+.google-apps-menu-wrap{margin-top:10px}
+@media(max-width:1100px){
+  html[data-variant] .google-home-card{height:222px}
+  .needs-you-list{max-height:218px}
+}
+@media(max-width:760px){
+  html[data-variant] .google-home{padding:14px 14px 10px}
+  html[data-variant] .google-home-card{height:212px;padding:11px}
+  .needs-you-list{max-height:206px}
+}
+@media(max-width:520px){
+  html[data-variant] .google-home-card{height:auto}
+  .google-home-card-list{max-height:178px;flex:none}
+}
