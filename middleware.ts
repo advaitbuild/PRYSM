@@ -14,7 +14,7 @@ export async function middleware(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.youtube.com https://www.youtube-nocookie.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net${isDev ? " ws: http://localhost:*" : ""}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.youtube.com https://www.youtube-nocookie.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net https://photon.komoot.io${isDev ? " ws: http://localhost:*" : ""}`,
     "frame-src blob: https://www.youtube-nocookie.com https://www.youtube.com",
     "media-src 'self' blob: data:",
     "manifest-src 'self'",

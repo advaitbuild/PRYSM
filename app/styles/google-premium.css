@@ -539,7 +539,7 @@ button:active:not(:disabled){transform:scale(.975)}
   ::view-transition-new(root),::view-transition-old(root){animation:none!important}
 }
 .brand{gap:10px;color:var(--text)}
-.brand-wordmark{font-family:var(--serif);font-size:var(--fs-lg);letter-spacing:.34em;font-weight:600}
+.brand-wordmark{font-family:var(--sans);font-size:var(--fs-md);letter-spacing:.02em;font-weight:650}
 .auth-brand{display:inline-flex;align-items:center;gap:10px;color:var(--accent-strong,var(--text))}
 .sidebar-scrim{display:none}
 .route-mobile-trigger{display:none}

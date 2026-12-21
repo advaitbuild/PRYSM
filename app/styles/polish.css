@@ -191,8 +191,7 @@ html[data-music-playing="true"] .toast{bottom:calc(112px + env(safe-area-inset-b
 
 /* Wordmark only, centre-aligned (no logo mark). Collapsed dock shows P. */
 .brand{justify-content:center!important;text-align:center}
-.brand-wordmark{letter-spacing:.34em;margin-right:-.34em}
-.brand-short{display:none;font-family:var(--serif);font-size:var(--fs-lg);font-weight:600;line-height:1}
+.brand-short{display:none;font-family:var(--sans);font-size:var(--fs-md);font-weight:650;line-height:1}
 .auth-brand{text-align:center;justify-content:center}
 @media(min-width:761px){
   .sidebar.sidebar-dock .brand{justify-content:center!important;padding:0!important}
@@ -512,4 +511,44 @@ html[data-variant] .google-home-card{
 @media(max-width:520px){
   html[data-variant] .google-home-card{height:auto}
   .google-home-card-list{max-height:178px;flex:none}
+}
+
+/* ---- Weather place search: area suggestions, perfect box ---- */
+.weather-summary{border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;display:grid;min-width:0}
+.weather-summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.weather-popover{width:min(340px,calc(100vw - 28px));z-index:80}
+.weather-popover-title{display:grid;gap:2px}
+.weather-popover-title b{font-size:var(--fs-md);font-weight:650;color:var(--text)}
+.weather-popover-title small{font-size:var(--fs-xs);color:var(--muted)}
+.weather-city-form>div{height:42px;border-radius:11px}
+.weather-city-form input{font-size:var(--fs-sm)}
+.weather-suggestions{display:grid;gap:2px;max-height:292px;overflow-y:auto;overscroll-behavior:contain}
+.weather-suggestions button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.weather-suggestions button svg{color:var(--muted);flex:none}
+.weather-suggestions button span{display:grid;gap:1px;min-width:0}
+.weather-suggestions button b{font-size:var(--fs-sm);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.weather-suggestions button small{font-size:var(--fs-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.weather-suggestions button:hover,.weather-suggestions button.is-highlight{background:var(--surface-hover)}
+.weather-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.weather-location-action{font-weight:600}
+.weather-location-action:disabled{opacity:.45;cursor:wait}
+@media(max-width:760px){.weather-popover{right:-64px}}
+
+/* ---- Final consistency pass: one font system, calm spacing everywhere ---- */
+html[data-variant] body,html[data-variant] button,html[data-variant] input,
+html[data-variant] textarea,html[data-variant] select{font-family:var(--sans)}
+html[data-variant] :is(h1,h2,h3,h4){font-family:var(--serif);font-style:normal}
+.brand-wordmark,.brand-short,.auth-brand{font-family:var(--sans);letter-spacing:.02em}
+.weather-header{align-items:center;min-height:52px}
+.weather-summary strong{font-variant-numeric:tabular-nums;letter-spacing:0}
+.weather-summary span{line-height:1.3}
+img,video{max-width:100%}
+.surface,.dialog,.command-box,.notification-dialog,.weather-popover{min-width:0}
+:is(.task-row,.reminder-row,.expense-row,.schedule-row,.goal-row,.habit-row,
+.calendar-agenda-row,.finance-row,.music-track-row,.google-home-row)>*{min-width:0}
+@media(max-width:640px){
+  .page-content{padding:24px 16px 28px}
+  .surface{padding:20px 18px}
+  .dialog{padding:22px 18px}
+  .weather-header{min-height:48px}
 }
