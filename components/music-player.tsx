@@ -59,7 +59,7 @@ function loadYouTubeApi(): Promise<void> {
 }
 
 export function MusicPlayer({
-  music, setMusic, view, go, notify, command, focusRunning,
+  music, setMusic, view, go, notify, command, focusRunning, onCurrentChange,
 }: {
   music: MusicState;
   setMusic: (updater: (previous: MusicState) => MusicState) => void;
@@ -68,6 +68,7 @@ export function MusicPlayer({
   notify: (message: string) => void;
   command: MusicCommand | null;
   focusRunning: boolean;
+  onCurrentChange?: (active: boolean) => void;
 }) {
   const [current, setCurrent] = useState<MusicTrack | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -216,7 +217,9 @@ export function MusicPlayer({
   useEffect(() => {
     if (current) document.documentElement.dataset.musicPlaying = "true";
     else delete document.documentElement.dataset.musicPlaying;
+    onCurrentChange?.(Boolean(current));
     return () => { delete document.documentElement.dataset.musicPlaying; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
 
   // Progress ticker
@@ -471,7 +474,7 @@ export function MusicPlayer({
         ? previous.favourites.filter((t) => t.videoId !== track.videoId)
         : [track, ...previous.favourites],
     }));
-    notify(isFavourite ? "Removed from favourites." : "Added to favourites ❤️");
+    notify(isFavourite ? "Removed from Liked Songs." : "Added to Liked Songs.");
   };
 
   const mergeTracks = (existing: MusicTrack[], incoming: MusicTrack[], max: number) => {
@@ -516,7 +519,7 @@ export function MusicPlayer({
       ...previous,
       favourites: mergeTracks(pendingImport.tracks, previous.favourites, 500),
     }));
-    notify(`Added ${pendingImport.tracks.length} tracks to favourites ❤️`);
+    notify(`Added ${pendingImport.tracks.length} tracks to Liked Songs.`);
     setPendingImport(null);
     setImportInput("");
   };
@@ -525,18 +528,18 @@ export function MusicPlayer({
   const isFavourite = (track: MusicTrack) =>
     music.favourites.some((t) => t.videoId === track.videoId);
 
-  const trackRow = (track: MusicTrack, actions: React.ReactNode) => (
+  const trackRow = (track: MusicTrack, actions: React.ReactNode, queue?: MusicTrack[]) => (
     <div className={`music-track-row ${current?.videoId === track.videoId ? "is-current" : ""}`} key={track.videoId}>
-      <button type="button" className="music-track-main" onClick={() => void playTrack(track)}>
+      <button type="button" className="music-track-main" onClick={() => void playTrack(track, queue)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={trackThumbnail(track)} alt="" loading="lazy" />
-        <span>
+        <span className="music-track-text">
           <b>{track.title}</b>
           <small>{track.channel}{track.durationSeconds ? ` · ${formatTrackTime(track.durationSeconds)}` : ""}</small>
         </span>
         {current?.videoId === track.videoId && playing
-          ? <span className="music-eq" aria-hidden="true"><i /><i /><i /></span>
-          : <Play size={15} />}
+          ? <Pause size={15} aria-hidden="true" />
+          : <Play size={15} aria-hidden="true" />}
       </button>
       <span className="music-track-actions">{actions}</span>
     </div>
@@ -642,7 +645,7 @@ export function MusicPlayer({
                 {results.map((track) => trackRow(track, (
                   <>
                     <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                   </>
                 )))}
               </div>
@@ -653,7 +656,7 @@ export function MusicPlayer({
                 {related.map((track) => trackRow(track, (
                   <>
                     <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                   </>
                 )))}
               </div>
@@ -698,34 +701,17 @@ export function MusicPlayer({
               <p className="music-empty">Finding songs for you…</p>
             ) : recommendations.length === 0 ? (
               <p className="music-empty">
-                No recommendations yet. Search, play or favourite a few songs and
+                No recommendations yet. Search, play or like a few songs and
                 suggestions based on your taste will appear here.
               </p>
             ) : (
-              <div className="music-reco-grid">
-                {recommendations.slice(0, 8).map((track) => (
-                  <div key={track.videoId} className={`music-reco-card ${current?.videoId === track.videoId ? "is-current" : ""}`}>
-                    <button
-                      type="button" className="music-reco-play"
-                      onClick={() => void playTrack(track, recommendations)}
-                      aria-label={`Play ${track.title}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={trackThumbnail(track)} alt="" loading="lazy" />
-                      <span>
-                        <b>{track.title}</b>
-                        <small>{track.channel}{track.durationSeconds ? ` · ${formatTrackTime(track.durationSeconds)}` : ""}</small>
-                      </span>
-                      {current?.videoId === track.videoId && playing
-                        ? <span className="music-eq" aria-hidden="true"><i /><i /><i /></span>
-                        : <Play size={15} />}
-                    </button>
-                    <span className="music-track-actions">
-                      <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                      <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
-                    </span>
-                  </div>
-                ))}
+              <div className="music-reco-list">
+                {recommendations.slice(0, 8).map((track) => trackRow(track, (
+                  <>
+                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
+                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
+                  </>
+                ), recommendations))}
               </div>
             )}
           </section>
@@ -742,7 +728,7 @@ export function MusicPlayer({
                 ? <p className="music-empty">The queue is empty. Play a playlist or add songs from search.</p>
                 : <div className="music-scroll-list">{music.queue.map((track, index) => trackRow(track, (
                   <>
-                    <button type="button" aria-label="Toggle favourite" className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                     <button
                       type="button" aria-label="Remove from queue"
                       onClick={() => setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) }))}
@@ -752,14 +738,14 @@ export function MusicPlayer({
             </section>
             <section className="surface">
               <div className="surface-head">
-                <div><div className="eyebrow">CLOSE TO YOUR HEART</div><h3>Favourites</h3></div>
+                <div><div className="eyebrow">YOUR COLLECTION</div><h3>Liked Songs{music.favourites.length ? ` · ${music.favourites.length}` : ""}</h3></div>{music.favourites.length > 0 && (<button className="text-action" type="button" onClick={() => void playTrack(music.favourites[0], music.favourites)}>Play all</button>)}
               </div>
               {music.favourites.length === 0
-                ? <p className="music-empty">No favourites yet. Tap the heart on any song.</p>
+                ? <p className="music-empty">No liked songs yet. Tap the heart on any song.</p>
                 : <div className="music-scroll-list">{music.favourites.map((track) => trackRow(track, (
                   <>
                     <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label="Remove favourite" className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={15} /></button>
+                    <button type="button" aria-label="Unlike song" aria-pressed={true} className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                   </>
                 )))}</div>}
             </section>
@@ -859,7 +845,7 @@ export function MusicPlayer({
                     <Download size={14} /> Save playlist
                   </button>
                   <button className="outline-button" type="button" onClick={importToFavourites}>
-                    <Heart size={14} /> Favourites
+                    <Heart size={14} /> Liked Songs
                   </button>
                   <button className="music-mini-icon" type="button" aria-label="Cancel import" onClick={() => setPendingImport(null)}>
                     <X size={15} />
@@ -890,6 +876,12 @@ export function MusicPlayer({
               <b>{current.title}</b>
               <small>{current.channel || "YouTube"}</small>
             </button>
+            <button
+              type="button" className={`music-mini-icon music-mini-like ${isFavourite(current) ? "is-favourite" : ""}`}
+              aria-label={isFavourite(current) ? "Unlike this song" : "Like this song"}
+              aria-pressed={isFavourite(current)}
+              onClick={() => toggleFavourite(current)}
+            ><Heart size={17} fill={isFavourite(current) ? "currentColor" : "none"} /></button>
             <div className="music-mini-controls">
               <button type="button" aria-label="Previous track" onClick={playPrevious}><SkipBack size={17} /></button>
               <button type="button" className="music-mini-play" aria-label={playing ? "Pause" : "Play"} onClick={togglePlay}>

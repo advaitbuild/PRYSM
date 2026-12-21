@@ -135,3 +135,12 @@ suggestions (`app/api/youtube/suggest`) need no key.
   offline pages theme-aware, Google Connect inline styles moved to classes.
 - `app/globals.css` split into `app/styles/{foundation,shell,views,google-premium}.css`
   imported in the original cascade order — do not reorder the imports.
+
+## Smooth & premium experience
+
+Instant paint from a user-scoped local workspace cache (cleared on sign-out) with theme-coloured skeleton screens; stale-while-revalidate caching for Google home widgets, Calendar events and weather; lazy payment methods; code-split Music, Calendar, Google Connect, Finance and Vault views; optimistic actions with Undo; a quiet sync indicator; one calm motion scale (view transitions, staggered entrances, press feedback, animated tabular figures at medium size) with full `prefers-reduced-motion` support.
+
+Keyboard shortcuts: `g` then a letter navigates (for example `g m` Music,
+`g t` Tasks, `g s` Settings), `n` starts a new task, `/` focuses search,
+`?` opens the shortcut list, `Esc` closes dialogs. Plain-key shortcuts never
+fire while typing or with modifier keys; `⌘K` opens the command palette.

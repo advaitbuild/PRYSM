@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, FileText, HardDrive, Mail, Moon, RefreshCw, ShieldCheck, Sparkles, SquareArrowOutUpRight } from "lucide-react";
 
 type GoogleStatus = { connected: boolean; email: string | null; services: string[] };
@@ -94,26 +95,27 @@ export function GoogleHomeWidgets({ onOpenWorkspace, overdueTasks = [], onComple
       setStatus(connection);
       if (!connection.connected) {
         setEvents([]); setEmails([]); setFiles([]); setTasks([]);
+        writeCache("google-home", { status: connection, events: [], emails: [], files: [], tasks: [] });
         return;
       }
       const available = new Set(connection.services ?? []);
+      let nextEvents: GoogleItem[] = [], nextEmails: GoogleItem[] = [], nextFiles: GoogleItem[] = [], nextTasks: GoogleItem[] = [];
       const jobs: Promise<void>[] = [];
-      if (available.has("calendar")) jobs.push(request("/api/google/data?service=calendar&action=list").then(data => setEvents((data.items ?? []).slice(0, 30))).catch((e) => { setEvents([]); setError(e instanceof Error ? "Calendar: " + e.message : "Calendar could not load."); }));
-      else setEvents([]);
-      if (available.has("gmail")) jobs.push(request("/api/google/data?service=gmail&action=list&q=" + encodeURIComponent("is:unread in:inbox")).then(data => setEmails(data.messages ?? [])).catch((e) => { setEmails([]); setError(e instanceof Error ? "Gmail: " + e.message : "Gmail could not load."); }));
-      else setEmails([]);
-      if (available.has("drive")) jobs.push(request("/api/google/data?service=drive&action=list").then(data => setFiles((data.files ?? []).slice(0, 4))).catch((e) => { setFiles([]); setError(e instanceof Error ? "Drive: " + e.message : "Drive could not load."); }));
-      else setFiles([]);
+      if (available.has("calendar")) jobs.push(request("/api/google/data?service=calendar&action=list").then(data => { nextEvents = (data.items ?? []).slice(0, 30); setEvents(nextEvents); }).catch((e) => { setError(e instanceof Error ? "Calendar: " + e.message : "Calendar could not load."); }));
+      if (available.has("gmail")) jobs.push(request("/api/google/data?service=gmail&action=list&q=" + encodeURIComponent("is:unread in:inbox")).then(data => { nextEmails = data.messages ?? []; setEmails(nextEmails); }).catch((e) => { setError(e instanceof Error ? "Gmail: " + e.message : "Gmail could not load."); }));
+      if (available.has("drive")) jobs.push(request("/api/google/data?service=drive&action=list").then(data => { nextFiles = (data.files ?? []).slice(0, 4); setFiles(nextFiles); }).catch((e) => { setError(e instanceof Error ? "Drive: " + e.message : "Drive could not load."); }));
       if (available.has("tasks")) {
         jobs.push((async () => {
           const lists = await request("/api/google/data?service=tasks&action=lists");
           const first = (lists.items ?? [])[0];
           if (!first?.id) { setTasks([]); return; }
           const result = await request("/api/google/data?service=tasks&action=list&listId=" + encodeURIComponent(first.id));
-          setTasks((result.items ?? []).filter((task: GoogleItem) => task.status !== "completed").slice(0, 6));
-        })().catch((e) => { setTasks([]); setError(e instanceof Error ? "Google Tasks: " + e.message : "Google Tasks could not load."); }));
-      } else setTasks([]);
+          nextTasks = (result.items ?? []).filter((task: GoogleItem) => task.status !== "completed").slice(0, 6);
+          setTasks(nextTasks);
+        })().catch((e) => { setError(e instanceof Error ? "Google Tasks: " + e.message : "Google Tasks could not load."); }));
+      }
       await Promise.all(jobs);
+      writeCache("google-home", { status: connection, events: nextEvents, emails: nextEmails, files: nextFiles, tasks: nextTasks });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Google Workspace could not be loaded.");
     } finally {
@@ -121,7 +123,14 @@ export function GoogleHomeWidgets({ onOpenWorkspace, overdueTasks = [], onComple
     }
   }, [request]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const hit = readCache<{ status: GoogleStatus; events: GoogleItem[]; emails: GoogleItem[]; files: GoogleItem[]; tasks: GoogleItem[] }>("google-home", 3 * 60 * 1000);
+    if (hit) {
+      setStatus(hit.value.status); setEvents(hit.value.events); setEmails(hit.value.emails); setFiles(hit.value.files); setTasks(hit.value.tasks);
+      setLoading(false);
+      if (!hit.fresh) void refresh(true);
+    } else void refresh();
+  }, [refresh]);
 
   const todayEvents = useMemo(() => {
     const key = localDayKey();

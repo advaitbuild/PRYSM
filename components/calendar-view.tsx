@@ -5,6 +5,8 @@ import {
   Cake, CalendarPlus, CheckCircle2, ChevronLeft, ChevronRight, Circle,
   FolderKanban, Pencil, Plus, Trash2, X,
 } from "lucide-react";
+import { readCache, writeCache } from "@/lib/swr-cache";
+import { DatePicker, TimePicker } from "@/components/date-time-picker";
 import {
   birthdaysOnDate, isDuplicateGoogleBirthday, turningAge, type Person,
 } from "@/lib/people";
@@ -101,7 +103,10 @@ export function CalendarView({
   // Calendar simply show up here like any other event).
   useEffect(() => {
     let alive = true;
-    setGoogleState("loading");
+    const cacheKey = "calendar-events:" + gridStart;
+    const hit = readCache<GoogleEvent[]>(cacheKey, 3 * 60 * 1000);
+    if (hit) { setGoogleEvents(hit.value); setGoogleState("ok"); if (hit.fresh) return; }
+    else setGoogleState("loading");
     const from = new Date(gridStart + "T00:00:00").toISOString();
     const to = new Date(addDays(gridStart, 42) + "T00:00:00").toISOString();
     (async () => {
@@ -127,9 +132,10 @@ export function CalendarView({
           return true;
         });
         setGoogleEvents(deduped);
+        writeCache(cacheKey, deduped);
         setGoogleState("ok");
       } catch {
-        if (alive) { setGoogleEvents([]); setGoogleState("unavailable"); }
+        if (alive && !hit) { setGoogleEvents([]); setGoogleState("unavailable"); }
       }
     })();
     return () => { alive = false; };
@@ -421,7 +427,7 @@ export function CalendarView({
               <input autoFocus required value={eventTitle} onChange={(e) => setEventTitle(e.target.value)} placeholder="e.g. Dentist, Team call, Flight to Delhi" maxLength={200} />
             </label>
             <label>Date
-              <input required type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+              <DatePicker ariaLabel="Event date" required value={eventDate} onChange={setEventDate} />
             </label>
             <label className="calendar-allday-toggle">All day
               <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
@@ -429,10 +435,10 @@ export function CalendarView({
             {!allDay && (
               <>
                 <label>Starts
-                  <input required type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                  <TimePicker ariaLabel="Event start time" required value={startTime} onChange={setStartTime} />
                 </label>
                 <label>Ends
-                  <input required type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+                  <TimePicker ariaLabel="Event end time" required value={endTime} onChange={setEndTime} />
                 </label>
               </>
             )}

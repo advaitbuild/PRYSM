@@ -514,7 +514,7 @@ html[data-variant] .footer{color:var(--muted)}
 .theme-chooser-close{position:absolute;top:16px;right:16px;width:32px;height:32px;display:grid;place-items:center;border:1px solid #e6ddcb;border-radius:50%;background:transparent;color:#857a68;cursor:pointer}
 .theme-chooser .eyebrow{color:#a8854f}
 .theme-chooser h2{font-family:var(--serif);font-size:clamp(var(--fs-2xl),4vw,var(--fs-2xl));font-weight:560;line-height:1.18;letter-spacing:-.01em;margin:14px 0 10px;color:#2b2620}
-.theme-chooser h2 span{font-style:italic;color:#5c4a78}
+.theme-chooser h2 span{font-style:normal;color:#5c4a78}
 .theme-chooser-sub{margin:0 auto 26px;color:#857a68;font-size:var(--fs-xs)}
 .theme-chooser-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left}
 .theme-preview{border:1px solid #e6ddcb;border-radius:18px;padding:14px;background:#fffdf8;display:grid;gap:14px}

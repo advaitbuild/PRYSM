@@ -16,8 +16,6 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .app-shell{min-height:100vh;display:flex;background:#f5f5f7}
 .sidebar{width:252px;flex-shrink:0;border-right:1px solid var(--line);padding:27px 18px 18px;display:flex;flex-direction:column;min-height:100vh;background:#fbfbfd}
 .brand{height:34px;display:flex;align-items:center;gap:11px;padding:0 8px;font-size:var(--fs-md);font-weight:700;letter-spacing:3px;color:#1d1d1f}
-.brand-mark{width:22px;height:22px;border:1.5px solid #1d1d1f;border-radius:7px;transform:rotate(45deg);display:grid;place-items:center}
-.brand-mark span{width:7px;height:7px;background:#1d1d1f;border-radius:2px}
 .beta{font-size:var(--fs-xs);letter-spacing:1px;color:#6e6e73;border:1px solid #d2d2d7;padding:3px 5px;border-radius:4px}
 .workspace-switch{margin:30px 0 31px;padding:12px 10px;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;gap:10px;background:#fff}
 .workspace-avatar,.user-avatar,.top-avatar{width:30px;height:30px;border-radius:50%;background:#e8e8ed;color:#424245;display:grid;place-items:center;font-weight:600}

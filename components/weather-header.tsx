@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readCache, writeCache } from "@/lib/swr-cache";
 import { MapPin, RefreshCw, Search, X } from "lucide-react";
 
 type WeatherLocation = { name: string; latitude: number; longitude: number; area?: string; city?: string };
@@ -28,6 +29,9 @@ export function WeatherHeader() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const loadWeather = useCallback(async (location: WeatherLocation) => {
+    const cacheKey = "weather:" + location.latitude.toFixed(2) + "," + location.longitude.toFixed(2);
+    const hit = readCache<WeatherState>(cacheKey, 5 * 60 * 1000);
+    if (hit) { setWeather(hit.value); if (hit.fresh) return; }
     setBusy(true);
     setMessage("");
     try {
@@ -41,9 +45,10 @@ export function WeatherHeader() {
         observedAt: data.observedAt ?? null, station: data.station, distanceKm: data.distanceKm, isModel: Boolean(data.isModel),
       };
       setWeather(next);
+      writeCache(cacheKey, next);
       try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(location)); } catch { /* Weather remains available without storage. */ }
     } catch {
-      setMessage("Weather unavailable. Try again.");
+      if (!hit) setMessage("Weather unavailable. Try again.");
     } finally { setBusy(false); }
   }, []);
 
