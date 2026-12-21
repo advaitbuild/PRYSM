@@ -872,3 +872,75 @@ html[data-variant] .toast{
   .welcome-line h1 .greeting-name{font-size:clamp(36px,11vw,var(--fs-greeting))}
   html[data-variant] .google-home-card{height:calc(212px * var(--card-scale))}
 }
+
+/* ---- Concentric corners (2026-12-21) ----
+   Inner radius = outer radius minus the gap between them, so nested
+   elements follow the same curve pattern as their container.
+   Base tokens stay Priyansh's customiser picks (card 18, button 24,
+   input 23, pill 21); nested pieces derive from them. */
+:root{
+  --radius-nested:calc(var(--radius-card) - 8px);      /* rows in cards: 10px */
+  --radius-nested-sm:calc(var(--radius-card) - 10px);  /* small insets: 8px */
+  --radius-thumb:calc(var(--radius-card) - 8px);       /* artwork/icons: 10px */
+}
+/* Sidebar dock: collapsed is a full pill, active item is its inner pill */
+html[data-variant] .sidebar.sidebar-dock{
+  width:44px;padding:5px;border-radius:22px;
+}
+html[data-variant] .sidebar-dock .nav-link{
+  width:34px;min-height:34px;height:34px;padding:0;margin:0 auto;
+  justify-content:center;border-radius:17px;box-shadow:none;
+}
+html[data-variant] .sidebar-dock .nav-link svg{margin:0}
+html[data-variant] .sidebar-dock .nav-link.selected{box-shadow:none}
+html[data-variant] .sidebar-dock .brand{justify-content:center;text-align:center}
+/* Expanded dock: card curve outside, concentric item curve inside */
+html[data-variant] .sidebar-dock:hover,
+html[data-variant] .sidebar-dock:has(.nav-link:focus-visible){
+  width:var(--sidebar-expanded);padding:8px;border-radius:var(--radius-card);
+}
+html[data-variant] .sidebar-dock:hover .nav-link,
+html[data-variant] .sidebar-dock:has(.nav-link:focus-visible) .nav-link{
+  width:100%;height:auto;min-height:36px;padding:0 10px;margin:0;
+  justify-content:flex-start;border-radius:var(--radius-nested);
+}
+@media(max-width:760px){
+  html[data-variant] .sidebar.sidebar-dock{
+    width:var(--sidebar-expanded);padding:8px;border-radius:var(--radius-card);
+  }
+  html[data-variant] .sidebar-dock .nav-link{
+    width:100%;height:auto;min-height:36px;padding:0 10px;margin:0;
+    justify-content:flex-start;border-radius:var(--radius-nested);
+  }
+}
+/* Rows living inside cards/dialogs follow the card curve, inset by the gap */
+html[data-variant] :is(.command-item,.account-menu>button,.settings-link,
+  .music-track-row,.needs-you-row,.google-home-row,.gcc-mail-row,.gcc-row,
+  .calendar-agenda-row,.notification-item,.reminder-row,.task-row,.note-row,
+  .finance-row,.expense-row,.habit-row,.goal-row,.people-row,.focus-history-row,
+  .water-log-row,.recurring-row,.google-service-row,.music-suggestion-item){
+  border-radius:var(--radius-nested);
+}
+html[data-variant] .music-track-row.is-current{border-radius:var(--radius-nested)}
+/* Artwork, thumbnails and icon medallions inside cards */
+html[data-variant] :is(.music-track-main img,.music-miniplayer img,
+  .notification-item-icon,.metric-icon,.google-home-app-icon,.gcc-app-icon,
+  .expense-icon,.settings-icon,.promo-icon,.project-symbol,.vault-file-icon,
+  .reminder-mark,.schedule-date,.google-home-symbol){
+  border-radius:var(--radius-thumb);
+}
+/* Weather box: input curve outside, search button concentric inside */
+html[data-variant] .weather-header{border-radius:var(--radius-input)}
+html[data-variant] .weather-header .weather-search-trigger{
+  border-radius:calc(var(--radius-input) - 6px);
+}
+/* Bottom glass bars: card curve outside, artwork concentric inside */
+html[data-variant] .music-miniplayer img{border-radius:var(--radius-nested-sm)}
+/* Picker popovers: card curve outside, day/month cells concentric inside */
+html[data-variant] :is(.prysm-cal-day,.prysm-month-cell,.prysm-time-cell){
+  border-radius:var(--radius-nested);
+}
+/* Small insets: kbd chips inside search/palette follow the input curve */
+html[data-variant] :is(.global-search kbd,.command-box kbd,.nav-link em){
+  border-radius:var(--radius-nested-sm);
+}
