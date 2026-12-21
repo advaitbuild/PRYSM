@@ -107,7 +107,7 @@ export default function LoginPage() {
           {mode === "signup" && <label>Your name <span className="auth-subtitle">(required)</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" /></label>}
           <label>Email address<input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
           {mode === "signup" && <label>Phone number <span className="auth-subtitle">(optional)</span><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>}
-          <label>Password<input required minLength={6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 6 characters" /></label>
+          <label>Password<input required minLength={mode === "signup" ? 8 : 6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "signup" ? "At least 8 characters" : "Your password"} /></label>
           <button className="auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
         </form>
         {message && <p role="status" className="auth-message">{message}</p>}

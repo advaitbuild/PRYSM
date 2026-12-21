@@ -1,10 +1,25 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// CORS is restricted to the PRYSM app origin (plus local dev). The Origin is
+// only reflected back when it is on the allowlist; anything else gets no
+// Access-Control-Allow-Origin header and the browser blocks the response.
+const ALLOWED_ORIGINS = new Set([
+  "https://yprysm.vercel.app",
+  "http://localhost:3000",
+]);
+
+let corsHeaders: Record<string, string> = {};
+
+function corsHeadersFor(request: Request): Record<string, string> {
+  const origin = request.headers.get("Origin") ?? "";
+  return {
+    ...(ALLOWED_ORIGINS.has(origin)
+      ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" }
+      : {}),
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -38,6 +53,7 @@ async function collectUserFiles(
 }
 
 Deno.serve(async (request) => {
+  corsHeaders = corsHeadersFor(request);
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
 

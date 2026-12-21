@@ -1,9 +1,22 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import "@fontsource-variable/inter";
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/cormorant-garamond/700.css";
+import "@fontsource/cormorant-garamond/500-italic.css";
 import "./globals.css";
 import PWARegister from "./pwa-register";
 import ThemeManager from "@/components/ThemeManager";
 import RouteSidebar from "@/components/route-sidebar";
+import Spotlight from "@/components/spotlight";
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f2e9" },
+    { media: "(prefers-color-scheme: dark)", color: "#211d26" },
+  ],
+};
 
 export const metadata: Metadata = {
   title: "PRYSM — Personal Command Centre",
@@ -14,12 +27,20 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   // Request headers are required for Next.js to apply per-request CSP nonces.
-  await headers();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Apply the saved theme before first paint so there is no theme flash.
+  // Mirrors readTheme()/applyTheme() in lib/theme.ts; colours are unchanged.
+  const themeScript = "(function(){try{var r=document.documentElement;"
+    + "r.dataset.variant=localStorage.getItem('prysm-theme-variant')==='sage'?'sage':'ivory';"
+    + "r.dataset.theme=localStorage.getItem('prysm-theme')==='dark'?'dark':'light';"
+    + "}catch(e){}})();";
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
         <ThemeManager />
+        <Spotlight />
         <PWARegister />
         <RouteSidebar />
         {children}

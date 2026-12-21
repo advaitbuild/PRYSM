@@ -79,24 +79,24 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-[#090b12] px-5 py-12 text-slate-200 sm:px-8">
+    <main className="legal-page min-h-screen px-5 py-12 sm:px-8">
       <div className="mx-auto max-w-3xl">
-        <Link href="/login" className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white">
+        <Link href="/login" className="legal-back inline-flex items-center gap-2 text-sm transition">
           <span aria-hidden="true">←</span> Back to PRYSM
         </Link>
 
-        <header className="mt-12 border-b border-white/10 pb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">PRYSM · Legal</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">Privacy Policy</h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-400">
+        <header className="legal-rule mt-12 border-b pb-8">
+          <p className="legal-eyebrow text-xs font-semibold uppercase tracking-[0.24em]">PRYSM · Legal</p>
+          <h1 className="legal-title mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Privacy Policy</h1>
+          <p className="legal-muted mt-4 max-w-2xl text-base leading-7">
             This policy explains what information PRYSM handles, why it is used, and the choices available to you.
           </p>
-          <p className="mt-5 text-sm text-slate-500">Effective date: 19 December 2026</p>
+          <p className="legal-faint mt-5 text-sm">Effective date: 19 December 2026</p>
         </header>
 
-        <section className="mt-8 rounded-2xl border border-violet-300/15 bg-violet-300/[0.06] p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-white">Your Google data stays under your control</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-300">
+        <section className="legal-callout mt-8 rounded-2xl border p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Your Google data stays under your control</h2>
+          <p className="legal-body mt-2 text-sm leading-6">
             Google services are optional. PRYSM requests access only after you choose to connect, protects stored OAuth tokens with server-side encryption, and provides a way to disconnect connected services in Settings. Drive access includes read-only access to file metadata and content so files can be browsed and previewed.
           </p>
         </section>
@@ -104,19 +104,19 @@ export default function PrivacyPolicyPage() {
         <div className="mt-10 space-y-9">
           {sections.map((section) => (
             <section key={section.title}>
-              <h2 className="text-lg font-semibold text-white">{section.title}</h2>
+              <h2 className="text-lg font-semibold">{section.title}</h2>
               <div className="mt-3 space-y-3">
                 {section.body.map((paragraph) => (
-                  <p key={paragraph} className="text-sm leading-7 text-slate-400">{paragraph}</p>
+                  <p key={paragraph} className="legal-muted text-sm leading-7">{paragraph}</p>
                 ))}
               </div>
             </section>
           ))}
         </div>
 
-        <footer className="mt-14 border-t border-white/10 pt-6 text-xs leading-6 text-slate-500">
+        <footer className="legal-rule legal-faint mt-14 border-t pt-6 text-xs leading-6">
           <p>© 2026 PRYSM. This page is provided for transparency about PRYSM&apos;s privacy practices.</p>
-          <Link href="/login" className="mt-2 inline-block text-slate-300 underline decoration-white/20 underline-offset-4 hover:text-white">Return to PRYSM</Link>
+          <Link href="/login" className="legal-link mt-2 inline-block underline underline-offset-4">Return to PRYSM</Link>
         </footer>
       </div>
     </main>

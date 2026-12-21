@@ -26,7 +26,7 @@ export default function CompleteProfilePage() {
 
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();
-    const cleanName = name.trim().replace(/\\s+/g, " ");
+    const cleanName = name.trim().replace(/\s+/g, " ");
     if (cleanName.length < 2) {
       setMessage("Please enter your name (at least 2 characters).");
       return;

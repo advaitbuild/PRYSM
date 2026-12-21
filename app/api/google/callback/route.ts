@@ -86,7 +86,8 @@ export async function GET(request: NextRequest) {
     response.cookies.delete("prysm_google_oauth_state");
     return response;
   } catch (cause) {
-    const message = cause instanceof Error ? cause.message : "Google connection failed.";
-    return fail(message);
+    // Detail stays in the server log; the browser only ever sees a fixed code.
+    console.error("Google OAuth callback failed:", cause);
+    return fail("oauth_failed");
   }
 }

@@ -41,6 +41,12 @@ would you like to use?"; the choice is remembered in `localStorage`
 changed anytime from the avatar Appearance menu. No database change is
 needed for theme persistence.
 
+Typography is **Quiet Luxury** across both themes: Cormorant Garamond for
+display titles and big numbers, Inter for UI/body, self-hosted via
+Fontsource. One type scale with a 12px floor — `--fs-xs` 12, `--fs-sm` 13,
+`--fs-md` 14, `--fs-lg` 16, `--fs-xl` 20, `--fs-2xl` 28 — and no text
+renders smaller than `--fs-xs`.
+
 The home page uses one fixed morning-plan layout (Needs you first, then
 today's focus). **Settings → Home layout** lets each user show/hide and
 reorder the home widgets; the layout persists in `localStorage`
@@ -115,3 +121,17 @@ sign-in and never expose the key to the browser. Without the key,
 search/import/recommendations stay off and the Music page explains the
 setup; queue, favourites and imported playlists still play. Typing
 suggestions (`app/api/youtube/suggest`) need no key.
+
+## Audit batches (staged together, deploy on approval)
+
+- Batch A: callback error codes, CSRF Origin guard, weather auth, signup
+  password 8, vault opener, Gmail decode regex, profile regex, theme-flash
+  script, delete-account CORS allowlist (needs separate Supabase deploy).
+- Type scale: six tokens, 12px floor, B Quiet Luxury (Cormorant Garamond +
+  Inter, self-hosted Fontsource) across both themes.
+- Batch B: CSP enforced (was report-only) with violation reporting kept;
+  Drive PDF preview uses a blob: URL (frame-src blob:).
+- Motion/brand/spotlight/focus-ring/PWA/sidebar unification, privacy and
+  offline pages theme-aware, Google Connect inline styles moved to classes.
+- `app/globals.css` split into `app/styles/{foundation,shell,views,google-premium}.css`
+  imported in the original cascade order — do not reorder the imports.

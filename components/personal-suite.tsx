@@ -40,7 +40,7 @@ export function DocumentVault({documents,setDocuments,userId}:{documents:VaultDo
     setDocuments(previous=>[record,...previous]);setTitle("");setIssuer("");setReferenceNumber("");setExpiresOn("");setNotes("");setFile(null);setMessage("Document uploaded to your private vault.");setBusy(false);
   };
   const openFile=async(doc:VaultDocument)=>{
-    const tab=window.open("about:blank","_blank");
+    const tab=window.open("about:blank","_blank");if(tab)tab.opener=null;
     if(!tab){setMessage("Allow pop-ups to open a private document link.");return;}
     const {data,error}=await createClient().storage.from("prysm-private-documents").createSignedUrl(doc.storagePath,60);
     if(error||!data?.signedUrl){tab.close();setMessage("This document could not be opened: "+(error?.message??"No signed link returned."));return;}

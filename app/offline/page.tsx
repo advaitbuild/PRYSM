@@ -1,2 +1,12 @@
 import Link from "next/link";
-export default function OfflinePage() { return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",background:"#09090f",color:"#f4f2fa",fontFamily:"Arial,sans-serif",textAlign:"center",padding:24}}><div><h1>You&apos;re offline.</h1><p style={{color:"#aaa4bc"}}>PRYSM&apos;s cached workspace shell is available. Reconnect for live AI and integrations.</p><Link href="/" style={{color:"#b8a3ff"}}>Return to PRYSM</Link></div></main>; }
+export default function OfflinePage() {
+  return (
+    <main className="offline-page">
+      <div>
+        <h1>You&apos;re offline.</h1>
+        <p>PRYSM&apos;s cached workspace shell is available. Reconnect for live data and integrations.</p>
+        <Link href="/">Return to PRYSM</Link>
+      </div>
+    </main>
+  );
+}
