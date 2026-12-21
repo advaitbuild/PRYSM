@@ -103,7 +103,7 @@ html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-b
  .sidebar.sidebar-dock.sidebar-suppressed:focus-within{width:48px!important}
  .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)) .nav-link,
  .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link,
- .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link{width:34px!important;min-width:34px!important;margin:0 auto!important;justify-content:center!important;border-radius:50%!important}
+ .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;margin:0 auto!important;padding:0!important;justify-content:center!important;border-radius:19px!important}
  .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)) .nav-link span,
  .sidebar.sidebar-dock:focus-within:not(:hover):not(:has(.nav-link:focus-visible)) .nav-link em,
  .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link span,
@@ -182,7 +182,7 @@ html[data-variant] :is(p,small,.muted,.eyebrow,.updated,.crumbs,.nav-caption){co
 html[data-variant] .eyebrow{color:var(--brass)}
 html[data-variant] :is(.nav-link){color:var(--muted)}
 html[data-variant] :is(.nav-link:hover,.nav-link.selected){background:var(--accent-soft);color:var(--accent-strong)}
-html[data-variant] .nav-link.selected{box-shadow:inset 2px 0 var(--accent)}
+html[data-variant] .nav-link.selected{box-shadow:none}
 html[data-variant] :is(.metric-icon,.project-symbol,.expense-icon,.promo-icon,.settings-icon,.reminder-mark,.google-home-symbol,.schedule-date,.workspace-avatar,.user-avatar,.top-avatar){
   background:var(--accent-soft)!important;color:var(--accent-strong)!important;border-color:var(--line)}
 html[data-variant] :is(.primary-button,.auth-submit,.settings-signout,.top-add){background:var(--accent-strong);border-color:var(--accent-strong);color:var(--bg)}

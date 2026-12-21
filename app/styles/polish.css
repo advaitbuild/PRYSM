@@ -883,34 +883,44 @@ html[data-variant] .toast{
   --radius-nested-sm:calc(var(--radius-card) - 10px);  /* small insets: 8px */
   --radius-thumb:calc(var(--radius-card) - 8px);       /* artwork/icons: 10px */
 }
-/* Sidebar dock: collapsed is a full pill, active item is its inner pill */
-html[data-variant] .sidebar.sidebar-dock{
-  width:44px;padding:5px;border-radius:22px;
-}
-html[data-variant] .sidebar-dock .nav-link{
-  width:34px;min-height:34px;height:34px;padding:0;margin:0 auto;
-  justify-content:center;border-radius:17px;box-shadow:none;
-}
-html[data-variant] .sidebar-dock .nav-link svg{margin:0}
-html[data-variant] .sidebar-dock .nav-link.selected{box-shadow:none}
-html[data-variant] .sidebar-dock .brand{justify-content:center;text-align:center}
-/* Expanded dock: card curve outside, concentric item curve inside */
-html[data-variant] .sidebar-dock:hover,
-html[data-variant] .sidebar-dock:has(.nav-link:focus-visible){
-  width:var(--sidebar-expanded);padding:8px;border-radius:var(--radius-card);
-}
-html[data-variant] .sidebar-dock:hover .nav-link,
-html[data-variant] .sidebar-dock:has(.nav-link:focus-visible) .nav-link{
-  width:100%;height:auto;min-height:36px;padding:0 10px;margin:0;
-  justify-content:flex-start;border-radius:var(--radius-nested);
-}
-@media(max-width:760px){
+/* Sidebar dock: collapsed is a full pill, active item is its inner pill.
+   !important here is deliberate: legacy views.css dock rules are all
+   !important, so without it this layer silently lost (48px dock,
+   34x38 ellipse item, inset accent bar) and the rounding never showed.
+   Geometry is concentric: 48px dock, 24px radius, 5px padding ->
+   38px circular item, 19px radius (24 - 5). */
+@media(min-width:761px){
   html[data-variant] .sidebar.sidebar-dock{
-    width:var(--sidebar-expanded);padding:8px;border-radius:var(--radius-card);
+    width:48px!important;padding:5px!important;border-radius:24px!important;
   }
   html[data-variant] .sidebar-dock .nav-link{
-    width:100%;height:auto;min-height:36px;padding:0 10px;margin:0;
-    justify-content:flex-start;border-radius:var(--radius-nested);
+    width:38px!important;min-width:38px!important;min-height:38px!important;height:38px!important;
+    padding:0!important;margin:0 auto!important;
+    justify-content:center!important;border-radius:19px!important;box-shadow:none!important;
+  }
+  /* Expanded dock: card curve outside, concentric item curve inside */
+  html[data-variant] .sidebar-dock:hover,
+  html[data-variant] .sidebar-dock:has(.nav-link:focus-visible){
+    width:var(--sidebar-expanded)!important;padding:8px!important;border-radius:var(--radius-card)!important;
+  }
+  html[data-variant] .sidebar-dock:hover .nav-link,
+  html[data-variant] .sidebar-dock:has(.nav-link:focus-visible) .nav-link{
+    width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;
+    padding:0 10px!important;margin:0!important;
+    justify-content:flex-start!important;border-radius:var(--radius-nested)!important;
+  }
+}
+html[data-variant] .sidebar-dock .nav-link svg{margin:0}
+html[data-variant] .sidebar-dock .nav-link.selected{box-shadow:none!important}
+html[data-variant] .sidebar-dock .brand{justify-content:center;text-align:center}
+@media(max-width:760px){
+  html[data-variant] .sidebar.sidebar-dock{
+    width:var(--sidebar-expanded)!important;padding:8px!important;border-radius:var(--radius-card)!important;
+  }
+  html[data-variant] .sidebar-dock .nav-link{
+    width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;
+    padding:0 11px!important;margin:0!important;
+    justify-content:flex-start!important;border-radius:var(--radius-nested)!important;
   }
 }
 /* Rows living inside cards/dialogs follow the card curve, inset by the gap */

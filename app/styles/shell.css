@@ -242,7 +242,7 @@ body{background:radial-gradient(ellipse at 12% 0%,rgba(188,174,219,.17),transpar
 .sidebar-dock .nav-link:hover:not(.selected){background:#f0eff6;color:#24232b}
 @media(min-width:761px){
  .app-shell{padding-left:68px;transition:padding-left .3s cubic-bezier(.2,.75,.25,1)}
- .app-shell:has(.sidebar-dock:hover),.app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:252px}
+ .app-shell:has(.sidebar-dock:hover),.app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:214px}
 }
 @media(max-width:760px){
  .app-shell{padding-left:0}
@@ -472,10 +472,10 @@ html[data-theme="dark"] .delete-account-message{border-color:rgba(210,123,123,.2
 }
 body{background:var(--bg);color:var(--text);letter-spacing:-.01em}
 .app-shell{background:linear-gradient(135deg,#f6f5f2 0%,#f0efec 58%,#f5f4f1 100%)}
-.sidebar.sidebar-dock{background:rgba(255,255,255,.82);border:1px solid rgba(224,220,213,.9);border-radius:20px;box-shadow:0 14px 42px rgba(35,31,24,.075);backdrop-filter:blur(24px) saturate(150%)}
+.sidebar.sidebar-dock{background:rgba(255,255,255,.82);border:1px solid rgba(224,220,213,.9);border-radius:24px;box-shadow:0 14px 42px rgba(35,31,24,.075);backdrop-filter:blur(24px) saturate(150%)}
 .sidebar-dock .nav-link{color:#77756f}
 .sidebar-dock .nav-link:hover{background:#f1efeb;color:#26251f}
-.sidebar-dock .nav-link.selected{background:#ebe7f2;color:#51436f;box-shadow:inset 2px 0 #7864a7}
+.sidebar-dock .nav-link.selected{background:#ebe7f2;color:#51436f;box-shadow:none}
 .topbar{height:68px;padding:0 clamp(22px,3.2vw,52px);background:rgba(247,246,243,.78);border-color:rgba(224,220,213,.75);backdrop-filter:blur(24px) saturate(160%)}
 .crumbs{color:#99968f;font-size:var(--fs-xs);letter-spacing:.02em}.crumbs strong{color:#282822}
 .page-content{max-width:1500px;padding:clamp(28px,3.1vw,48px) clamp(22px,3.2vw,52px) 38px}
@@ -567,7 +567,7 @@ body{background:var(--bg);color:var(--text);letter-spacing:-.01em}
 @media(min-width:761px){
  .sidebar.sidebar-dock{top:16px;left:12px;bottom:16px;height:auto;min-height:0;max-height:calc(100vh - 32px);padding:14px 7px;justify-content:flex-start}
  .sidebar-dock nav{display:grid;gap:5px}
- .sidebar-dock .nav-link{min-height:39px;width:36px;border-radius:11px}
+ .sidebar-dock .nav-link{min-height:38px;height:38px;width:38px;border-radius:19px}
  .sidebar-dock:hover,.sidebar-dock:has(.nav-link:focus-visible){width:222px}
  .sidebar-dock:hover .nav-link,.sidebar-dock:has(.nav-link:focus-visible) .nav-link{min-height:40px}
 }
@@ -603,7 +603,7 @@ html[data-theme="dark"] .app-shell{background:radial-gradient(ellipse at 75% 0%,
 html[data-theme="dark"] .sidebar.sidebar-dock{background:rgba(25,29,39,.9);border-color:#303442}
 html[data-theme="dark"] .sidebar-dock .nav-link{color:#a6a6b1}
 html[data-theme="dark"] .sidebar-dock .nav-link:hover{background:#292b38;color:#f4f1fa}
-html[data-theme="dark"] .sidebar-dock .nav-link.selected{background:#342d43;color:#d8c9f3;box-shadow:inset 2px 0 #a994cf}
+html[data-theme="dark"] .sidebar-dock .nav-link.selected{background:#342d43;color:#d8c9f3;box-shadow:none}
 html[data-theme="dark"] .topbar{background:rgba(17,20,27,.82);border-color:#292e39}
 html[data-theme="dark"] .metric-card,html[data-theme="dark"] .surface{background:rgba(27,31,41,.92);border-color:#303541;box-shadow:0 8px 28px rgba(0,0,0,.14)}
 html[data-theme="dark"] .metric-card:hover,html[data-theme="dark"] .surface:hover{border-color:#514760;box-shadow:0 15px 36px rgba(0,0,0,.22)}
