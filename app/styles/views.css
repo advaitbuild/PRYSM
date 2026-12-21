@@ -412,10 +412,8 @@ button:active:not(:disabled){transform:scale(.97)}
    html[data-variant="ivory"|"sage"][data-theme="light"|"dark"]
    ============================================================ */
 :root{
-  --serif:"Cormorant Garamond","Iowan Old Style",Palatino,Georgia,serif;
   --accent-soft:#efe9f4;--accent-strong:#5c4a78;--brass:#a8854f;
 }
-html[data-variant="sage"]{--serif:"Cormorant Garamond","Iowan Old Style",Palatino,"Palatino Linotype",Georgia,serif}
 
 /* --- A · Ivory Editorial, light --- */
 html[data-variant="ivory"]{
@@ -461,7 +459,7 @@ html[data-variant] :is(.google-home-row,.google-home-card-foot,.task-row,.note-r
 html[data-variant] :is(h1,h2,h3,.surface b,.google-home-title h2,.google-home-card-head b,.google-home-row-main b,.task-content b,.note-row b,.account-menu-user b){color:var(--text)}
 html[data-variant] :is(.muted,.page-heading p,.eyebrow,.google-home-title p,.google-home-card-head small,.google-home-row-main small,.google-home-empty,.google-home-card-foot,.metric-card small,.task-content small,.note-row small,.project-info small,.crumbs){color:var(--muted)}
 html[data-variant] .welcome-line h1,html[data-variant] .page-heading h1{
-  font-family:var(--serif);font-weight:560;letter-spacing:-.01em;
+  font-family:var(--sans);font-weight:560;letter-spacing:-.01em;
 }
 html[data-variant] .welcome-line h1 span{color:var(--brass)}
 html[data-variant] .day-summary{font-size:var(--fs-sm)}
@@ -512,7 +510,7 @@ html[data-variant] .footer{color:var(--muted)}
 .theme-chooser{position:relative;width:min(880px,100%);max-height:calc(100dvh - 40px);overflow:auto;padding:38px 40px 28px;border:1px solid #e6ddcb;border-radius:24px;background:#f9f5ec;color:#2b2620;box-shadow:0 34px 90px rgba(38,32,24,.28);text-align:center}
 .theme-chooser-close{position:absolute;top:16px;right:16px;width:32px;height:32px;display:grid;place-items:center;border:1px solid #e6ddcb;border-radius:50%;background:transparent;color:#857a68;cursor:pointer}
 .theme-chooser .eyebrow{color:#a8854f}
-.theme-chooser h2{font-family:var(--serif);font-size:clamp(var(--fs-2xl),4vw,var(--fs-2xl));font-weight:560;line-height:1.18;letter-spacing:-.01em;margin:14px 0 10px;color:#2b2620}
+.theme-chooser h2{font-family:var(--sans);font-size:clamp(var(--fs-2xl),4vw,var(--fs-2xl));font-weight:560;line-height:1.18;letter-spacing:-.01em;margin:14px 0 10px;color:#2b2620}
 .theme-chooser h2 span{font-style:normal;color:#5c4a78}
 .theme-chooser-sub{margin:0 auto 26px;color:#857a68;font-size:var(--fs-xs)}
 .theme-chooser-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left}
@@ -527,7 +525,7 @@ html[data-variant] .footer{color:var(--muted)}
 .theme-preview-rail i{width:16px;height:16px;margin:0 auto;border-radius:50%;background:var(--pv-soft)}
 .theme-preview-rail i.is-active{background:var(--pv-accent)}
 .theme-preview-date{font-size:var(--fs-xs);letter-spacing:1.8px;color:var(--pv-muted)}
-.theme-preview-greeting{font-family:var(--serif);font-size:var(--fs-xl);line-height:1.15;margin:5px 0 3px}
+.theme-preview-greeting{font-family:var(--sans);font-size:var(--fs-xl);line-height:1.15;margin:5px 0 3px}
 .theme-preview-brief{font-size:var(--fs-xs);color:var(--pv-muted);margin-bottom:12px}
 .theme-preview-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .theme-preview-card{border:1px solid var(--pv-line);border-radius:10px;background:var(--pv-panel);padding:9px;display:grid;gap:6px}
@@ -537,7 +535,7 @@ html[data-variant] .footer{color:var(--muted)}
 .theme-preview-bar{height:4px;border-radius:3px;background:var(--pv-soft);margin-top:12px;overflow:hidden}
 .theme-preview-bar i{display:block;width:58%;height:100%;background:linear-gradient(90deg,var(--pv-accent),#c9a45c)}
 .theme-preview-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.theme-preview-meta h3{font-family:var(--serif);font-size:var(--fs-lg);font-weight:560;margin:0;color:#2b2620}
+.theme-preview-meta h3{font-family:var(--sans);font-size:var(--fs-lg);font-weight:560;margin:0;color:#2b2620}
 .theme-preview-meta p{margin:4px 0 0;font-size:var(--fs-xs);line-height:1.5;color:#857a68}
 .theme-preview-mode{display:inline-flex;border:1px solid #e6ddcb;border-radius:9px;overflow:hidden;flex:none}
 .theme-preview-mode button{width:30px;height:28px;display:grid;place-items:center;border:0;background:transparent;color:#857a68;cursor:pointer}

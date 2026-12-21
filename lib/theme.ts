@@ -15,12 +15,12 @@ export const THEME_VARIANTS: Array<{
   {
     id: "ivory",
     name: "Ivory Editorial",
-    tagline: "Warm ivory, serif display, hairline rules, muted plum.",
+    tagline: "Warm ivory, hairline rules, muted plum.",
   },
   {
     id: "sage",
     name: "Ivory Sage & Brass",
-    tagline: "Warm ivory, sage and brass, soft serif, calm and botanical.",
+    tagline: "Warm ivory, sage and brass, calm and botanical.",
   },
 ];
 

@@ -33,7 +33,7 @@ Next.js 15 · React 19 · TypeScript · Tailwind CSS 4 · Supabase · Lucide ico
 ## Themes and home layout
 
 PRYSM ships two classy themes, each in light and dark: **Ivory Editorial**
-(warm ivory, serif display, muted plum) and **Ivory Sage & Brass** (warm
+(warm ivory, muted plum) and **Ivory Sage & Brass** (warm
 ivory, sage + brass; dark mode is warm charcoal with sage as a muted accent).
 On first sign-in a chooser asks "Hey <name>, we have two themes. Which one
 would you like to use?"; the choice is remembered in `localStorage`
@@ -41,8 +41,9 @@ would you like to use?"; the choice is remembered in `localStorage`
 changed anytime from the avatar Appearance menu. No database change is
 needed for theme persistence.
 
-Typography is **Quiet Luxury** across both themes: Cormorant Garamond for
-display titles and big numbers, Inter for UI/body, self-hosted via
+Typography is one system across both themes: Inter for headings,
+subheadings, body and numbers; Cormorant Garamond italic only for the
+large first name in the home greeting. Self-hosted via
 Fontsource. One type scale with a 12px floor — `--fs-xs` 12, `--fs-sm` 13,
 `--fs-md` 14, `--fs-lg` 16, `--fs-xl` 20, `--fs-2xl` 28 — and no text
 renders smaller than `--fs-xs`.
@@ -122,8 +123,8 @@ suggestions (`app/api/youtube/suggest`) need no key.
 - Batch A: callback error codes, CSRF Origin guard, weather auth, signup
   password 8, vault opener, Gmail decode regex, profile regex, theme-flash
   script, delete-account CORS allowlist (needs separate Supabase deploy).
-- Type scale: six tokens, 12px floor, B Quiet Luxury (Cormorant Garamond +
-  Inter, self-hosted Fontsource) across both themes.
+- Type scale: six tokens, 12px floor, Inter throughout (Cormorant italic
+  only for the home greeting name), self-hosted Fontsource.
 - Batch B: CSP enforced (was report-only) with violation reporting kept;
   Drive PDF preview uses a blob: URL (frame-src blob:).
 - Motion/brand/spotlight/focus-ring/PWA/sidebar unification, privacy and
