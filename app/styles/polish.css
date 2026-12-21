@@ -743,7 +743,7 @@ html[data-variant] select{appearance:none;-webkit-appearance:none;background-ima
    exact picks; A/F + light/dark switching keeps working. */
 :root{
   --radius-card:18px;--radius-button:24px;--radius-input:23px;--radius-pill:21px;
-  --fs-heading:23px;--fs-body:14.5px;--fs-number:25px;--fs-greeting:45px;
+  --fs-heading:23px;--fs-body:14.5px;--fs-number:25px;--fs-greeting:40px;
   --card-scale:1.05;--card-pad:18px;--spacing:20px;
   --sidebar-expanded:194px;--topbar-h:62px;--bottom-opacity:15%;
   --section-gap:20px;--grid-gap:20px;--head-gap:16px;
@@ -869,7 +869,7 @@ html[data-variant] .toast{
 }
 @media(max-width:860px){
   :root{--card-pad:18px;--spacing:16px;--section-gap:16px;--grid-gap:16px}
-  .welcome-line h1 .greeting-name{font-size:clamp(36px,11vw,var(--fs-greeting))}
+  .welcome-line h1 .greeting-name{font-size:clamp(32px,11vw,var(--fs-greeting))}
   html[data-variant] .google-home-card{height:calc(212px * var(--card-scale))}
 }
 
