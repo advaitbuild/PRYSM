@@ -737,3 +737,138 @@ html[data-variant] select{appearance:none;-webkit-appearance:none;background-ima
 .prysm-month-cell{height:42px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-sm);cursor:pointer}
 .prysm-month-cell:hover{border-color:var(--accent)}
 .prysm-month-cell.is-selected{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff);font-weight:600}
+
+/* ---- Priyansh's Customiser choices (2026-12-21) ----
+   Theme A Ivory Editorial light, sage accent. Tokens below are his
+   exact picks; A/F + light/dark switching keeps working. */
+:root{
+  --radius-card:18px;--radius-button:24px;--radius-input:23px;--radius-pill:21px;
+  --fs-heading:23px;--fs-body:14.5px;--fs-number:25px;--fs-greeting:45px;
+  --card-scale:1.05;--card-pad:18px;--spacing:20px;
+  --sidebar-expanded:194px;--topbar-h:62px;--bottom-opacity:15%;
+  --section-gap:20px;--grid-gap:20px;--head-gap:16px;
+}
+/* Sage accent inside Theme A (light + a readable dark counterpart) */
+html[data-variant="ivory"]{
+  --accent:#5f7a52;--violet:#5f7a52;--accent-soft:#dde8cc;--accent-strong:#3f5a34;
+}
+html[data-variant="ivory"][data-theme="dark"]{
+  --accent:#a9c29a;--violet:#a9c29a;--accent-soft:#2c2f22;--accent-strong:#c8dcba;
+}
+/* Type sizes */
+html[data-variant] body{font-size:var(--fs-body)}
+html[data-variant] h1,
+html[data-variant] :is(.page-heading h1,.music-page .page-heading h1,
+  .personal-suite-heading h2,.finance-suite-head h2,.gcc-picker h1,
+  .gcc-heading h1,.theme-chooser h2,.legal-page .legal-title,.offline-page h1,
+  .welcome-line h1){font-size:var(--fs-heading)}
+.welcome-line h1 .greeting-name,.greeting-name{
+  font-family:var(--greeting-serif);font-style:italic;font-weight:600;
+  font-size:var(--fs-greeting);line-height:.95;
+}
+html[data-variant] :is(.metric-card strong,.timer-ring span,.focus-glance .surface-head h3,
+  .water-percent,.finance-total strong,.finance-suite-net strong,.spend-total,
+  .reminder-summary strong,.habit-insight-metrics strong,.analytics-metric strong,
+  .goal-ring span,.weather-popover-head b){
+  font-size:var(--fs-number);font-weight:600;letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+/* Inputs stay 16px so iOS never auto-zooms, despite 14.5px body */
+html[data-variant] :is(input,select,textarea){font-size:16px}
+/* Corners per element type */
+html[data-variant] :is(.surface,.metric-card,.project-card,.settings-card,.auth-card,
+  .dialog,.command-box,.notification-dialog,.account-menu,.weather-popover,
+  .google-home,.google-home-card,.calendar-surface,.calendar-agenda,
+  .music-search-card,.music-import-footer,.music-playlist-card,.notes-list,
+  .note-editor,.gcc-detail,.gcc-app-card,.kanban-column,.finance-card,
+  .personal-card,.hero-banner,.theme-preview,.prysm-picker-pop,.music-suggestions){
+  border-radius:var(--radius-card);
+}
+html[data-variant] button:not(.calendar-day,.prysm-cal-day,.prysm-cal-nav,
+  .task-check,.agenda-check,.habit-check,.music-mini-play){
+  border-radius:var(--radius-button);
+}
+html[data-variant] :is(input,select,textarea,.global-search,.weather-header,
+  .prysm-picker-trigger,.weather-city-form>div){
+  border-radius:var(--radius-input);
+}
+html[data-variant] :is(.priority,.overdue-label,.beta,.nav-link em,.google-home-count,
+  .reminder-date,.calendar-chip,.sync-pill,.vault-security,.focus-tabs button,
+  .music-mood-chip,.filter-chip,.gcc-chip,.status-pill,.badge){
+  border-radius:var(--radius-pill);
+}
+/* Card size 105% + 18px padding + 20px spacing */
+.page-content{max-width:calc(1320px * var(--card-scale))}
+.surface,.metric-card,.project-card,.settings-card,.auth-card,
+.calendar-surface,.calendar-agenda,.music-search-card,.music-import-footer,
+.notes-list,.note-editor,.gcc-detail,.dialog,.notification-dialog{
+  padding:var(--card-pad);
+}
+.metrics-grid,.overview-grid,.overview-top-grid,.overview-life-grid,.bottom-grid,
+.project-grid,.music-columns,.music-playlist-grid,.notes-layout,
+.finance-summary,.finance-advanced-grid,.finance-insights-grid,
+.finance-suite-grid,.finance-suite-metrics,.goal-habit-grid,
+.personal-suite-grid,.focus-side,.water-side,.gcc-app-picker,.google-home-grid{
+  gap:var(--spacing);
+}
+html[data-variant] .google-home-card{height:calc(236px * var(--card-scale))}
+.needs-you-list{max-height:calc(232px * var(--card-scale))}
+/* Sidebar expanded 194px, topbar 62px */
+.sidebar-dock:hover,.sidebar-dock:has(.nav-link:focus-visible){width:var(--sidebar-expanded)}
+@media(min-width:761px){
+  .app-shell:has(.sidebar-dock:hover),.app-shell:has(.sidebar-dock .nav-link:focus-visible){
+    padding-left:calc(var(--sidebar-expanded) + 20px);
+  }
+}
+@media(max-width:760px){
+  .sidebar.sidebar-dock{width:var(--sidebar-expanded)}
+}
+html[data-variant] .topbar{height:var(--topbar-h);min-height:var(--topbar-h)}
+/* Bottom glass bars at 15% opacity, opaque on hover */
+html[data-variant] .music-miniplayer,
+html[data-variant] .overview-quick-actions,
+html[data-variant] .toast{
+  -webkit-backdrop-filter:blur(22px) saturate(190%);
+  backdrop-filter:blur(22px) saturate(190%);
+  border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);
+  box-shadow:0 18px 48px rgba(38,32,24,.24),inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent);
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--panel) var(--bottom-opacity),transparent),
+    color-mix(in srgb,var(--accent-soft) 10%,transparent));
+  border-radius:var(--radius-card);
+}
+@media (hover:hover) and (pointer:fine){
+  html[data-variant] .music-miniplayer:hover,html[data-variant] .music-miniplayer:focus-within,
+  html[data-variant] .overview-quick-actions:hover,html[data-variant] .overview-quick-actions:focus-within,
+  html[data-variant] .toast:hover,html[data-variant] .toast:focus-within{
+    background:color-mix(in srgb,var(--panel) 97%,transparent);
+  }
+}
+@media (hover:none){
+  /* Touch stays readable; firms up while pressed */
+  html[data-variant] .music-miniplayer,
+  html[data-variant] .overview-quick-actions,
+  html[data-variant] .toast{
+    background:linear-gradient(135deg,
+      color-mix(in srgb,var(--panel) 34%,transparent),
+      color-mix(in srgb,var(--accent-soft) 20%,transparent));
+  }
+  html[data-variant] .music-miniplayer:active,
+  html[data-variant] .overview-quick-actions:active,
+  html[data-variant] .toast:active{
+    background:color-mix(in srgb,var(--panel) 97%,transparent);
+  }
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  html[data-variant] .music-miniplayer,
+  html[data-variant] .overview-quick-actions,
+  html[data-variant] .toast{
+    background:var(--panel);
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+@media(max-width:860px){
+  :root{--card-pad:18px;--spacing:16px;--section-gap:16px;--grid-gap:16px}
+  .welcome-line h1 .greeting-name{font-size:clamp(36px,11vw,var(--fs-greeting))}
+  html[data-variant] .google-home-card{height:calc(212px * var(--card-scale))}
+}
