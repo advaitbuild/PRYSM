@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return NextResponse.redirect(new URL("/login", request.url));
+  if (error || !user || !user.email_confirmed_at) return NextResponse.redirect(new URL("/login", request.url));
 
   const service = request.nextUrl.searchParams.get("service");
   const connectAll = service === "all";

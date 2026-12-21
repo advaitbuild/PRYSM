@@ -1,9 +1,9 @@
 /* PRYSM styles: foundation. Imported in legacy cascade order from globals.css — do not reorder. */
 
 /* Type scale — Inter everywhere; Cormorant italic only for the home greeting name.
-   13px floor: nothing renders smaller than --fs-xs. */
+   12px floor: nothing renders smaller than --fs-xs. */
 :root{
-  --fs-xs:13px;--fs-sm:14px;--fs-md:15px;--fs-lg:17px;--fs-xl:20px;--fs-2xl:28px;
+  --fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-lg:16px;--fs-xl:20px;--fs-2xl:28px;
   --sans:"Inter Variable",Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",Helvetica,Arial,sans-serif;
   --greeting-serif:"Cormorant Garamond",Georgia,serif;
 }

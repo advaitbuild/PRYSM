@@ -360,3 +360,32 @@ export function DateTimePicker(props: BaseProps) {
     </>
   );
 }
+
+export function MonthPicker(props: BaseProps) {
+  const pop = usePopover(300, 300);
+  const parsed = /^(\d{4})-(\d{2})$/.exec(props.value || "");
+  const [year, setYear] = useState(parsed ? Number(parsed[1]) : new Date().getFullYear());
+  useEffect(() => { if (parsed) setYear(Number(parsed[1])); }, [props.value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const display = parsed ? `${MONTHS[Number(parsed[2]) - 1]} ${parsed[1]}` : "";
+  return (<>
+    <Trigger props={{ ...props, placeholder: props.placeholder || "Select month" }} display={display} icon="date" pop={pop} />
+    <Popover pop={pop} label={props.ariaLabel || "Select month"}>
+      <div className="prysm-cal">
+        <div className="prysm-cal-head">
+          <button type="button" className="prysm-cal-nav" aria-label="Previous year" onClick={() => setYear(y => y - 1)}><ChevronLeft size={16} /></button>
+          <div className="prysm-cal-title">{year}</div>
+          <button type="button" className="prysm-cal-nav" aria-label="Next year" onClick={() => setYear(y => y + 1)}><ChevronRight size={16} /></button>
+        </div>
+        <div className="prysm-month-grid" role="grid" aria-label={`Months in ${year}`}>
+          {MONTHS.map((name, i) => {
+            const key = `${year}-${pad(i + 1)}`;
+            const selected = props.value === key;
+            return <button key={key} type="button" role="gridcell" aria-selected={selected}
+              className={`prysm-month-cell${selected ? " is-selected" : ""}`}
+              onClick={() => { props.onChange(key); pop.close(true); }}>{name.slice(0, 3)}</button>;
+          })}
+        </div>
+      </div>
+    </Popover>
+  </>);
+}

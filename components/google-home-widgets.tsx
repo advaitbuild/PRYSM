@@ -65,18 +65,16 @@ export function GoogleHomeWidgets({ onOpenWorkspace, overdueTasks = [], onComple
   const [expandedFailureId, setExpandedFailureId] = useState<string | null>(null);
   const [snoozedIds, setSnoozedIds] = useState<string[]>(() => {
     try {
-      const raw = window.localStorage.getItem("prysm-snoozed-emails");
-      const parsed = raw ? JSON.parse(raw) as Record<string, number> : {};
+      const parsed = readCache<Record<string, number>>("snoozed-emails", Number.MAX_SAFE_INTEGER)?.value ?? {};
       return Object.entries(parsed).filter(([, until]) => until > Date.now()).map(([id]) => id);
     } catch { return []; }
   });
   const snoozeEmail = (id: string) => {
     setSnoozedIds(previous => [...previous, id]);
     try {
-      const raw = window.localStorage.getItem("prysm-snoozed-emails");
-      const parsed = raw ? JSON.parse(raw) as Record<string, number> : {};
+      const parsed = readCache<Record<string, number>>("snoozed-emails", Number.MAX_SAFE_INTEGER)?.value ?? {};
       parsed[id] = Date.now() + 24 * 60 * 60 * 1000;
-      window.localStorage.setItem("prysm-snoozed-emails", JSON.stringify(parsed));
+      writeCache("snoozed-emails", parsed);
     } catch { /* snooze still applies for this session */ }
   };
 

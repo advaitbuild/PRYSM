@@ -4,18 +4,32 @@
 // can decide freshness; nothing is served stale forever without a refresh
 // attempt, and sign-out clears everything.
 
-const PREFIX = "prysm-cache-v1:";
+const PREFIX = "prysm-cache-v2:";
+let cacheUserId: string | null = null;
+/** Scope every cache entry to the signed-in user; switching user wipes. */
+export function setCacheUser(userId: string | null): void {
+  if (cacheUserId === userId) return;
+  const hadUser = cacheUserId !== null;
+  cacheUserId = userId;
+  if (hadUser || userId === null) clearAllCaches();
+}
+function scopedKey(key: string): string | null {
+  return cacheUserId ? PREFIX + cacheUserId + ":" + key : null;
+}
 const memory = new Map<string, { t: number; v: unknown }>();
 
 export type CacheHit<T> = { value: T; fresh: boolean; ageMs: number };
 
 export function readCache<T>(key: string, ttlMs: number): CacheHit<T> | null {
+  const scoped = scopedKey(key);
+  if (!scoped) return null;
+  key = scoped;
   const now = Date.now();
   const mem = memory.get(key);
   if (mem) return { value: mem.v as T, fresh: now - mem.t < ttlMs, ageMs: now - mem.t };
   try {
     if (typeof window === "undefined") return null;
-    const raw = window.localStorage.getItem(PREFIX + key);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { t: number; v: T };
     if (typeof parsed.t !== "number") return null;
@@ -27,11 +41,14 @@ export function readCache<T>(key: string, ttlMs: number): CacheHit<T> | null {
 }
 
 export function writeCache(key: string, value: unknown): void {
+  const scoped = scopedKey(key);
+  if (!scoped) return;
+  key = scoped;
   const entry = { t: Date.now(), v: value };
   memory.set(key, entry);
   try {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem(PREFIX + key, JSON.stringify(entry));
+    window.localStorage.setItem(key, JSON.stringify(entry));
   } catch {
     // Storage full or unavailable: memory cache still serves this session.
   }
@@ -44,7 +61,7 @@ export function clearAllCaches(): void {
     const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const k = window.localStorage.key(i);
-      if (k && (k.startsWith(PREFIX) || k.startsWith("prysm-workspace-cache") || k === "prysm-last-user")) keys.push(k);
+      if (k && (k.startsWith(PREFIX) || k.startsWith("prysm-cache-v1:") || k.startsWith("prysm-workspace-cache") || k.startsWith("prysm-snoozed-emails") || k === "prysm-last-user")) keys.push(k);
     }
     keys.forEach((k) => window.localStorage.removeItem(k));
   } catch {

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { googleConnectionsClient } from "@/lib/supabase/admin";
 import { decryptGoogleTokens, encryptGoogleTokens } from "@/lib/google-oauth";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { requireConfirmedUser, rateLimited } from "@/lib/security/api-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,8 +11,7 @@ type Tokens = { access_token: string; refresh_token: string; expires_at?: number
 const API = "https://www.googleapis.com";
 
 async function googleRequest(userId: string, path: string, init: RequestInit = {}) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("google_connections").select("encrypted_tokens").eq("user_id", userId).maybeSingle();
+  const { data, error } = await (await googleConnectionsClient()).from("google_connections").select("encrypted_tokens").eq("user_id", userId).maybeSingle();
   if (error || !data?.encrypted_tokens) throw new Error("Connect Google Workspace in Settings first.");
   let tokens = decryptGoogleTokens<Tokens>(data.encrypted_tokens);
   if (!tokens.refresh_token) throw new Error("Google connection needs to be refreshed. Reconnect Google Workspace in Settings.");
@@ -27,7 +27,7 @@ async function googleRequest(userId: string, path: string, init: RequestInit = {
     const result = await refreshed.json() as { access_token?: string; expires_in?: number; scope?: string; token_type?: string; error?: string };
     if (!refreshed.ok || !result.access_token) throw new Error("Google session expired. Reconnect Google Workspace in Settings.");
     tokens = { ...tokens, ...result, refresh_token: tokens.refresh_token, expires_at: Date.now() + (result.expires_in ?? 3600) * 1000 };
-    const { error: saveError } = await supabase.from("google_connections").update({ encrypted_tokens: encryptGoogleTokens(tokens), updated_at: new Date().toISOString() }).eq("user_id", userId);
+    const { error: saveError } = await (await googleConnectionsClient()).from("google_connections").update({ encrypted_tokens: encryptGoogleTokens(tokens), updated_at: new Date().toISOString() }).eq("user_id", userId);
     if (saveError) throw new Error("Could not securely refresh the Google connection.");
   }
   const response = await fetch(API + path, {
@@ -65,8 +65,7 @@ function encodeMime(to: string, subject: string, body: string, threadId?: string
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await requireConfirmedUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const params = request.nextUrl.searchParams;
   const service = q(params.get("service"), "", 20);
@@ -146,8 +145,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await requireConfirmedUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -179,6 +177,8 @@ export async function POST(request: NextRequest) {
       await googleRequest(user.id, "/calendar/v3/calendars/primary/events/" + encodeURIComponent(String(body.id)), { method: "DELETE" });
       data = { deleted: true };
     } else if (service === "gmail" && (action === "send" || action === "reply")) {
+      const limited = rateLimited(user.id, "gmail-send", 10);
+      if (limited) return limited;
       const to = String(body.to ?? "").trim();
       const subject = String(body.subject ?? "").trim();
       const message = String(body.message ?? "").trim();

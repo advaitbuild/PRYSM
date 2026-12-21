@@ -52,6 +52,15 @@ async function collectUserFiles(
   return files;
 }
 
+const attempts = new Map<string, number[]>();
+function rateLimited(key: string, limit: number, windowMs: number): boolean {
+  const now = Date.now();
+  const hits = (attempts.get(key) ?? []).filter((at) => now - at < windowMs);
+  if (hits.length >= limit) { attempts.set(key, hits); return true; }
+  hits.push(now); attempts.set(key, hits);
+  return false;
+}
+
 Deno.serve(async (request) => {
   corsHeaders = corsHeadersFor(request);
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -70,11 +79,13 @@ Deno.serve(async (request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (rateLimited("ip:" + ip, 10, 15 * 60 * 1000)) return json({ error: "Too many attempts. Wait a few minutes and try again." }, 429);
   const { data: userData, error: userError } = await admin.auth.getUser(token);
   const user = userData.user;
   if (userError || !user) return json({ error: "Your session could not be verified. Sign in again." }, 401);
 
-  let body: { confirmationName?: unknown };
+  let body: { confirmationName?: unknown; password?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -86,6 +97,20 @@ Deno.serve(async (request) => {
     : (user.email ?? "");
   if (typeof body.confirmationName !== "string" || body.confirmationName !== accountName) {
     return json({ error: "The account name did not match. No data was deleted." }, 400);
+  }
+  if (rateLimited("user:" + user.id, 3, 15 * 60 * 1000)) {
+    return json({ error: "Too many attempts. Wait a few minutes and try again." }, 429);
+  }
+  // Re-authentication: a stolen session alone cannot delete the account.
+  if (typeof body.password !== "string" || !body.password || !user.email) {
+    return json({ error: "Enter your password to confirm. No data was deleted." }, 400);
+  }
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!anonKey) return json({ error: "Account deletion is not configured on the server." }, 503);
+  const verifier = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({ email: user.email, password: body.password });
+  if (verifyError || verified.user?.id !== user.id) {
+    return json({ error: "Password did not match. No data was deleted." }, 403);
   }
 
   try {

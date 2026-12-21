@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // without it we return 501 { configured: false } and the Music page explains
 // that import/search need the free key (single-video link paste still works).
 
-const MAX_TRACKS = 200;
+const MAX_TRACKS = 1000;
 
 type PlaylistMetaItem = {
   snippet?: { title?: string };
@@ -139,6 +139,8 @@ export async function GET(request: NextRequest) {
         configured: true,
         playlist: { name, sourcePlaylistId: playlistId, tracks },
         skipped,
+        totalCount: metaItem.contentDetails?.itemCount ?? tracks.length + skipped,
+        importedCount: tracks.length,
         truncated: (metaItem.contentDetails?.itemCount ?? tracks.length) > tracks.length + skipped,
       },
       { headers: NO_STORE },

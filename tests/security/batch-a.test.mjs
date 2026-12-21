@@ -39,7 +39,7 @@ test("oauth callback only redirects with fixed error codes", () => {
 
 test("weather route requires a signed-in user", () => {
   const weather = source("app/api/weather/route.ts");
-  assert.match(weather, /supabase\.auth\.getUser\(\)/);
+  assert.match(weather, /requireConfirmedUser\(\)/);
   assert.match(weather, /status: 401/);
 });
 

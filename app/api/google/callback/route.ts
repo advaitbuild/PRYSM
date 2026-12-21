@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { googleConnectionsClient } from "@/lib/supabase/admin";
 import { decryptGoogleTokens, encryptGoogleTokens, googleOAuthConfig, GOOGLE_SERVICES, isGoogleService } from "@/lib/google-oauth";
 
 export const runtime = "nodejs";
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) return fail("session_expired");
+  if (userError || !user || !user.email_confirmed_at) return fail("session_expired");
 
   try {
     const { clientId, clientSecret, redirectUri } = googleOAuthConfig();
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
     const tokenResult = await tokenResponse.json() as GoogleTokenSet & { error?: string };
     if (!tokenResponse.ok || !tokenResult.access_token) throw new Error("Google token exchange failed.");
 
-    const { data: existing, error: readError } = await supabase
+    const { data: existing, error: readError } = await (await googleConnectionsClient())
       .from("google_connections").select("encrypted_tokens,granted_scopes,connected_services")
       .eq("user_id", user.id).maybeSingle();
     if (readError) throw readError;
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
       .filter(([, config]) => config.scopes.every(scope => scopes.includes(scope)))
       .map(([key]) => key);
 
-    const { error: saveError } = await supabase.from("google_connections").upsert({
+    const { error: saveError } = await (await googleConnectionsClient()).from("google_connections").upsert({
       user_id: user.id,
       encrypted_tokens: encryptGoogleTokens(tokens),
       google_email: profile.email ?? user.email ?? null,

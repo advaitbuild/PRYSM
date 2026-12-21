@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { createClient } from "@/lib/supabase/server";
+import { googleConnectionsClient } from "@/lib/supabase/admin";
 import { decryptGoogleTokens } from "@/lib/google-oauth";
 
 export const runtime = "nodejs";
@@ -9,9 +10,9 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (authError || !user || !user.email_confirmed_at) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data, error } = await supabase.from("google_connections")
+  const { data, error } = await (await googleConnectionsClient()).from("google_connections")
     .select("encrypted_tokens").eq("user_id", user.id).maybeSingle();
   if (error) return NextResponse.json({ error: "Could not load the Google connection." }, { status: 503 });
 
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { error: deleteError } = await supabase.from("google_connections").delete().eq("user_id", user.id);
+  const { error: deleteError } = await (await googleConnectionsClient()).from("google_connections").delete().eq("user_id", user.id);
   if (deleteError) return NextResponse.json({ error: "Could not disconnect Google." }, { status: 503 });
   return NextResponse.json({ disconnected: true }, { headers: { "Cache-Control": "no-store" } });
 }

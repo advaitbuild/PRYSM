@@ -120,7 +120,7 @@ export function MusicPlayer({
       ...previous,
       queue,
       lastTrack: track,
-      recentlyPlayed: [track, ...previous.recentlyPlayed.filter((t) => t.videoId !== track.videoId)].slice(0, 50),
+      recentlyPlayed: [track, ...previous.recentlyPlayed.filter((t) => t.videoId !== track.videoId)].slice(0, 100),
     }));
   }, [setMusic]);
 
@@ -339,6 +339,7 @@ export function MusicPlayer({
         playlist?: { name: string; sourcePlaylistId: string; tracks: MusicTrack[] };
         skipped?: number;
         truncated?: boolean;
+        totalCount?: number;
         error?: string;
       };
       if (response.status === 501 || payload.configured === false) {
@@ -376,7 +377,7 @@ export function MusicPlayer({
         playlists: [
           imported,
           ...previous.playlists.filter((playlist) => playlist.sourcePlaylistId !== imported.sourcePlaylistId),
-        ].slice(0, 50),
+        ].slice(0, 100),
       }));
       setPendingImport({
         name: payload.playlist.name,
@@ -385,9 +386,12 @@ export function MusicPlayer({
         skipped: payload.skipped ?? 0,
         truncated: payload.truncated === true,
       });
+      const skippedCount = payload.skipped ?? 0;
+      const totalCount = payload.totalCount ?? imported.tracks.length + skippedCount;
+      const detail = `${imported.tracks.length} of ${totalCount} tracks saved${skippedCount ? ` · ${skippedCount} skipped (private or embedding disabled)` : ""}${payload.truncated ? " · playlist is longer than the 1,000-track import limit" : ""}`;
       notify(alreadySaved
-        ? `Already in Your Playlists · updated · ${imported.name} · ${imported.tracks.length} tracks`
-        : `Playlist saved to Your Playlists · ${imported.name} · ${imported.tracks.length} tracks`);
+        ? `Already in Your Playlists · updated · ${imported.name} · ${detail}`
+        : `Playlist saved to Your Playlists · ${imported.name} · ${detail}`);
     } catch {
       notify("Playlist import failed. Check your connection and try again.");
     } finally {
@@ -722,7 +726,7 @@ export function MusicPlayer({
                   <small>
                     {pendingImport.tracks.length} tracks
                     {pendingImport.skipped > 0 ? ` · ${pendingImport.skipped} skipped (private or embedding disabled)` : ""}
-                    {pendingImport.truncated ? " · first 200 imported" : ""}
+                    {pendingImport.truncated ? " · first 1,000 imported" : ""}
                   </small>
                 </span>
                 <span className="music-import-actions">

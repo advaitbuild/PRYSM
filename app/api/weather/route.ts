@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requireConfirmedUser, rateLimited } from "@/lib/security/api-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,9 +98,10 @@ async function getOpenMeteo(latitude: number, longitude: number) {
 }
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await requireConfirmedUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = rateLimited(user.id, "weather", 60);
+  if (limited) return limited;
   const rawLatitude = request.nextUrl.searchParams.get("latitude");
   const rawLongitude = request.nextUrl.searchParams.get("longitude");
   const latitude = rawLatitude?.trim() ? Number(rawLatitude) : NaN;

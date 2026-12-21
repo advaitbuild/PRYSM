@@ -710,3 +710,30 @@ html[data-variant] .legal-page p{font-size:var(--fs-sm);line-height:1.6}
   .topbar{padding:0 10px;gap:6px}
   .weather-header{display:none}
 }
+
+
+/* ---- Batch: his rules back + premium controls ---- */
+.command-hints,.command-search kbd,.command-enter{display:none!important}
+html[data-variant] :is(input,select,textarea){font-size:16px}
+html[data-variant] select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:40px!important;border-radius:14px;cursor:pointer}
+@media(max-width:700px){
+  .weather-header{display:flex!important;flex:none}
+  .weather-summary span{display:block!important;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .global-search{display:none!important}
+  .crumbs strong{max-width:82px}
+}
+@media(max-width:430px){
+  .weather-summary span{max-width:64px}
+  .weather-header{padding-left:8px}
+  .crumbs strong{max-width:64px}
+}
+@media(max-width:360px){
+  .weather-header{display:flex!important}
+  .weather-summary span{max-width:48px}
+  .crumbs{display:none}
+  .topbar{justify-content:space-between}
+}
+.prysm-month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 2px 2px}
+.prysm-month-cell{height:42px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:var(--fs-sm);cursor:pointer}
+.prysm-month-cell:hover{border-color:var(--accent)}
+.prysm-month-cell.is-selected{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff);font-weight:600}

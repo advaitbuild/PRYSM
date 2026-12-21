@@ -103,7 +103,7 @@ function sanitizePlaylists(value: unknown): ImportedPlaylist[] {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
     const playlist = entry as Record<string, unknown>;
     if (!isPlaylistId(playlist.sourcePlaylistId) || seen.has(playlist.sourcePlaylistId)) continue;
-    const tracks = sanitizeTrackList(playlist.tracks, 200);
+    const tracks = sanitizeTrackList(playlist.tracks, 1000);
     if (!tracks.length) continue;
     seen.add(playlist.sourcePlaylistId);
     playlists.push({
@@ -117,7 +117,7 @@ function sanitizePlaylists(value: unknown): ImportedPlaylist[] {
       tracks,
       importedAt: typeof playlist.importedAt === "string" ? playlist.importedAt.slice(0, 40) : undefined,
     });
-    if (playlists.length >= 50) break;
+    if (playlists.length >= 100) break;
   }
   return playlists;
 }
@@ -145,7 +145,7 @@ export function sanitizeMusicState(value: unknown): MusicState {
     ? Math.min(100, Math.max(0, Math.round(state.volume)))
     : EMPTY_MUSIC_STATE.volume;
   return {
-    queue: sanitizeTrackList(state.queue, 200),
+    queue: sanitizeTrackList(state.queue, 1000),
     favourites: sanitizeTrackList(state.favourites, 500),
     playlists: sanitizePlaylists(state.playlists),
     lastTrack: sanitizeTrack(state.lastTrack),
