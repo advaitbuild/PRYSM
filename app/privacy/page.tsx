@@ -114,7 +114,7 @@ export default function PrivacyPolicyPage() {
           ))}
         </div>
 
-        <footer className="legal-rule legal-faint mt-14 border-t pt-6 text-xs leading-6">
+        <footer className="legal-rule legal-faint mt-14 border-t pt-6 text-[13px] leading-6">
           <p>© 2026 PRYSM. This page is provided for transparency about PRYSM&apos;s privacy practices.</p>
           <Link href="/login" className="legal-link mt-2 inline-block underline underline-offset-4">Return to PRYSM</Link>
         </footer>

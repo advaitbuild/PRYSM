@@ -15,6 +15,33 @@ export async function requireUser() {
   return error || !user ? null : user;
 }
 
+/**
+ * Per-user sliding-window rate limit (in memory, per server instance).
+ * Best effort on serverless: it stops a single signed-in user from burning
+ * the shared YOUTUBE_API_KEY quota in a loop, which is the realistic abuse.
+ */
+const RATE_BUCKETS = new Map<string, number[]>();
+
+export function rateLimited(userId: string, bucket: string, limit: number, windowMs = 60_000) {
+  const key = bucket + ":" + userId;
+  const now = Date.now();
+  const hits = (RATE_BUCKETS.get(key) ?? []).filter((at) => now - at < windowMs);
+  if (hits.length >= limit) {
+    RATE_BUCKETS.set(key, hits);
+    const retryAfter = Math.max(1, Math.ceil((hits[0] + windowMs - now) / 1000));
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment and try again." },
+      { status: 429, headers: { ...NO_STORE, "Retry-After": String(retryAfter) } },
+    );
+  }
+  hits.push(now);
+  RATE_BUCKETS.set(key, hits);
+  if (RATE_BUCKETS.size > 5000) {
+    for (const [k, v] of RATE_BUCKETS) if (!v.some((at) => now - at < windowMs)) RATE_BUCKETS.delete(k);
+  }
+  return null;
+}
+
 export function unauthorized() {
   return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: NO_STORE });
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { NO_STORE, notConfigured, requireUser, unauthorized, videoDetails, youtubeFetch } from "../_shared";
+import { NO_STORE, notConfigured, rateLimited, requireUser, unauthorized, videoDetails, youtubeFetch } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +19,10 @@ type SearchItem = {
 };
 
 export async function GET(request: NextRequest) {
-  if (!(await requireUser())) return unauthorized();
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const limited = rateLimited(user.id, "search", 20);
+  if (limited) return limited;
 
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 120);
   if (!query) {
