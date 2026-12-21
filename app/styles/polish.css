@@ -192,42 +192,6 @@ html[data-music-playing="true"] .toast{bottom:calc(112px + env(safe-area-inset-b
 @media(max-width:900px){.music-reco-list{grid-template-columns:1fr}}
 @media(max-width:640px){.toast{right:16px;left:16px;max-width:none}html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
 
-/* Keyboard shortcuts: sidebar hints + premium help dialog. */
-.nav-shortcut{
-  display:none;flex:none;margin-left:auto;
-  font-family:var(--sans);font-size:var(--fs-xs);line-height:1;
-  color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;
-  border-radius:6px;padding:3px 6px;background:transparent;white-space:nowrap;
-}
-.sidebar-dock:hover .nav-shortcut,
-.sidebar-dock:has(.nav-link:focus-visible) .nav-shortcut{display:inline-flex}
-.nav-link em + .nav-shortcut{margin-left:6px}
-.account-shortcut{display:inline-flex}
-.shortcuts-overlay{z-index:60}
-.shortcuts-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}
-.shortcuts-dialog .dialog-head{margin-bottom:var(--sp-2)}
-.shortcuts-note{margin:0 0 var(--sp-4);color:var(--muted);font-size:var(--fs-sm);line-height:1.55}
-.shortcuts-note kbd,.shortcut-keys kbd{
-  font-family:var(--sans);font-size:var(--fs-xs);line-height:1;color:var(--text);
-  border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;
-  padding:3px 7px;background:var(--panel);white-space:nowrap;
-}
-.shortcuts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px var(--sp-6)}
-.shortcut-row{
-  display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
-  min-height:40px;padding:6px 0;border-bottom:1px solid var(--line);
-  font-size:var(--fs-sm);color:var(--text);
-}
-.shortcut-row>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.shortcut-keys{display:inline-flex;gap:4px;flex:none}
-@media(max-width:860px){
-  .sidebar-dock .nav-shortcut{display:inline-flex}
-}
-@media(max-width:640px){
-  .shortcuts-grid{grid-template-columns:1fr}
-  .shortcuts-dialog{width:calc(100vw - 24px)}
-}
-
 /* Wordmark only, centre-aligned (no logo mark). Collapsed dock shows P. */
 .brand{justify-content:center!important;text-align:center}
 .brand-wordmark{letter-spacing:.34em;margin-right:-.34em}
@@ -382,38 +346,47 @@ html[data-music-playing="true"] .overview-quick-actions{bottom:calc(14px + env(s
    a semi-transparent theme surface with backdrop blur lets the page show
    softly through; hover / keyboard focus makes the bar opaque for
    readability. Touch keeps a more readable translucency and goes solid
-   while pressed/interacting. */
-.music-miniplayer,.overview-quick-actions,.toast{
-  -webkit-backdrop-filter:blur(20px) saturate(165%);
-  backdrop-filter:blur(20px) saturate(165%);
+   while pressed/interacting. Selectors are rooted at html[data-variant]
+   so the older theme-surface layers (which paint these bars solid
+   var(--panel)) cannot win over the glass treatment. */
+html[data-variant] .music-miniplayer,
+html[data-variant] .overview-quick-actions,
+html[data-variant] .toast{
+  -webkit-backdrop-filter:blur(22px) saturate(170%);
+  backdrop-filter:blur(22px) saturate(170%);
+  border-color:color-mix(in srgb,var(--line) 72%,transparent);
   transition:background-color .28s ease,opacity .32s ease,
     transform .32s cubic-bezier(.22,.8,.3,1),max-height .38s cubic-bezier(.22,.8,.3,1),
     padding .38s ease,margin .38s ease,border-color .32s ease,box-shadow .32s ease;
 }
-.music-miniplayer{background:color-mix(in srgb,var(--panel) 58%,transparent)}
-.overview-quick-actions{background:color-mix(in srgb,var(--panel) 64%,transparent)}
-.toast{background:color-mix(in srgb,var(--panel) 72%,transparent)}
-.music-miniplayer:hover,.music-miniplayer:focus-within,
-.overview-quick-actions:hover,.overview-quick-actions:focus-within,
-.toast:hover,.toast:focus-within{
+html[data-variant] .music-miniplayer{background:color-mix(in srgb,var(--panel) 46%,transparent)}
+html[data-variant] .overview-quick-actions{background:color-mix(in srgb,var(--panel) 50%,transparent)}
+html[data-variant] .toast{background:color-mix(in srgb,var(--panel) 58%,transparent)}
+html[data-variant] .music-miniplayer:hover,html[data-variant] .music-miniplayer:focus-within,
+html[data-variant] .overview-quick-actions:hover,html[data-variant] .overview-quick-actions:focus-within,
+html[data-variant] .toast:hover,html[data-variant] .toast:focus-within{
   background:color-mix(in srgb,var(--panel) 97%,transparent);
 }
 @media (hover:none){
-  .music-miniplayer{background:color-mix(in srgb,var(--panel) 80%,transparent)}
-  .overview-quick-actions{background:color-mix(in srgb,var(--panel) 84%,transparent)}
-  .toast{background:color-mix(in srgb,var(--panel) 88%,transparent)}
-  .music-miniplayer:active,.music-miniplayer:focus-within,
-  .overview-quick-actions:active,.overview-quick-actions:focus-within,
-  .toast:active,.toast:focus-within{
+  html[data-variant] .music-miniplayer{background:color-mix(in srgb,var(--panel) 68%,transparent)}
+  html[data-variant] .overview-quick-actions{background:color-mix(in srgb,var(--panel) 72%,transparent)}
+  html[data-variant] .toast{background:color-mix(in srgb,var(--panel) 78%,transparent)}
+  html[data-variant] .music-miniplayer:active,html[data-variant] .music-miniplayer:focus-within,
+  html[data-variant] .overview-quick-actions:active,html[data-variant] .overview-quick-actions:focus-within,
+  html[data-variant] .toast:active,html[data-variant] .toast:focus-within{
     background:color-mix(in srgb,var(--panel) 97%,transparent);
   }
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
-  .music-miniplayer,.overview-quick-actions,.toast{
+  html[data-variant] .music-miniplayer,
+  html[data-variant] .overview-quick-actions,
+  html[data-variant] .toast{
     background:var(--panel);
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
 @media (prefers-reduced-motion:reduce){
-  .music-miniplayer,.overview-quick-actions,.toast{transition:none}
+  html[data-variant] .music-miniplayer,
+  html[data-variant] .overview-quick-actions,
+  html[data-variant] .toast{transition:none}
 }

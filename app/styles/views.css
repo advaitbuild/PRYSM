@@ -214,9 +214,8 @@ html[data-theme="dark"] .google-home-apps button.unavailable{background:#282d39;
 
 /* Quick-capture strip follows the active appearance instead of staying white. */
 .overview-quick-actions{
-  background:var(--panel)!important;
-  border-color:var(--line)!important;
-  color:var(--text)!important;
+  border-color:var(--line);
+  color:var(--text);
 }
 .overview-quick-actions .eyebrow{color:var(--muted)!important}
 .overview-quick-actions h3{color:var(--text)!important}
@@ -454,7 +453,7 @@ html[data-variant="sage"][data-theme="dark"]{
 html[data-variant] body{background:var(--bg);color:var(--text)}
 html[data-variant] .app-shell{background:var(--bg)}
 html[data-variant] .topbar{background:color-mix(in srgb,var(--bg) 86%,transparent);border-color:var(--line)}
-html[data-variant] :is(.surface,.metric-card,.settings-card,.auth-card,.dialog,.command-box,.notification-dialog,.account-menu,.weather-popover,.google-home,.overview-quick-actions){
+html[data-variant] :is(.surface,.metric-card,.settings-card,.auth-card,.dialog,.command-box,.notification-dialog,.account-menu,.weather-popover,.google-home){
   background:var(--panel);border-color:var(--line);color:var(--text);box-shadow:var(--shadow);
 }
 html[data-variant] .google-home-card{background:var(--paper);border-color:var(--line)}

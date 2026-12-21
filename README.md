@@ -140,7 +140,4 @@ suggestions (`app/api/youtube/suggest`) need no key.
 
 Instant paint from a user-scoped local workspace cache (cleared on sign-out) with theme-coloured skeleton screens; stale-while-revalidate caching for Google home widgets, Calendar events and weather; lazy payment methods; code-split Music, Calendar, Google Connect, Finance and Vault views; optimistic actions with Undo; a quiet sync indicator; one calm motion scale (view transitions, staggered entrances, press feedback, animated tabular figures at medium size) with full `prefers-reduced-motion` support.
 
-Keyboard shortcuts: `g` then a letter navigates (for example `g m` Music,
-`g t` Tasks, `g s` Settings), `n` starts a new task, `/` focuses search,
-`?` opens the shortcut list, `Esc` closes dialogs. Plain-key shortcuts never
-fire while typing or with modifier keys; `⌘K` opens the command palette.
+`⌘K` opens the command palette and `Esc` closes dialogs.

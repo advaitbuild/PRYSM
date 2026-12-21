@@ -195,7 +195,7 @@ html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-b
 html[data-variant] body{background:var(--bg);color:var(--text)}
 html[data-variant] :is(.app-shell,.main-area,.settings-shell,.auth-shell){background:var(--bg);color:var(--text)}
 html[data-variant] :is(.sidebar,.topbar){background:color-mix(in srgb,var(--panel) 92%,transparent);border-color:var(--line);color:var(--text)}
-html[data-variant] :is(.surface,.metric-card,.settings-card,.auth-card,.dialog,.command-box,.notification-dialog,.account-menu,.weather-popover,.google-home,.project-card,.overview-quick-actions,.kanban-column,.finance-card,.personal-card){
+html[data-variant] :is(.surface,.metric-card,.settings-card,.auth-card,.dialog,.command-box,.notification-dialog,.account-menu,.weather-popover,.google-home,.project-card,.kanban-column,.finance-card,.personal-card){
   background:var(--panel);border-color:var(--line);color:var(--text);box-shadow:var(--shadow)}
 html[data-variant] :is(h1,h2){font-family:var(--serif);color:var(--text)}
 html[data-variant] :is(h3,.surface b,.metric-card strong,.task-content b,.note-row b,.project-info b,.expense-info b){color:var(--text)}
