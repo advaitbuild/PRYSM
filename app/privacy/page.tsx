@@ -86,16 +86,16 @@ export default function PrivacyPolicyPage() {
         </Link>
 
         <header className="legal-rule mt-12 border-b pb-8">
-          <p className="legal-eyebrow text-xs font-semibold uppercase tracking-[0.24em]">PRYSM · Legal</p>
-          <h1 className="legal-title mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Privacy Policy</h1>
-          <p className="legal-muted mt-4 max-w-2xl text-base leading-7">
+          <p className="legal-eyebrow eyebrow uppercase">PRYSM · Legal</p>
+          <h1 className="legal-title mt-4">Privacy Policy</h1>
+          <p className="legal-muted mt-4 max-w-2xl">
             This policy explains what information PRYSM handles, why it is used, and the choices available to you.
           </p>
           <p className="legal-faint mt-5 text-sm">Effective date: 19 December 2026</p>
         </header>
 
         <section className="legal-callout mt-8 rounded-2xl border p-5 sm:p-6">
-          <h2 className="text-base font-semibold">Your Google data stays under your control</h2>
+          <h2 className="legal-h2">Your Google data stays under your control</h2>
           <p className="legal-body mt-2 text-sm leading-6">
             Google services are optional. PRYSM requests access only after you choose to connect, protects stored OAuth tokens with server-side encryption, and provides a way to disconnect connected services in Settings. Drive access includes read-only access to file metadata and content so files can be browsed and previewed.
           </p>
@@ -104,7 +104,7 @@ export default function PrivacyPolicyPage() {
         <div className="mt-10 space-y-9">
           {sections.map((section) => (
             <section key={section.title}>
-              <h2 className="text-lg font-semibold">{section.title}</h2>
+              <h2 className="legal-h2">{section.title}</h2>
               <div className="mt-3 space-y-3">
                 {section.body.map((paragraph) => (
                   <p key={paragraph} className="legal-muted text-sm leading-7">{paragraph}</p>

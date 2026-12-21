@@ -23,11 +23,11 @@
   font-feature-settings:"tnum" 1,"lnum" 1;
   letter-spacing:-.01em;
 }
-.metric-card strong,.metrics-grid strong{font-size:30px;line-height:1.05;font-weight:650}
-.goal-ring span{font-size:22px;font-weight:650}
-.goal-row-head>strong{font-size:17px;font-weight:650}
-.reminder-summary strong{font-size:28px;font-weight:650;line-height:1.05}
-.figure-unit{font-family:var(--sans);font-size:var(--fs-sm);font-weight:550;vertical-align:baseline;margin-left:4px;color:var(--muted)}
+.metric-card strong,.metrics-grid strong{font-size:var(--fs-2xl);line-height:1.05;font-weight:600}
+.goal-ring span{font-size:var(--fs-xl);font-weight:600}
+.goal-row-head>strong{font-size:var(--fs-lg);font-weight:600}
+.reminder-summary strong{font-size:var(--fs-2xl);font-weight:600;line-height:1.05}
+.figure-unit{font-family:var(--sans);font-size:var(--fs-sm);font-weight:600;vertical-align:baseline;margin-left:4px;color:var(--muted)}
 
 /* ---- Skeleton screens: theme-coloured shimmer, layout held ---- */
 .skeleton-shell{display:flex;gap:28px;min-height:100dvh;padding:34px clamp(20px,4vw,54px);background:var(--bg);box-sizing:border-box}
@@ -76,7 +76,7 @@ button:active{transform:scale(.975)}
 /* Toast slide with Undo */
 .toast{animation:toast-in var(--dur-med) var(--ease-lux) both;display:flex;align-items:center;gap:14px}
 @keyframes toast-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
-.toast-undo{font:inherit;font-weight:650;color:var(--brass);background:none;border:0;cursor:pointer;padding:4px 2px}
+.toast-undo{font:inherit;font-weight:600;color:var(--brass);background:none;border:0;cursor:pointer;padding:4px 2px}
 .toast-undo:hover{text-decoration:underline}
 
 /* Sync indicator settles quietly */
@@ -122,7 +122,7 @@ kbd.shortcut-hint{font-family:var(--sans);font-size:var(--fs-xs);border:1px soli
 .metrics-grid{gap:16px}
 .task-row,.reminder-row,.expense-row{padding-block:15px}
 .goal-row,.habit-row{padding-block:16px}
-.timer-display,.focus-timer-time{font-size:36px;font-weight:600}
+.timer-display,.focus-timer-time{font-size:var(--fs-2xl);font-weight:600}
 .focus-panel,.timer-card{padding:34px 28px}
 .calendar-agenda,.day-agenda{padding:24px 26px}
 @media(max-width:860px){.surface{padding:20px}.page-content{gap:16px}}

@@ -192,7 +192,7 @@ html[data-music-playing="true"] .toast{bottom:calc(112px + env(safe-area-inset-b
 
 /* Wordmark only, centre-aligned (no logo mark). Collapsed dock shows P. */
 .brand{justify-content:center!important;text-align:center}
-.brand-short{display:none;font-family:var(--sans);font-size:var(--fs-md);font-weight:650;line-height:1}
+.brand-short{display:none;font-family:var(--sans);font-size:var(--fs-md);font-weight:600;line-height:1}
 .auth-brand{text-align:center;justify-content:center}
 @media(min-width:761px){
   .sidebar.sidebar-dock .brand{justify-content:center!important;padding:0!important}
@@ -235,7 +235,7 @@ label>.prysm-picker{margin-top:6px}
 @keyframes prysm-picker-in{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.prysm-picker-pop{animation:none}}
 .prysm-cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
-.prysm-cal-title{font-family:var(--sans);font-size:var(--fs-xl);font-weight:600;letter-spacing:.01em;line-height:1.1}
+.prysm-cal-title{font-family:var(--sans);font-size:var(--fs-xl);font-weight:600;letter-spacing:0;line-height:1.1}
 .prysm-cal-title span{color:var(--muted);font-variant-numeric:tabular-nums lining-nums}
 .prysm-cal-nav{
   width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:50%;
@@ -246,7 +246,7 @@ label>.prysm-picker{margin-top:6px}
 .prysm-cal-week,.prysm-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .prysm-cal-week{margin-bottom:6px}
 .prysm-cal-week span{
-  text-align:center;font-size:var(--fs-xs);font-weight:650;letter-spacing:.12em;
+  text-align:center;font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;
   text-transform:uppercase;color:var(--muted);padding:4px 0;
 }
 .prysm-cal-day{
@@ -257,8 +257,8 @@ label>.prysm-picker{margin-top:6px}
 .prysm-cal-day:hover:not(:disabled):not(.is-selected){background:var(--accent-soft)}
 .prysm-cal-day:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-2px}
 .prysm-cal-day.is-outside{color:color-mix(in srgb,var(--muted) 55%,transparent)}
-.prysm-cal-day.is-today{box-shadow:inset 0 0 0 1.5px var(--brass,var(--accent));font-weight:700}
-.prysm-cal-day.is-selected{background:var(--accent);color:var(--bg);font-weight:700;box-shadow:none}
+.prysm-cal-day.is-today{box-shadow:inset 0 0 0 1.5px var(--brass,var(--accent));font-weight:600}
+.prysm-cal-day.is-selected{background:var(--accent);color:var(--bg);font-weight:600;box-shadow:none}
 .prysm-cal-day:disabled{opacity:.28;cursor:not-allowed}
 .prysm-cal-foot{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -275,7 +275,7 @@ label>.prysm-picker{margin-top:6px}
 .prysm-time{display:grid;grid-template-columns:1fr 1fr .8fr;gap:10px}
 .prysm-time-col{display:grid;gap:8px;min-width:0}
 .prysm-time-label{
-  text-align:center;font-size:var(--fs-xs);font-weight:650;letter-spacing:.12em;
+  text-align:center;font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;
   text-transform:uppercase;color:var(--muted);
 }
 .prysm-time-scroll{
@@ -290,12 +290,12 @@ label>.prysm-picker{margin-top:6px}
 }
 .prysm-time-opt:hover:not(.is-selected){background:var(--accent-soft)}
 .prysm-time-opt:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-2px}
-.prysm-time-opt.is-selected{background:var(--accent);color:var(--bg);font-weight:700}
+.prysm-time-opt.is-selected{background:var(--accent);color:var(--bg);font-weight:600}
 
 /* ---- Notifications: today first, upcoming behind a tap ---- */
 .notification-section-head{
   display:flex;align-items:baseline;gap:8px;padding:14px 0 2px;
-  font-size:var(--fs-xs);font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
 }
 .notification-section-head span{letter-spacing:0;text-transform:none;font-weight:500}
 .notification-today-empty{
@@ -313,7 +313,7 @@ label>.prysm-picker{margin-top:6px}
 .notification-upcoming-toggle svg{margin-left:auto;color:var(--muted);transition:transform .2s ease}
 .notification-upcoming-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .notification-item>span{white-space:nowrap;font-variant-numeric:tabular-nums lining-nums}
-.notification-item .notification-overdue{color:var(--accent-strong,var(--accent));font-weight:650}
+.notification-item .notification-overdue{color:var(--accent-strong,var(--accent));font-weight:600}
 @media (prefers-reduced-motion:reduce){.notification-upcoming-toggle svg{transition:none}}
 
 /* ---- Overview: music controller replaces quick-capture ----
@@ -442,7 +442,7 @@ html[data-variant] .toast{
 
 /* ---- Wordmark in the default UI font (no serif, no wide letterspacing) ---- */
 .brand-wordmark,.brand-short,.auth-brand{
-  font-family:var(--sans);font-size:var(--fs-md);font-weight:650;
+  font-family:var(--sans);font-size:var(--fs-md);font-weight:600;
   letter-spacing:.02em;margin-right:0;color:var(--text);
 }
 .auth-brand:before{display:none}
@@ -455,7 +455,7 @@ html[data-variant] .toast{
   background:color-mix(in srgb,var(--panel) 82%,transparent);
 }
 .weather-summary{gap:0}
-.weather-summary strong{font-size:var(--fs-lg);font-weight:650;line-height:1.15}
+.weather-summary strong{font-size:var(--fs-lg);font-weight:600;line-height:1.15}
 .weather-summary span{font-size:var(--fs-xs);color:var(--muted);max-width:190px}
 .weather-search-trigger{border-color:transparent;background:transparent}
 .weather-search-trigger:hover,.weather-search-trigger[aria-expanded="true"]{
@@ -519,7 +519,7 @@ html[data-variant] .google-home-card{
 .weather-summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .weather-popover{width:min(340px,calc(100vw - 28px));z-index:80}
 .weather-popover-title{display:grid;gap:2px}
-.weather-popover-title b{font-size:var(--fs-md);font-weight:650;color:var(--text)}
+.weather-popover-title b{font-size:var(--fs-md);font-weight:600;color:var(--text)}
 .weather-popover-title small{font-size:var(--fs-xs);color:var(--muted)}
 .weather-city-form>div{height:42px;border-radius:11px}
 .weather-city-form input{font-size:var(--fs-sm)}
@@ -570,37 +570,37 @@ html[data-variant] :is(h1,h2,h3,h4,h5,h6,p,span,small,b,strong,label,li,td,th){
   font-family:var(--sans);
 }
 html[data-variant] :is(h1,h2,h3,h4,h5,h6){font-style:normal;color:var(--text)}
-html[data-variant] h1{font-size:var(--fs-2xl);font-weight:650;letter-spacing:-.02em;line-height:1.15}
-html[data-variant] h2{font-size:var(--fs-xl);font-weight:650;letter-spacing:-.015em;line-height:1.2}
-html[data-variant] h3{font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;line-height:1.25}
-html[data-variant] h4{font-size:var(--fs-md);font-weight:650;letter-spacing:0;line-height:1.3}
+html[data-variant] h1{font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.15}
+html[data-variant] h2{font-size:var(--fs-xl);font-weight:600;letter-spacing:-.01em;line-height:1.2}
+html[data-variant] h3{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+html[data-variant] h4{font-size:var(--fs-md);font-weight:600;letter-spacing:0;line-height:1.3}
 html[data-variant] :is(.page-heading h1,.music-page .page-heading h1,
   .personal-suite-heading h2,.finance-suite-head h2,.gcc-picker h1,
   .gcc-heading h1,.theme-chooser h2,.legal-page .legal-title,.offline-page h1){
-  font-size:var(--fs-2xl);font-weight:650;letter-spacing:-.02em;line-height:1.15;
+  font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.15;
 }
 html[data-variant] :is(.surface-head h3,.music-columns h3,.gcc-panel-head h2,
   .vault-form h3,.prysm-cal-title,.section-title h2,.calendar-head h3,
   .dialog-head h3,.empty-state h4,.notification-today-empty b){
-  font-size:var(--fs-lg);font-weight:650;letter-spacing:-.01em;line-height:1.25;
+  font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.25;
 }
 html[data-variant] :is(.gcc-app-card strong,.gcc-detail h3,.theme-preview-meta h3,
   .music-playlist-card b,.note-select b,.goal-row-head b,.water-glass-caption b){
-  font-size:var(--fs-md);font-weight:650;letter-spacing:0;line-height:1.35;
+  font-size:var(--fs-md);font-weight:600;letter-spacing:0;line-height:1.35;
 }
-.eyebrow,.nav-caption{font-size:var(--fs-xs);font-weight:650;letter-spacing:.12em;line-height:1.4}
+.eyebrow,.nav-caption{font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;line-height:1.4}
 .page-heading p,.muted{font-size:var(--fs-sm);line-height:1.55}
 html[data-variant] :is(.timer-ring span,.focus-stat-grid strong,.water-percent,
   .finance-total strong,.reminder-summary strong,.metric-card strong,
   .habit-insight-metrics strong,.weather-summary strong){
   font-family:var(--sans);font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;
 }
-.note-title-input{font-size:var(--fs-xl);font-weight:650;letter-spacing:-.015em}
+.note-title-input{font-size:var(--fs-xl);font-weight:600;letter-spacing:-.01em}
 .theme-preview-greeting{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em}
 
 /* Greeting: line in Inter, name big and classy in Cormorant italic.
    (A legacy `.welcome-line h1 span` rule had shrunk the name to 16px.) */
-.welcome-line h1{font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.welcome-line h1{font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.1}
 .welcome-line h1 .greeting-name{
   font-family:var(--greeting-serif);font-style:italic;font-weight:600;
   font-size:clamp(42px,5vw,56px);line-height:.95;letter-spacing:0;
@@ -660,3 +660,22 @@ html[data-variant] .google-home-card{padding:14px}
   .gcc-search{padding:0 18px 14px}
   .gcc-detail,.dialog{padding:18px}
 }
+
+/* ---- Deep font audit: no element escapes the one font system ----
+   Plain kbd/code/pre used to fall back to the browser monospace stack,
+   placeholders inherited unevenly, and numbers were tabular only in
+   selected places. Everything is Inter now; the greeting name is the
+   only exception. */
+html[data-variant] :is(kbd,code,pre,samp,tt){font-family:var(--sans);font-style:normal}
+html[data-variant] ::placeholder{font-family:var(--sans);font-style:normal}
+html[data-variant] body{font-variant-numeric:tabular-nums lining-nums}
+html[data-variant] :is(b,strong){font-weight:600}
+/* Homepage Focus glance: the timer is a figure, same treatment as the
+   metric numbers beside it — not a small card heading. */
+html[data-variant] .focus-glance .surface-head h3{
+  font-size:var(--fs-xl);font-weight:600;letter-spacing:-.01em;line-height:1.15;
+  font-variant-numeric:tabular-nums lining-nums;
+}
+html[data-variant] .legal-page .legal-title{font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.15}
+html[data-variant] .legal-page .legal-h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+html[data-variant] .legal-page p{font-size:var(--fs-sm);line-height:1.6}

@@ -266,16 +266,16 @@ export default function GoogleCommandCentre() {
       .gcc-picker-wrap{flex:1;min-height:0;display:grid;place-items:center;overflow-y:auto;padding:12px 4px 28px}
       .gcc-picker{width:min(1020px,100%);margin:auto;text-align:center;animation:gcc-rise .5s cubic-bezier(.22,.8,.28,1) both}
       @keyframes gcc-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-      .gcc-picker-eyebrow{display:flex;align-items:center;justify-content:center;gap:14px;font-size:var(--fs-xs);font-weight:650;letter-spacing:.32em;text-transform:uppercase;color:var(--gcc-brass)}
+      .gcc-picker-eyebrow{display:flex;align-items:center;justify-content:center;gap:14px;font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gcc-brass)}
       .gcc-picker-eyebrow:before,.gcc-picker-eyebrow:after{content:"";height:1px;width:44px;background:linear-gradient(90deg,transparent,var(--gcc-brass));opacity:.55}
       .gcc-picker-eyebrow:after{background:linear-gradient(90deg,var(--gcc-brass),transparent)}
-      .gcc-picker h1{margin:14px 0 0;font-family:var(--sans);font-size:clamp(38px,5.4vw,58px);font-weight:560;letter-spacing:-.015em;line-height:1.05;color:var(--gcc-text)}
+      .gcc-picker h1{margin:14px 0 0;font-family:var(--sans);font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.05;color:var(--gcc-text)}
       .gcc-picker h1 em{font-style:normal;color:var(--gcc-brass)}
       .gcc-picker-sub{margin:14px auto 0;max-width:520px;font-size:var(--fs-sm);line-height:1.65;color:var(--gcc-muted)}
       .gcc-picker-status{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:7px 14px;border:1px solid var(--gcc-line);border-radius:999px;background:var(--gcc-panel);font-size:var(--fs-xs);color:var(--gcc-muted)}
       .gcc-picker-status i{width:7px;height:7px;border-radius:50%;background:#7d9b76;box-shadow:0 0 0 3px color-mix(in srgb,#7d9b76 22%,transparent);flex:none}
       .gcc-picker-status.off i{background:var(--gcc-brass);box-shadow:0 0 0 3px color-mix(in srgb,var(--gcc-brass) 22%,transparent)}
-      .gcc-picker-status b{color:var(--gcc-text);font-weight:650}
+      .gcc-picker-status b{color:var(--gcc-text);font-weight:600}
       .gcc-app-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:38px auto 0;padding:0}
       .gcc-app-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;flex:0 1 228px;min-width:200px;padding:30px 22px 24px;border:1px solid var(--gcc-line);border-radius:18px;background:var(--gcc-panel);color:var(--gcc-text);cursor:pointer;font:inherit;box-shadow:0 8px 26px rgba(60,48,28,.05);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease;animation:gcc-rise .55s cubic-bezier(.22,.8,.28,1) both}
       .gcc-app-card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--gcc-accent) 55%,var(--gcc-line));background:var(--gcc-card);box-shadow:0 18px 38px rgba(60,48,28,.10)}
@@ -284,9 +284,9 @@ export default function GoogleCommandCentre() {
       .gcc-app-card:hover .gcc-app-open{opacity:.85;transform:none}
       .gcc-app-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--gcc-accent) 28%,var(--gcc-line));background:var(--gcc-accent-soft);color:var(--gcc-accent-strong);flex:none;transition:transform .22s ease}
       .gcc-app-card:hover .gcc-app-icon{transform:scale(1.06)}
-      .gcc-app-card strong{display:block;margin-top:16px;font-family:var(--sans);font-size:var(--fs-lg);font-weight:600;letter-spacing:.005em}
+      .gcc-app-card strong{display:block;margin-top:16px;font-family:var(--sans);font-size:var(--fs-lg);font-weight:600;letter-spacing:0}
       .gcc-app-card small{display:block;margin-top:5px;color:var(--gcc-muted);font-size:var(--fs-xs);line-height:1.55}
-      .gcc-app-state{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--gcc-line) 70%,transparent);width:100%;justify-content:center;font-size:var(--fs-xs);font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--gcc-muted)}
+      .gcc-app-state{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--gcc-line) 70%,transparent);width:100%;justify-content:center;font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gcc-muted)}
       .gcc-app-state i{width:6px;height:6px;border-radius:50%;background:#7d9b76;flex:none}
       .gcc-app-state.off i{background:color-mix(in srgb,var(--gcc-muted) 55%,transparent)}
       @media(prefers-reduced-motion:reduce){.gcc-picker,.gcc-app-card{animation:none}.gcc-app-card,.gcc-app-icon{transition:none}}
@@ -323,7 +323,7 @@ export default function GoogleCommandCentre() {
 
       /* Module views (Gmail & siblings): full-width, left-aligned, classy split panes */
       .gcc-top{width:min(1240px,100%);margin:0 auto 14px}
-      .gcc-heading h1{margin:0;font-family:var(--sans);font-size:var(--fs-xl);font-weight:600;letter-spacing:.005em;color:var(--gcc-text)}
+      .gcc-heading h1{margin:0;font-family:var(--sans);font-size:var(--fs-xl);font-weight:600;letter-spacing:0;color:var(--gcc-text)}
       .gcc-heading p{margin:1px 0 0;font-size:var(--fs-xs);color:var(--gcc-muted)}
       .gcc-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid color-mix(in srgb,var(--gcc-accent) 30%,var(--gcc-line));background:var(--gcc-accent-soft);color:var(--gcc-accent-strong);flex:none}
       .gcc-layout{width:min(1240px,100%);margin:0 auto}
@@ -340,11 +340,11 @@ export default function GoogleCommandCentre() {
       .gcc-item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--gcc-text);font:inherit;cursor:pointer;padding:12px 10px;border-bottom:1px solid color-mix(in srgb,var(--gcc-line) 55%,transparent);border-radius:10px}
       .gcc-item>svg{flex:none;margin-top:2px;color:var(--gcc-muted)}
       .gcc-item-main{flex:1;min-width:0;text-align:left}
-      .gcc-item b{display:block;font-size:var(--fs-sm);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+      .gcc-item b{display:block;font-size:var(--fs-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
       .gcc-item small{display:-webkit-box;font-size:var(--fs-xs);text-align:left}
       .gcc-subject{color:var(--gcc-text);font-weight:600}
       .gcc-mail-date{margin-left:auto;padding-top:3px;text-align:right}
-      .gcc-pill{flex:none;font-size:var(--fs-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--gcc-accent-soft);color:var(--gcc-accent-strong)}
+      .gcc-pill{flex:none;font-size:var(--fs-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--gcc-accent-soft);color:var(--gcc-accent-strong)}
       .gcc-loading,.gcc-empty{display:flex;align-items:center;justify-content:center;gap:9px;padding:52px 18px;text-align:center;font-size:var(--fs-sm)}
       .gcc-detail{text-align:left}
       .gcc-detail h3{font-family:var(--sans);font-size:var(--fs-lg);font-weight:600;margin:0 0 6px}
