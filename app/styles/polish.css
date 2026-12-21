@@ -679,3 +679,34 @@ html[data-variant] .focus-glance .surface-head h3{
 html[data-variant] .legal-page .legal-title{font-size:var(--fs-2xl);font-weight:600;letter-spacing:-.01em;line-height:1.15}
 html[data-variant] .legal-page .legal-h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;line-height:1.25}
 html[data-variant] .legal-page p{font-size:var(--fs-sm);line-height:1.6}
+
+/* ---- Mobile topbar: nothing overlaps, nothing is clipped ----
+   Breadcrumb keeps only the current view (and the save dot), the weather
+   chip drops its area line, and the row is allowed to shrink. */
+.crumbs{min-width:0;flex:1 1 auto}
+.crumbs strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){
+  .topbar{overflow:visible}
+  .crumbs>span:not(.sync-pill),.crumbs>b{display:none}
+  .crumbs{gap:8px}
+  .sync-pill{font-size:0;gap:0;padding:0;background:transparent;border:0;min-width:0}
+  .sync-pill i{margin:0}
+  .weather-header{flex:none;margin-left:0;margin-right:0;min-height:40px;padding:3px 3px 3px 9px}
+  .weather-summary span{display:none}
+  .weather-summary strong{font-size:var(--fs-sm)}
+  .top-tools{flex:none;gap:6px}
+  .top-add{padding:0 11px;min-width:0}
+}
+@media(max-width:430px){
+  .topbar{gap:4px}
+  .crumbs{gap:6px}
+  .crumbs strong{flex:none;max-width:96px}
+  .weather-header{padding:3px 3px 3px 7px;gap:3px}
+  .top-tools{gap:4px}
+  .top-add{font-size:0;gap:0;width:36px;height:36px;padding:0;justify-content:center}
+  .top-add svg{width:17px;height:17px}
+}
+@media(max-width:360px){
+  .topbar{padding:0 10px;gap:6px}
+  .weather-header{display:none}
+}

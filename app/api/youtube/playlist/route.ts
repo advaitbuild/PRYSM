@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseYouTubePlaylistLink } from "@/lib/music";
-import { NO_STORE, notConfigured, requireUser, unauthorized, videoDetails, youtubeFetch } from "../_shared";
+import { NO_STORE, notConfigured, rateLimited, requireUser, unauthorized, videoDetails, youtubeFetch } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +29,10 @@ type PlaylistItem = {
 };
 
 export async function GET(request: NextRequest) {
-  if (!(await requireUser())) return unauthorized();
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const limited = rateLimited(user.id, "playlist", 6);
+  if (limited) return limited;
 
   const raw = (request.nextUrl.searchParams.get("list") ?? "").trim().slice(0, 500);
   const playlistId = parseYouTubePlaylistLink(raw);

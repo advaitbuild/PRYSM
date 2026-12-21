@@ -122,7 +122,7 @@ export default function LoginPage() {
         <button type="button" className="auth-google auth-google-bottom" onClick={continueWithGoogle} disabled={busy}>
           <GoogleMark /> <span>{busy ? "Connecting…" : mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
         </button>
-        <p className="mt-5 text-center text-xs text-slate-500">By continuing, you agree to PRYSM’s <Link className="underline decoration-white/20 underline-offset-4 hover:text-white" href="/privacy">Privacy Policy</Link>.</p>
+        <p className="mt-5 text-center text-[13px] text-slate-500">By continuing, you agree to PRYSM’s <Link className="underline decoration-white/20 underline-offset-4 hover:text-white" href="/privacy">Privacy Policy</Link>.</p>
       </section>
     </main>
   );

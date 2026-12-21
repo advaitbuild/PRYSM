@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { NO_STORE, requireUser, unauthorized } from "../_shared";
+import { NO_STORE, rateLimited, requireUser, unauthorized } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,10 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map<string, { at: number; suggestions: string[] }>();
 
 export async function GET(request: NextRequest) {
-  if (!(await requireUser())) return unauthorized();
+  const user = await requireUser();
+  if (!user) return unauthorized();
+  const limited = rateLimited(user.id, "suggest", 60);
+  if (limited) return limited;
 
   const query = (request.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
   if (query.length < 2) {

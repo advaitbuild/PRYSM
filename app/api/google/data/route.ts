@@ -59,7 +59,8 @@ function q(value: string | null, fallback: string, max = 300) {
 function encodeMime(to: string, subject: string, body: string, threadId?: string, replyTo?: string) {
   const safeTo = to.replace(/[\r\n]/g, "");
   const safeSubject = subject.replace(/[\r\n]+/g, " ");
-  const raw = ["To: " + safeTo, "Subject: " + safeSubject, ...(replyTo ? ["In-Reply-To: " + replyTo, "References: " + replyTo] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: 8bit", "", body].join("\r\n");
+  const safeReplyTo = replyTo?.replace(/[\r\n]/g, "").slice(0, 998);
+  const raw = ["To: " + safeTo, "Subject: " + safeSubject, ...(safeReplyTo ? ["In-Reply-To: " + safeReplyTo, "References: " + safeReplyTo] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: 8bit", "", body].join("\r\n");
   return { raw: Buffer.from(raw, "utf8").toString("base64url"), ...(threadId ? { threadId } : {}) };
 }
 
