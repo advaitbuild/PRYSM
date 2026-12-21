@@ -44,12 +44,25 @@ let ytApiPromise: Promise<void> | null = null;
 function loadYouTubeApi(): Promise<void> {
   if (window.YT?.Player) return Promise.resolve();
   if (ytApiPromise) return ytApiPromise;
-  ytApiPromise = new Promise((resolve) => {
+  ytApiPromise = new Promise((resolve, reject) => {
     const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { previous?.(); resolve(); };
+    const timer = window.setTimeout(() => {
+      ytApiPromise = null;
+      reject(new Error("youtube-api-timeout"));
+    }, 12000);
+    window.onYouTubeIframeAPIReady = () => {
+      window.clearTimeout(timer);
+      previous?.();
+      resolve();
+    };
     const script = document.createElement("script");
     script.src = "https://www.youtube.com/iframe_api";
     script.async = true;
+    script.onerror = () => {
+      window.clearTimeout(timer);
+      ytApiPromise = null;
+      reject(new Error("youtube-api-blocked"));
+    };
     document.head.appendChild(script);
   });
   return ytApiPromise;
@@ -91,6 +104,9 @@ export function MusicPlayer({
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
+  const playerReadyRef = useRef(false);
+  const pendingTrackRef = useRef<MusicTrack | null>(null);
+  const wantPlayingRef = useRef(false);
   const currentRef = useRef<MusicTrack | null>(null);
   const queueRef = useRef<MusicTrack[]>(music.queue);
   const errorSkipsRef = useRef(0);
@@ -110,31 +126,56 @@ export function MusicPlayer({
 
   const playTrack = useCallback(async (track: MusicTrack, queue?: MusicTrack[]) => {
     const nextQueue = queue ?? queueRef.current;
+    wantPlayingRef.current = true;
+    pendingTrackRef.current = track;
     setCurrent(track);
     setProgress(0);
     setDuration(track.durationSeconds ?? 0);
     persistPlayback(track, nextQueue.some((t) => t.videoId === track.videoId) ? nextQueue : [track, ...nextQueue]);
-    await loadYouTubeApi();
-    if (!window.YT?.Player || !hostRef.current) return;
+    try {
+      await loadYouTubeApi();
+    } catch {
+      setPlaying(false);
+      notify("Music could not load. Check your connection, then tap play again.");
+      return;
+    }
+    if (!window.YT?.Player || !hostRef.current) {
+      setPlaying(false);
+      notify("Music player is not ready yet. Tap play again in a moment.");
+      return;
+    }
     if (playerRef.current) {
-      playerRef.current.loadVideoById(track.videoId);
-      playerRef.current.playVideo();
+      // Player exists but may still be initialising: onReady plays the
+      // pending track, so never call into a half-built player.
+      if (playerReadyRef.current) {
+        playerRef.current.loadVideoById(track.videoId);
+        playerRef.current.playVideo();
+      }
       return;
     }
     playerRef.current = new window.YT.Player(hostRef.current, {
       host: "https://www.youtube-nocookie.com",
       videoId: track.videoId,
-      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1 },
+      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, origin: window.location.origin },
       events: {
         onReady: (event: { target: YTPlayer }) => {
-          event.target.setVolume(music.volume);
-          event.target.playVideo();
+          playerReadyRef.current = true;
+          event.target.setVolume(musicRef.current.volume);
+          const pending = pendingTrackRef.current;
+          if (pending && pending.videoId !== track.videoId) {
+            event.target.loadVideoById(pending.videoId);
+          }
+          if (wantPlayingRef.current) event.target.playVideo();
         },
         onStateChange: (event: { data: number }) => {
           const states = window.YT?.PlayerState;
           if (!states) return;
           if (event.data === states.PLAYING) { setPlaying(true); errorSkipsRef.current = 0; }
           if (event.data === states.PAUSED) setPlaying(false);
+          // CUED (5) / UNSTARTED (-1): autoplay was blocked (common on
+          // iPhone when the tap gesture chain was broken). Keep the mini
+          // player showing Play so one direct tap starts it.
+          if (event.data === 5 || event.data === -1) setPlaying(false);
           if (event.data === states.ENDED) void playNextRef.current();
         },
         onError: () => {
@@ -150,7 +191,6 @@ export function MusicPlayer({
         },
       },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notify, persistPlayback]);
 
   const playFromQueue = useCallback((index: number) => {
@@ -193,16 +233,27 @@ export function MusicPlayer({
       void playTrack(currentRef.current);
       return;
     }
-    if (playing) playerRef.current.pauseVideo();
-    else playerRef.current.playVideo();
+    if (playing) { wantPlayingRef.current = false; playerRef.current.pauseVideo(); }
+    else { wantPlayingRef.current = true; playerRef.current.playVideo(); }
   }, [music.lastTrack, music.queue, music.favourites, notify, playTrack, playing]);
 
   const stop = useCallback(() => {
+    wantPlayingRef.current = false;
+    pendingTrackRef.current = null;
     playerRef.current?.stopVideo();
     setPlaying(false);
     setCurrent(null);
     setVideoExpanded(false);
   }, []);
+
+  // Preload the YouTube IFrame API as soon as Music opens, so the first
+  // tap can create/play the player inside the tap gesture. Without this,
+  // the async script load breaks the gesture chain and iPhone Safari
+  // silently blocks autoplay-with-sound.
+  useEffect(() => {
+    if (view !== "Music") return;
+    void loadYouTubeApi().catch(() => { /* playTrack surfaces the error */ });
+  }, [view]);
 
   useEffect(() => {
     if (current) document.documentElement.dataset.musicPlaying = "true";

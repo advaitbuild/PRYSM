@@ -6,7 +6,11 @@ export async function middleware(request: NextRequest) {
   const isDev = process.env.NODE_ENV === "development";
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    // youtube.com host: fallback for browsers without strict-dynamic
+    // support (older Safari), where it would otherwise block the YouTube
+    // IFrame API script and Music would silently never play. Browsers
+    // with strict-dynamic ignore the host allowlist.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://www.youtube.com${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",

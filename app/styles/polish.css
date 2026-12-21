@@ -9,7 +9,8 @@
 }
 
 /* ---- Typography: italic accent only on the greeting name ---- */
-em,i{font-style:normal}
+em,i,cite,address,dfn,var{font-style:normal}
+html[data-variant] :is(h1,h2,h3,h4,h5,h6,p,span,small,b,strong,button,input,textarea,select,label,li,td,th):not(.greeting-name){font-style:normal}
 .greeting-name{
   font-family:var(--serif);font-style:italic;font-weight:550;
   color:var(--accent-strong,var(--accent));letter-spacing:0;
@@ -416,4 +417,25 @@ html[data-variant] .toast{
   html[data-variant] .music-miniplayer,
   html[data-variant] .overview-quick-actions,
   html[data-variant] .toast{transition:none}
+}
+
+/* ---- Music search suggestions above every card ----
+   Card-rise animations give each .surface its own stacking context, so a
+   z-index inside the search card alone cannot beat later columns. Lift the
+   whole search card above the columns and keep the dropdown glassy. */
+.music-page .music-search-card{position:relative;z-index:30;overflow:visible}
+.music-page .music-columns{position:relative;z-index:1}
+.music-page .music-import-footer{position:relative;z-index:1}
+.music-search-wrap{position:relative;z-index:31}
+.music-suggestions{
+  z-index:60;
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--panel) 94%,transparent),
+    color-mix(in srgb,var(--accent-soft) 88%,transparent));
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 24px 56px rgba(38,32,24,.22);
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .music-suggestions{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
