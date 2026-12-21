@@ -910,3 +910,33 @@ html[data-theme="dark"] .swipe-row-under-left{color:#f0a49c}
 .swipe-row-content>.task-row,.swipe-row-content>.reminder-row,.swipe-row-content>.expense-row,.swipe-row-content>.note-card{border-radius:var(--radius-nested)}
 @media(hover:hover) and (pointer:fine){.swipe-row-under{display:none}}
 @media(prefers-reduced-motion:reduce){.swipe-row-content{transition:none!important}}
+
+/* ---- Constellation sign-in (crazy edition, A Ivory Editorial light) ---- */
+.constellation-shell{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,rgba(176,141,79,.14),transparent 46%),radial-gradient(ellipse at 85% 90%,rgba(109,85,120,.10),transparent 42%),linear-gradient(160deg,#faf7f0,#f3eee3 58%,#efe8da)}
+html[data-theme="dark"] .constellation-shell{background:radial-gradient(ellipse at 50% -10%,rgba(194,161,92,.16),transparent 46%),linear-gradient(160deg,#17141d,#12101a 60%,#0f0e16)}
+.constellation-canvas{position:absolute;inset:0;pointer-events:none}
+.constellation-card{position:relative;z-index:1;margin-top:min(16vh,150px);border-radius:var(--radius-card,18px);animation:constellation-card-in .9s cubic-bezier(.2,.8,.2,1) .45s both}
+.constellation-card .auth-brand{opacity:0;animation:constellation-fade .7s ease 1.15s both}
+.constellation-card h1,.constellation-card .auth-subtitle,.constellation-card .auth-form,.constellation-card .auth-actions,.constellation-card .auth-divider,.constellation-card .auth-google{animation:constellation-rise .7s cubic-bezier(.2,.8,.2,1) both}
+.constellation-card h1{animation-delay:.62s}
+.constellation-card .auth-subtitle{animation-delay:.72s}
+.constellation-card .auth-form{animation-delay:.84s}
+.constellation-card .auth-actions{animation-delay:.96s}
+.constellation-card .auth-divider{animation-delay:1.04s}
+.constellation-card .auth-google{animation-delay:1.1s}
+.constellation-card .auth-form input{transition:border-color .25s ease,box-shadow .25s ease}
+.constellation-card .auth-form input:focus{outline:none;border-color:rgba(176,141,79,.75);box-shadow:0 0 0 4px rgba(176,141,79,.18),0 0 22px rgba(176,141,79,.28)}
+.constellation-card.is-shaking{animation:constellation-shake .5s cubic-bezier(.36,.07,.19,.97) both}
+.constellation-card.is-success{pointer-events:none;animation:constellation-success .95s cubic-bezier(.2,.8,.2,1) both}
+.auth-spinner{display:inline-block;width:15px;height:15px;margin-right:9px;vertical-align:-2px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:constellation-spin .7s linear infinite}
+@keyframes constellation-card-in{from{opacity:0;transform:translateY(26px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes constellation-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes constellation-fade{from{opacity:0}to{opacity:1}}
+@keyframes constellation-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+@keyframes constellation-success{0%{opacity:1;transform:none}45%{opacity:1;transform:scale(1.018)}100%{opacity:0;transform:translateY(-18px) scale(.985)}}
+@keyframes constellation-spin{to{transform:rotate(360deg)}}
+@media(max-width:640px){.constellation-card{margin-top:min(13vh,110px)}}
+@media(prefers-reduced-motion:reduce){
+  .constellation-card,.constellation-card .auth-brand,.constellation-card h1,.constellation-card .auth-subtitle,.constellation-card .auth-form,.constellation-card .auth-actions,.constellation-card .auth-divider,.constellation-card .auth-google,.constellation-card.is-shaking,.constellation-card.is-success{animation:none!important;opacity:1!important}
+  .auth-spinner{animation-duration:1.6s}
+}
