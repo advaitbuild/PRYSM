@@ -8,12 +8,14 @@ import {
   type PlaceSuggestion, type WeatherPlace,
 } from "@/lib/weather-location";
 import { LocateFixed, MapPin, RefreshCw, Search, X } from "lucide-react";
+import type { WeatherReading } from "@/lib/weather";
 
-type WeatherState = { temperature: number; place: WeatherPlace; updatedAt: number };
+type WeatherState = WeatherReading & { place: WeatherPlace; updatedAt: number };
 
 const STORAGE_KEY = "prysm-weather-place-v2";
 const LEGACY_KEY = "prysm-weather-location";
-const REFRESH_MS = 15 * 60 * 1000;
+const REFRESH_MS = 5 * 60 * 1000;
+const CACHE_FRESH_MS = 5 * 60 * 1000;
 
 async function reverseArea(latitude: number, longitude: number): Promise<{ area?: string; city?: string; state?: string }> {
   try {
@@ -75,8 +77,8 @@ export function WeatherHeader() {
   const loadWeather = useCallback(async (next: WeatherPlace, force = false) => {
     setPlace(next);
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* optional */ }
-    const cacheKey = "weather:" + next.latitude.toFixed(2) + "," + next.longitude.toFixed(2);
-    const hit = force ? null : readCache<WeatherState>(cacheKey, 5 * 60 * 1000);
+    const cacheKey = "weather:" + next.latitude.toFixed(4) + "," + next.longitude.toFixed(4);
+    const hit = force ? null : readCache<WeatherState>(cacheKey, CACHE_FRESH_MS);
     if (hit) {
       const merged = { ...hit.value, place: next };
       setWeather(merged);
@@ -87,9 +89,18 @@ export function WeatherHeader() {
       const params = new URLSearchParams({ latitude: String(next.latitude), longitude: String(next.longitude) });
       const response = await fetch("/api/weather?" + params.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("Weather service unavailable");
-      const data = await response.json() as { temperature?: number };
+      const data = await response.json() as Partial<WeatherReading>;
       if (typeof data.temperature !== "number" || !Number.isFinite(data.temperature)) throw new Error("Temperature unavailable");
-      const state: WeatherState = { temperature: data.temperature, place: next, updatedAt: Date.now() };
+      const state: WeatherState = {
+        temperature: data.temperature,
+        feelsLike: data.feelsLike ?? null, humidity: data.humidity ?? null,
+        windKmh: data.windKmh ?? null, condition: data.condition ?? "Current conditions",
+        high: data.high ?? null, low: data.low ?? null, hourly: data.hourly ?? [],
+        source: data.source ?? "Open-Meteo", observedAt: data.observedAt ?? null,
+        timezone: data.timezone ?? null, isModel: data.isModel ?? true,
+        station: data.station, distanceKm: data.distanceKm,
+        place: next, updatedAt: Date.now(),
+      };
       setWeather(state);
       writeCache(cacheKey, state);
       setMessage("");
@@ -115,8 +126,15 @@ export function WeatherHeader() {
           return;
         }
         void (async () => {
-          const found = await reverseArea(latitude, longitude);
-          const city = found.city ?? "My location";
+          let found = await reverseArea(latitude, longitude);
+          if (!found.city && !found.area) found = await reverseArea(latitude, longitude);
+          const city = found.city ?? found.area;
+          if (!city) {
+            setBusy(false);
+            setMessage("Found your position, but not its area name. Search your area once and it will stick.");
+            setOpen(true);
+            return;
+          }
           await loadWeather({
             version: 2, source: "gps", name: found.area ?? city, area: found.area,
             city, state: found.state, latitude, longitude, savedAt: Date.now(),
@@ -149,6 +167,17 @@ export function WeatherHeader() {
     } catch { /* storage optional */ }
     if (saved) {
       void loadWeather(saved);
+      if (!saved.area) {
+        void reverseArea(saved.latitude, saved.longitude).then(found => {
+          if (!found.area && !found.city) return;
+          const enriched: WeatherPlace = {
+            ...saved, area: found.area ?? saved.area,
+            city: found.city ?? saved.city, state: found.state ?? saved.state,
+            name: found.area ?? saved.name,
+          };
+          if (enriched.area !== saved.area || enriched.city !== saved.city) void loadWeather(enriched, true);
+        }).catch(() => { /* keep saved label */ });
+      }
       if (saved.source === "gps") {
         navigator.permissions?.query({ name: "geolocation" as PermissionName })
           .then(status => { if (status.state === "granted") requestMyLocation(true); })
@@ -162,10 +191,16 @@ export function WeatherHeader() {
   }, [loadWeather, requestMyLocation]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (placeRef.current) void loadWeather(placeRef.current, true);
-    }, REFRESH_MS);
-    return () => window.clearInterval(timer);
+    const refresh = () => { if (placeRef.current) void loadWeather(placeRef.current, true); };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [loadWeather]);
 
   useEffect(() => {
@@ -215,6 +250,25 @@ export function WeatherHeader() {
           <b>{place ? label : "Where are you?"}</b>
           <small>{place?.source === "manual" ? "Saved place" : place ? "Device location" : "Search your area, or use device location"}</small>
         </div>
+        {weather && place && <div className="weather-detail">
+          <div className="weather-detail-main">
+            <strong>{Math.round(weather.temperature)}°C</strong>
+            <span>{weather.condition}{weather.feelsLike !== null ? ` · Feels ${Math.round(weather.feelsLike)}°` : ""}</span>
+          </div>
+          <div className="weather-detail-grid">
+            {weather.high !== null && weather.low !== null && <span>High {Math.round(weather.high)}° · Low {Math.round(weather.low)}°</span>}
+            {weather.humidity !== null && <span>Humidity {Math.round(weather.humidity)}%</span>}
+            {weather.windKmh !== null && <span>Wind {Math.round(weather.windKmh)} km/h</span>}
+          </div>
+          {weather.hourly.length > 0 && <div className="weather-hourly" aria-label="Next hours">
+            {weather.hourly.map(hour => (
+              <span key={hour.time}><small>{hour.time.slice(11, 16)}</small><b>{Math.round(hour.temperature)}°</b></span>
+            ))}
+          </div>}
+          <small className="weather-updated">
+            {weather.source} · Updated {new Date(weather.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          </small>
+        </div>}
         <form className="weather-city-form" onSubmit={event => { event.preventDefault(); const pick = suggestions[highlight] ?? suggestions[0]; if (pick) choose(pick); }}>
           <label htmlFor="prysm-weather-place">Search area or city</label>
           <div><Search size={14}/><input ref={inputRef} id="prysm-weather-place" value={query} autoComplete="off"

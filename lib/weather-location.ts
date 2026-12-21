@@ -50,6 +50,10 @@ export function parseSavedPlace(raw: string | null): WeatherPlace | null {
     const city = clean(data.city);
     const name = clean(data.name) ?? city;
     if (!city || !name) return null;
+    // A generic label saved when reverse-geocoding failed must never stick:
+    // dropping it forces a fresh area/city resolution for the same coords
+    // via GPS/manual selection instead of showing "My location" forever.
+    if (["my location", "current location", "current area"].includes(city.toLowerCase())) return null;
     if (!Number.isFinite(data.latitude) || !Number.isFinite(data.longitude)) return null;
     if (Math.abs(data.latitude as number) > 90 || Math.abs(data.longitude as number) > 180) return null;
     return {

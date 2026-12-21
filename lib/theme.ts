@@ -45,3 +45,31 @@ export function saveTheme(variant: ThemeVariant, mode: ThemeMode, chosen = true)
   applyTheme(variant, mode);
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { variant, mode } }));
 }
+
+export type ThemeChoice = { variant: ThemeVariant; mode: ThemeMode; chosenAt: number };
+
+export function sanitizeThemeChoice(value: unknown): ThemeChoice | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const data = value as Partial<ThemeChoice>;
+  if (data.variant !== "ivory" && data.variant !== "sage") return null;
+  if (data.mode !== "light" && data.mode !== "dark") return null;
+  return {
+    variant: data.variant,
+    mode: data.mode,
+    chosenAt: typeof data.chosenAt === "number" && Number.isFinite(data.chosenAt) ? data.chosenAt : 0,
+  };
+}
+
+const accountThemeKey = (userId: string) => `prysm-theme-account:${userId}`;
+
+/** Per-account local cache: another account on this browser never inherits it. */
+export function readAccountTheme(userId: string): ThemeChoice | null {
+  if (typeof window === "undefined" || !userId) return null;
+  try { return sanitizeThemeChoice(JSON.parse(window.localStorage.getItem(accountThemeKey(userId)) ?? "null")); }
+  catch { return null; }
+}
+
+export function saveAccountTheme(userId: string, choice: ThemeChoice) {
+  if (typeof window === "undefined" || !userId) return;
+  try { window.localStorage.setItem(accountThemeKey(userId), JSON.stringify(choice)); } catch { /* cache optional */ }
+}

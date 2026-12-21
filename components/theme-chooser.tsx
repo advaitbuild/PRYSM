@@ -12,11 +12,15 @@ import {
 } from "@/lib/theme";
 
 /**
- * First-run theme introduction. Shows once until the user picks one of the
- * two PRYSM themes; can be reopened anytime via OPEN_CHOOSER_EVENT
- * (Appearance menu). Choice persists in localStorage.
+ * First-run theme introduction for a genuinely new account only. The
+ * account's saved choice (workspace sync) decides: once chosen, this never
+ * auto-opens again on that account. Reopen anytime via OPEN_CHOOSER_EVENT.
  */
-export function ThemeChooser({ firstName }: { firstName: string }) {
+export function ThemeChooser({ firstName, accountChoice, resolved }: {
+  firstName: string;
+  accountChoice: { variant: ThemeVariant; mode: ThemeMode } | null;
+  resolved: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [previewMode, setPreviewMode] = useState<Record<ThemeVariant, ThemeMode>>({
     ivory: "light",
@@ -25,10 +29,11 @@ export function ThemeChooser({ firstName }: { firstName: string }) {
   const [current, setCurrent] = useState<ThemeVariant>("ivory");
 
   useEffect(() => {
-    const { variant, mode, chosen } = readTheme();
-    setCurrent(variant);
-    setPreviewMode({ ivory: mode, sage: mode });
-    if (!chosen) setOpen(true);
+    const { variant, mode } = readTheme();
+    setCurrent(accountChoice?.variant ?? variant);
+    setPreviewMode({ ivory: accountChoice?.mode ?? mode, sage: accountChoice?.mode ?? mode });
+    if (resolved && !accountChoice) setOpen(true);
+    if (accountChoice) setOpen(false);
     const reopen = () => {
       const latest = readTheme();
       setCurrent(latest.variant);
@@ -37,7 +42,7 @@ export function ThemeChooser({ firstName }: { firstName: string }) {
     };
     window.addEventListener(OPEN_CHOOSER_EVENT, reopen);
     return () => window.removeEventListener(OPEN_CHOOSER_EVENT, reopen);
-  }, []);
+  }, [accountChoice, resolved]);
 
   if (!open) return null;
 

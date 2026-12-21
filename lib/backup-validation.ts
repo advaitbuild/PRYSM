@@ -288,8 +288,15 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     !readNotificationKeys.every((key) => typeof key === "string" && key.length > 0 && key.length <= 300)
   ) return { ok: false, error: "The backup read notification list is invalid." };
 
+  const theme = value.theme ?? null;
+  if (!(theme === null || (isRecord(theme) &&
+    (theme.variant === "ivory" || theme.variant === "sage") &&
+    (theme.mode === "light" || theme.mode === "dark") &&
+    (theme.chosenAt === undefined || (typeof theme.chosenAt === "number" && Number.isFinite(theme.chosenAt)))
+  ))) return { ok: false, error: "The backup theme choice is invalid." };
+
   return {
     ok: true,
-    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, people, music, dismissedNotificationKeys, readNotificationKeys },
+    workspace: { ...value, goals, habits, categoryBudgets, recurringExpenses, waterTargetMl, waterEntries, kanbanColumns, timeBlocks, financeAssets, savingsGoals, financeSubscriptions, netWorthSnapshots, vaultDocuments, travelTrips, people, music, dismissedNotificationKeys, readNotificationKeys, theme },
   };
 }

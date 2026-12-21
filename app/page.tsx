@@ -17,7 +17,7 @@ const MusicPlayer=dynamic(()=>import("@/components/music-player").then(m=>m.Musi
 import { EMPTY_MUSIC_STATE, sanitizeMusicState, type MusicState } from "@/lib/music";
 import { DEFAULT_HOME_ORDER, readHomeLayout } from "@/lib/home-layout";
 import { sanitizePeople, sortedByNextBirthday, daysUntilBirthday, nextBirthdayKey, birthdayLabel, type Person } from "@/lib/people";
-import { OPEN_CHOOSER_EVENT, readTheme, saveTheme, THEME_EVENT, type ThemeVariant } from "@/lib/theme";
+import { OPEN_CHOOSER_EVENT, readAccountTheme, readTheme, sanitizeThemeChoice, saveAccountTheme, saveTheme, THEME_EVENT, type ThemeChoice, type ThemeVariant } from "@/lib/theme";
 import { addDaysToDateKey, advanceRecurringDate, type RecurringFrequency } from "@/lib/finance/recurring";
 import { buildExpensesCsv } from "@/lib/finance/csv";
 import type { FinanceAsset, SavingsGoal, FinanceSubscription, NetWorthSnapshot } from "@/components/finance-suite";
@@ -159,18 +159,30 @@ export default function Dashboard() {
  const [overviewKnowledgeTab,setOverviewKnowledgeTab]=useState<"notes"|"vault">("notes");
  const [themeVariant,setThemeVariant]=useState<ThemeVariant>("ivory");
  const [themeMode,setThemeMode]=useState<"light"|"dark">("light");
+ const [themeChoice,setThemeChoice]=useState<ThemeChoice|null>(null);
+ const [themeResolved,setThemeResolved]=useState(false);
+ const cloudUserIdRef=useRef<string|null>(null);
  const defaultHomeOrder=DEFAULT_HOME_ORDER;
  const [homeOrder,setHomeOrder]=useState<string[]>(defaultHomeOrder);
  const [homeHidden,setHomeHidden]=useState<string[]>([]);
  useEffect(()=>{const layout=readHomeLayout();setHomeOrder(layout.order);setHomeHidden(layout.hidden);},[]);
  const homeWidgetStyle=(id:string):React.CSSProperties=>({order:homeOrder.indexOf(id)+2,display:homeHidden.includes(id)?"none":undefined});
- useEffect(()=>{const sync=()=>{const t=readTheme();setThemeVariant(t.variant);setThemeMode(t.mode);};sync();window.addEventListener(THEME_EVENT,sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener(THEME_EVENT,sync);window.removeEventListener("storage",sync);};},[]);
+ useEffect(()=>{const sync=(event?:Event)=>{const t=readTheme();setThemeVariant(t.variant);setThemeMode(t.mode);if(event?.type===THEME_EVENT){const choice:ThemeChoice={variant:t.variant,mode:t.mode,chosenAt:Date.now()};setThemeChoice(choice);setThemeResolved(true);if(cloudUserIdRef.current)saveAccountTheme(cloudUserIdRef.current,choice);}};sync();window.addEventListener(THEME_EVENT,sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener(THEME_EVENT,sync);window.removeEventListener("storage",sync);};},[]);
  const accountMenuRef=useRef<HTMLDivElement|null>(null);const hydratedRef=useRef(false);
 
- const applyPayload=(payload:unknown)=>{
+ const applyPayload=(payload:unknown,accountId?:string)=>{
+  const resolveTheme=(raw:unknown,existingAccount:boolean)=>{
+   const saved=sanitizeThemeChoice(raw);
+   const cached=accountId?readAccountTheme(accountId):null;
+   const local=readTheme();
+   const choice=saved??cached??(existingAccount&&local.chosen?{variant:local.variant,mode:local.mode,chosenAt:Date.now()}:null);
+   if(choice){setThemeChoice(choice);saveTheme(choice.variant,choice.mode);if(accountId)saveAccountTheme(accountId,choice);}
+   else setThemeChoice(null);
+   setThemeResolved(true);
+  };
   if(payload){
-  const d=payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number;goals?:Goal[];habits?:Habit[];categoryBudgets?:Record<string,number>;recurringExpenses?:RecurringExpense[];waterTargetMl?:number;waterEntries?:WaterEntry[];financeAssets?:FinanceAsset[];savingsGoals?:SavingsGoal[];financeSubscriptions?:FinanceSubscription[];netWorthSnapshots?:NetWorthSnapshot[];vaultDocuments?:VaultDocument[];travelTrips?:TravelTrip[];dismissedNotificationKeys?:string[];readNotificationKeys?:string[];people?:Person[];music?:MusicState};
-  setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);setGoals(d.goals??[]);setHabits(d.habits??[]);setCategoryBudgets(d.categoryBudgets??{});setRecurringExpenses(d.recurringExpenses??[]);setWaterTargetMl(typeof d.waterTargetMl==="number"&&d.waterTargetMl>=250&&d.waterTargetMl<=8000?d.waterTargetMl:3000);setWaterEntries(Array.isArray(d.waterEntries)?d.waterEntries.filter(x=>x&&typeof x.id==="string"&&typeof x.date==="string"&&typeof x.amountMl==="number"&&x.amountMl>0):[]);setFinanceAssets(Array.isArray(d.financeAssets)?d.financeAssets:[]);setSavingsGoals(Array.isArray(d.savingsGoals)?d.savingsGoals:[]);setFinanceSubscriptions(Array.isArray(d.financeSubscriptions)?d.financeSubscriptions:[]);setNetWorthSnapshots(Array.isArray(d.netWorthSnapshots)?d.netWorthSnapshots:[]);setVaultDocuments(Array.isArray(d.vaultDocuments)?d.vaultDocuments:[]);setTravelTrips(Array.isArray(d.travelTrips)?d.travelTrips:[]);setDismissedNotificationKeys(Array.isArray(d.dismissedNotificationKeys)?d.dismissedNotificationKeys.filter(x=>typeof x==="string").slice(-500):[]);setReadNotificationKeys(Array.isArray(d.readNotificationKeys)?d.readNotificationKeys.filter(x=>typeof x==="string").slice(-500):[]);setPeople(sanitizePeople(d.people));setMusic(sanitizeMusicState(d.music));
+  const d=payload as {tasks?:Task[];projects?:Project[];notes?:Note[];expenses?:Expense[];focusSessions?:FocusSession[];monthlyBudget?:number;goals?:Goal[];habits?:Habit[];categoryBudgets?:Record<string,number>;recurringExpenses?:RecurringExpense[];waterTargetMl?:number;waterEntries?:WaterEntry[];financeAssets?:FinanceAsset[];savingsGoals?:SavingsGoal[];financeSubscriptions?:FinanceSubscription[];netWorthSnapshots?:NetWorthSnapshot[];vaultDocuments?:VaultDocument[];travelTrips?:TravelTrip[];dismissedNotificationKeys?:string[];readNotificationKeys?:string[];people?:Person[];music?:MusicState;theme?:unknown};
+  setTasks(d.tasks??[]);setProjects(d.projects??[]);setNotes(d.notes??[]);setExpenses(d.expenses??[]);setFocusSessions(d.focusSessions??[]);setGoals(d.goals??[]);setHabits(d.habits??[]);setCategoryBudgets(d.categoryBudgets??{});setRecurringExpenses(d.recurringExpenses??[]);setWaterTargetMl(typeof d.waterTargetMl==="number"&&d.waterTargetMl>=250&&d.waterTargetMl<=8000?d.waterTargetMl:3000);setWaterEntries(Array.isArray(d.waterEntries)?d.waterEntries.filter(x=>x&&typeof x.id==="string"&&typeof x.date==="string"&&typeof x.amountMl==="number"&&x.amountMl>0):[]);setFinanceAssets(Array.isArray(d.financeAssets)?d.financeAssets:[]);setSavingsGoals(Array.isArray(d.savingsGoals)?d.savingsGoals:[]);setFinanceSubscriptions(Array.isArray(d.financeSubscriptions)?d.financeSubscriptions:[]);setNetWorthSnapshots(Array.isArray(d.netWorthSnapshots)?d.netWorthSnapshots:[]);setVaultDocuments(Array.isArray(d.vaultDocuments)?d.vaultDocuments:[]);setTravelTrips(Array.isArray(d.travelTrips)?d.travelTrips:[]);setDismissedNotificationKeys(Array.isArray(d.dismissedNotificationKeys)?d.dismissedNotificationKeys.filter(x=>typeof x==="string").slice(-500):[]);setReadNotificationKeys(Array.isArray(d.readNotificationKeys)?d.readNotificationKeys.filter(x=>typeof x==="string").slice(-500):[]);setPeople(sanitizePeople(d.people));setMusic(sanitizeMusicState(d.music));resolveTheme(d.theme,true);
   if(typeof d.monthlyBudget==="number"){setMonthlyBudget(d.monthlyBudget);setBudgetDraft(String(d.monthlyBudget));}
   else{setMonthlyBudget(20000);setBudgetDraft("20000");}
   }else{
@@ -178,7 +190,7 @@ export default function Dashboard() {
   setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);
   setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);
   setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);setDismissedNotificationKeys([]);setReadNotificationKeys([]);setPeople([]);setMusic(EMPTY_MUSIC_STATE);
-  setWaterTargetMl(3000);setWaterEntries([]);setMonthlyBudget(20000);setBudgetDraft("20000");
+  setWaterTargetMl(3000);setWaterEntries([]);setMonthlyBudget(20000);setBudgetDraft("20000");resolveTheme(null,false);
   }
  };
  useEffect(()=>{
@@ -195,7 +207,7 @@ export default function Dashboard() {
    if(!user){setCacheUser(null);clearAllCaches();window.location.replace("/login");return;}
    setCacheUser(user.id);
    // Instant paint from this user's verified cache while cloud loads.
-   try{const hit=readCache<{name:string;email:string;payload:unknown}>("workspace",Number.MAX_SAFE_INTEGER);if(hit){applyPayload(hit.value.payload);setAccountName(hit.value.name||"Your space");setAccountEmail(hit.value.email||"");setHydrated(true);hydratedRef.current=true;}}catch{}
+   try{const hit=readCache<{name:string;email:string;payload:unknown}>("workspace",Number.MAX_SAFE_INTEGER);if(hit){applyPayload(hit.value.payload,user.id);setAccountName(hit.value.name||"Your space");setAccountEmail(hit.value.email||"");setHydrated(true);hydratedRef.current=true;}}catch{}
    setAccountEmail(user.email??user.phone??"");
    const profileName=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim():"";
    if(!profileName){window.location.replace("/complete-profile");return;}
@@ -203,9 +215,9 @@ export default function Dashboard() {
    const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
    if(cloudError){if(!hydratedRef.current)setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");else setNotice("Could not refresh from the cloud. Showing your last saved workspace.");return;}
-   applyPayload(cloud?.payload??null);
+   applyPayload(cloud?.payload??null,user.id);
    writeCache("workspace",{name:profileName,email:user.email??"",payload:cloud?.payload??null});
-   setCloudUserId(user.id);
+   cloudUserIdRef.current=user.id;setCloudUserId(user.id);
    setHydrated(true);hydratedRef.current=true;
    // Payment methods load lazily behind first paint; they only feed Finance forms.
    const loadMethods=async()=>{const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});if(!alive)return;if(methodsError){setNotice("Payment methods could not load. Run the PRYSM payment methods database migration in Supabase.");}else setPaymentMethods((methods??[]).map((m: {id:string;kind:PaymentMethod['kind'];name:string;bank_name:string|null;linked_account_id:string|null;last4:string|null;active:boolean})=>({id:m.id,kind:m.kind,name:m.name,bankName:m.bank_name??undefined,linkedAccountId:m.linked_account_id??undefined,last4:m.last4??undefined,active:m.active})));};
@@ -224,7 +236,7 @@ export default function Dashboard() {
  },[]);
  useEffect(()=>{
   if(!hydrated||!cloudUserId)return;
-  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music};
+  const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,theme:themeChoice};
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if(!url||!anon)return;
   setSyncState("saving");
@@ -237,7 +249,7 @@ export default function Dashboard() {
    });
   },700);
   return()=>window.clearTimeout(timer);
- },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,hydrated,cloudUserId,accountName,accountEmail]);
+ },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,themeChoice,hydrated,cloudUserId,accountName,accountEmail]);
  useEffect(()=>{if(!focusRunning)return;const id=window.setInterval(()=>setFocusSeconds(s=>{if(s<=1){setFocusRunning(false);if(focusMode==="Focus"){const linkedTask=tasks.find(t=>t.id===selectedFocusTaskId);setFocusSessions(prev=>[{id:crypto.randomUUID(),date:today(),minutes:focusDurationMinutes,taskTitle:linkedTask?.title},...prev]);setNotice("Focus session completed and saved.");}else setNotice("Break complete. Ready for another focus session?");return 0;}return s-1;}),1000);return()=>window.clearInterval(id);},[focusRunning,focusMode,focusDurationMinutes,selectedFocusTaskId,tasks]);
  useEffect(()=>{const handleOutside=(event:PointerEvent)=>{if(accountMenuRef.current&&!accountMenuRef.current.contains(event.target as Node))setAccountMenuOpen(false);};document.addEventListener("pointerdown",handleOutside);return()=>document.removeEventListener("pointerdown",handleOutside);},[]);
  useEffect(()=>{
@@ -471,7 +483,7 @@ export default function Dashboard() {
 
  if(authError)return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">PRYSM</div><h1>Workspace unavailable.</h1><p className="auth-subtitle">{authError}</p><button className="auth-submit" onClick={()=>window.location.replace("/login")}>Return to sign in</button></section></main>;
  if(!hydrated)return <SkeletonShell/>;
- return <main className={`app-shell ${view==="Focus"&&distractionFree?"focus-distraction":""}`}><ThemeChooser firstName={accountName.split(" ")[0]}/>
+ return <main className={`app-shell ${view==="Focus"&&distractionFree?"focus-distraction":""}`}><ThemeChooser firstName={accountName.split(" ")[0]} accountChoice={themeChoice} resolved={themeResolved}/>
   {mobileOpen&&<button className="sidebar-scrim" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
   <aside className={`sidebar sidebar-dock ${mobileOpen?"sidebar-open":""} ${sidebarSuppressed?"sidebar-suppressed":""}`} aria-label="Main navigation" onMouseLeave={()=>setSidebarSuppressed(false)}>
    <div className="brand" aria-label="PRYSM"><span className="brand-short" aria-hidden="true">P</span><span className="brand-wordmark">PRYSM</span></div>

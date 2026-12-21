@@ -954,3 +954,37 @@ html[data-variant] :is(.prysm-cal-day,.prysm-month-cell,.prysm-time-cell){
 html[data-variant] :is(.global-search kbd,.command-box kbd,.nav-link em){
   border-radius:var(--radius-nested-sm);
 }
+
+/* ---- Weather A: minimal pill, real-time detail popover ---- */
+html[data-variant] .weather-header{
+  border-radius:var(--radius-pill);padding:4px 4px 4px 14px;gap:6px;min-height:44px;
+  background:color-mix(in srgb,var(--panel) 72%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+}
+html[data-variant] .weather-summary{display:flex;align-items:baseline;gap:8px}
+html[data-variant] .weather-summary strong{font-size:var(--fs-lg);font-weight:600}
+html[data-variant] .weather-summary span{font-size:var(--fs-xs);max-width:170px}
+html[data-variant] .weather-header .weather-search-trigger{
+  width:34px;height:34px;border-radius:calc(var(--radius-pill) - 4px);flex:none;
+}
+.weather-detail{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.weather-detail-main{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.weather-detail-main strong{font-size:var(--fs-number);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.weather-detail-main span{font-size:var(--fs-sm);color:var(--muted)}
+.weather-detail-grid{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.weather-hourly{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.weather-hourly>span{display:grid;gap:2px;justify-items:center;padding:8px 2px;border:1px solid var(--line);border-radius:var(--radius-nested)}
+.weather-hourly small{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.weather-hourly b{font-size:var(--fs-sm);font-weight:600;font-variant-numeric:tabular-nums}
+.weather-updated{font-size:var(--fs-xs);color:var(--muted)}
+@media(max-width:700px){
+  html[data-variant] .weather-header{min-height:40px;padding:3px 3px 3px 10px}
+  html[data-variant] .weather-summary span{display:block!important;max-width:92px}
+  html[data-variant] .weather-summary strong{font-size:var(--fs-md)}
+}
+@media(max-width:430px){
+  html[data-variant] .weather-summary span{max-width:64px}
+}
+@media(prefers-reduced-transparency:reduce){
+  html[data-variant] .weather-header{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
