@@ -15,7 +15,6 @@ export type ParsedCommand =
   | { kind: "birthday"; name: string; monthDay: string; birthYear?: number; label: string }
   | { kind: "music-search"; query: string; label: string }
   | { kind: "music-import"; input: string; label: string }
-  | { kind: "music-recommend"; label: string }
   | { kind: "music-stop"; label: string };
 
 export const COMMAND_HINTS = [
@@ -28,7 +27,7 @@ export const COMMAND_HINTS = [
   "theme sage · theme dark · theme switch",
   "go finance",
   "music arijit singh",
-  "music lofi · music recommend · music stop",
+  "music lofi · music import <link> · music stop",
 ];
 
 const SECTION_ALIASES: Record<string, string> = {
@@ -206,7 +205,7 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     if (["band karo", "band", "stop", "pause", "ruk jao", "roko", "chup"].includes(tailLower))
       return { kind: "music-stop", label: "Stop music" };
     if (["recommend", "recommendations", "suggestions", "suggest", "tumhare liye", "kuch sunao", "kuch naya"].includes(tailLower))
-      return { kind: "music-recommend", label: "Show recommendations for you" };
+      return { kind: "navigate", view: "Music", label: "Open Music" };
     if (tailLower.startsWith("import ") && tail.slice(7).trim())
       return { kind: "music-import", input: tail.slice(7).trim(), label: "Import YouTube playlist" };
     if (tailLower.includes("youtube.com/playlist") || tailLower.includes("music.youtube.com/playlist") ||

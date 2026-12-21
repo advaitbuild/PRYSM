@@ -3,21 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Heart, ListMusic, Music2, Pause, Play, Plus, Search, SkipBack, SkipForward,
-  Trash2, Volume2, X, ChevronUp, Download, ListPlus, Sparkles, RefreshCw,
+  Trash2, Volume2, X, ChevronUp, Download, ListPlus,
 } from "lucide-react";
 import {
-  MUSIC_MOODS, POPULAR_SEED_QUERIES,
-  dedupeRecommendations, deriveRecommendationSeeds, formatTrackTime,
-  isRecommendationCacheFresh, localSearchSuggestions, mergeSuggestions,
-  ownedTrackIds, parseYouTubePlaylistLink, recommendationCacheKey, trackThumbnail,
-  type ImportedPlaylist, type MusicMood, type MusicState, type MusicTrack,
+  formatTrackTime, localSearchSuggestions, mergeSuggestions,
+  parseYouTubePlaylistLink, trackThumbnail,
+  type ImportedPlaylist, type MusicState, type MusicTrack,
 } from "@/lib/music";
 
 export type MusicCommand =
   | { nonce: number; kind: "search"; query: string }
   | { nonce: number; kind: "stop" }
   | { nonce: number; kind: "import"; input: string }
-  | { nonce: number; kind: "recommend" }
   | { nonce: number; kind: "open" };
 
 type YTPlayer = {
@@ -86,16 +83,9 @@ export function MusicPlayer({
   const [pendingImport, setPendingImport] = useState<
     (Omit<ImportedPlaylist, "id"> & { skipped: number; truncated: boolean }) | null
   >(null);
-  const [mood, setMood] = useState<MusicMood>("for-you");
-  const [recommendations, setRecommendations] = useState<MusicTrack[]>([]);
-  const [recoLabel, setRecoLabel] = useState("For you");
-  const [recoLoading, setRecoLoading] = useState(false);
-  const [recoConfigured, setRecoConfigured] = useState<boolean | null>(null);
-  const [related, setRelated] = useState<MusicTrack[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestIndex, setSuggestIndex] = useState(-1);
-  const recoLoadedKeyRef = useRef<string>("");
   const musicRef = useRef(music);
   musicRef.current = music;
 
@@ -237,71 +227,6 @@ export function MusicPlayer({
     return () => window.clearInterval(id);
   }, [playing]);
 
-  const fetchRecommendationTracks = useCallback(async (seeds: string[], refresh: boolean) => {
-    const response = await fetch(
-      `/api/youtube/recommendations?seeds=${encodeURIComponent(seeds.join("|"))}${refresh ? "&refresh=1" : ""}`,
-    );
-    const payload = await response.json().catch(() => ({})) as {
-      configured?: boolean; results?: MusicTrack[]; error?: string;
-    };
-    return { response, payload };
-  }, []);
-
-  const loadRecommendations = useCallback(async (nextMood: MusicMood, refresh: boolean) => {
-    const state = musicRef.current;
-    const personalSeeds = deriveRecommendationSeeds(state);
-    const moodQuery = MUSIC_MOODS.find((m) => m.id === nextMood)?.query ?? "";
-    const seeds = nextMood === "for-you"
-      ? (personalSeeds.length ? personalSeeds : POPULAR_SEED_QUERIES.slice(0, 3))
-      : [moodQuery, ...personalSeeds.slice(0, 1)];
-    const label = nextMood === "for-you"
-      ? (personalSeeds.length ? "For you" : "Popular now")
-      : (MUSIC_MOODS.find((m) => m.id === nextMood)?.label ?? "For you");
-    const key = recommendationCacheKey(nextMood, seeds);
-    if (!refresh && recoLoadedKeyRef.current === key && recommendations.length) return;
-    recoLoadedKeyRef.current = key;
-    setRecoLabel(label);
-
-    // Workspace cache (6h TTL): opening Music again costs no quota.
-    if (!refresh && isRecommendationCacheFresh(state.recommendationCache, key)) {
-      setRecoConfigured(true);
-      setRecommendations(dedupeRecommendations(state.recommendationCache!.tracks, ownedTrackIds(state)));
-      return;
-    }
-
-    setRecoLoading(true);
-    try {
-      const { response, payload } = await fetchRecommendationTracks(seeds, refresh);
-      if (response.status === 501 || payload.configured === false) {
-        setRecoConfigured(false);
-        setRecommendations([]);
-        return;
-      }
-      setRecoConfigured(true);
-      if (!response.ok) {
-        if (payload.error === "quota") notify("YouTube's daily limit is reached. Recommendations will refresh tomorrow.");
-        return;
-      }
-      const tracks = Array.isArray(payload.results) ? payload.results : [];
-      setRecommendations(dedupeRecommendations(tracks, ownedTrackIds(musicRef.current)));
-      setMusic((previous) => ({
-        ...previous,
-        recommendationCache: { key, label, fetchedAt: new Date().toISOString(), tracks: tracks.slice(0, 30) },
-      }));
-    } catch {
-      // Recommendations are an enhancement; the rest of Music keeps working.
-    } finally {
-      setRecoLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchRecommendationTracks, notify, setMusic]);
-
-  // Load recommendations when the Music page opens / mood changes.
-  useEffect(() => {
-    if (view !== "Music") return;
-    void loadRecommendations(mood, false);
-  }, [view, mood, loadRecommendations]);
-
   const runSearch = useCallback(async (query: string, autoplayFirst: boolean) => {
     const q = query.trim();
     if (!q) return;
@@ -322,29 +247,12 @@ export function MusicPlayer({
       setResults(found);
       if (!found.length) notify("Nothing found. Try a different name.");
       else if (autoplayFirst) void playTrack(found[0], found);
-      // "More like this": related recommendations from the top result.
-      if (found.length) {
-        const top = found[0];
-        const relatedSeeds = [
-          top.channel ? `${top.channel} songs` : "",
-          `${q} similar songs`,
-        ].filter(Boolean);
-        void fetchRecommendationTracks(relatedSeeds, false)
-          .then(({ response: relResponse, payload: relPayload }) => {
-            if (!relResponse.ok || !Array.isArray(relPayload.results)) return;
-            const exclude = new Set([...found.map((t) => t.videoId), ...ownedTrackIds(musicRef.current)]);
-            setRelated(dedupeRecommendations(relPayload.results, exclude, 4));
-          })
-          .catch(() => { /* related is optional */ });
-      } else {
-        setRelated([]);
-      }
     } catch {
       notify("Search failed. Check your connection and try again.");
     } finally {
       setSearching(false);
     }
-  }, [notify, playTrack, fetchRecommendationTracks]);
+  }, [notify, playTrack]);
 
   // Search-as-you-type suggestions: local (his own tracks) instantly,
   // YouTube's own list debounced via the suggest route.
@@ -400,6 +308,25 @@ export function MusicPlayer({
         );
         return;
       }
+      const imported: ImportedPlaylist = {
+        id: `yt-${payload.playlist.sourcePlaylistId}`,
+        name: payload.playlist.name,
+        sourcePlaylistId: payload.playlist.sourcePlaylistId,
+        tracks: payload.playlist.tracks,
+        importedAt: new Date().toISOString(),
+      };
+      const alreadySaved = musicRef.current.playlists.some(
+        (playlist) => playlist.sourcePlaylistId === imported.sourcePlaylistId,
+      );
+      // Importing saves the complete playlist into Your Playlists at once,
+      // deduped by source ID: re-importing updates the existing copy.
+      setMusic((previous) => ({
+        ...previous,
+        playlists: [
+          imported,
+          ...previous.playlists.filter((playlist) => playlist.sourcePlaylistId !== imported.sourcePlaylistId),
+        ].slice(0, 50),
+      }));
       setPendingImport({
         name: payload.playlist.name,
         sourcePlaylistId: payload.playlist.sourcePlaylistId,
@@ -407,13 +334,15 @@ export function MusicPlayer({
         skipped: payload.skipped ?? 0,
         truncated: payload.truncated === true,
       });
-      notify(`Playlist found · ${payload.playlist.name} · ${payload.playlist.tracks.length} tracks`);
+      notify(alreadySaved
+        ? `Already in Your Playlists · updated · ${imported.name} · ${imported.tracks.length} tracks`
+        : `Playlist saved to Your Playlists · ${imported.name} · ${imported.tracks.length} tracks`);
     } catch {
       notify("Playlist import failed. Check your connection and try again.");
     } finally {
       setImporting(false);
     }
-  }, [notify]);
+  }, [notify, setMusic]);
 
   // Command palette → music actions
   useEffect(() => {
@@ -430,15 +359,8 @@ export function MusicPlayer({
       setImportInput(command.input);
       setImportOpen(true);
       void runImport(command.input);
-    } else if (command.kind === "recommend") {
-      setMood("for-you");
-      recoLoadedKeyRef.current = "";
-      void loadRecommendations("for-you", true);
-      window.setTimeout(() => {
-        document.getElementById("music-recommendations")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 80);
     }
-  }, [command, notify, playTrack, runSearch, runImport, loadRecommendations]);
+  }, [command, notify, playTrack, runSearch, runImport]);
 
   // Focus timer integration (opt-in toggle on the Music page)
   useEffect(() => {
@@ -491,24 +413,6 @@ export function MusicPlayer({
       setMusic((previous) => ({ ...previous, queue: merged }));
     }
     notify(`Added ${pendingImport.tracks.length} tracks to the queue 🎵`);
-    setPendingImport(null);
-    setImportInput("");
-  };
-
-  const saveImportedPlaylist = () => {
-    if (!pendingImport) return;
-    const saved: ImportedPlaylist = {
-      id: `yt-${pendingImport.sourcePlaylistId}`,
-      name: pendingImport.name,
-      sourcePlaylistId: pendingImport.sourcePlaylistId,
-      tracks: pendingImport.tracks,
-      importedAt: new Date().toISOString(),
-    };
-    setMusic((previous) => ({
-      ...previous,
-      playlists: [saved, ...previous.playlists.filter((p) => p.sourcePlaylistId !== saved.sourcePlaylistId)].slice(0, 50),
-    }));
-    notify(`Playlist saved · ${saved.name}`);
     setPendingImport(null);
     setImportInput("");
   };
@@ -650,70 +554,6 @@ export function MusicPlayer({
                 )))}
               </div>
             )}
-            {related.length > 0 && (
-              <div className="music-results music-related">
-                <div className="eyebrow">MORE LIKE THIS</div>
-                {related.map((track) => trackRow(track, (
-                  <>
-                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
-                  </>
-                )))}
-              </div>
-            )}
-          </section>
-
-          <section className="surface music-recommendations" id="music-recommendations">
-            <div className="surface-head">
-              <div>
-                <div className="eyebrow"><Sparkles size={12} /> RECOMMENDATIONS</div>
-                <h3>{recoLabel}</h3>
-              </div>
-              <button
-                className="outline-button" type="button" disabled={recoLoading}
-                onClick={() => { recoLoadedKeyRef.current = ""; void loadRecommendations(mood, true); }}
-              >
-                <RefreshCw size={14} className={recoLoading ? "is-spinning" : ""} />
-                {recoLoading ? "Loading…" : "Show more"}
-              </button>
-            </div>
-            <div className="music-mood-chips" role="tablist" aria-label="Recommendation mood">
-              {MUSIC_MOODS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={mood === item.id}
-                  className={mood === item.id ? "is-active" : ""}
-                  onClick={() => { recoLoadedKeyRef.current = ""; setMood(item.id); }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            {recoConfigured === false ? (
-              <p className="music-key-note">
-                Recommendations need the free YouTube API key. Google Cloud Console →
-                enable YouTube Data API v3 → create an API key → add it in Vercel
-                project settings as{" "}<code>YOUTUBE_API_KEY</code> and redeploy.
-              </p>
-            ) : recoLoading && recommendations.length === 0 ? (
-              <p className="music-empty">Finding songs for you…</p>
-            ) : recommendations.length === 0 ? (
-              <p className="music-empty">
-                No recommendations yet. Search, play or like a few songs and
-                suggestions based on your taste will appear here.
-              </p>
-            ) : (
-              <div className="music-reco-list">
-                {recommendations.slice(0, 8).map((track) => trackRow(track, (
-                  <>
-                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
-                  </>
-                ), recommendations))}
-              </div>
-            )}
           </section>
 
           <div className="music-columns">
@@ -751,7 +591,7 @@ export function MusicPlayer({
             </section>
             <section className="surface music-playlists-col">
               <div className="surface-head">
-                <div><div className="eyebrow">YOUR PLAYLISTS</div><h3>Imported</h3></div>
+                <div><div className="eyebrow">IMPORTED</div><h3>Your Playlists{music.playlists.length ? ` · ${music.playlists.length}` : ""}</h3></div>
               </div>
               {music.playlists.length === 0
                 ? <p className="music-empty">No imported playlists yet. Use the import row below to bring one in.</p>
@@ -788,7 +628,7 @@ export function MusicPlayer({
             <div className="music-import-footer-row">
               <span className="music-import-footer-copy">
                 <b>Import your YouTube playlist</b>
-                <small>Paste a playlist link and every track comes into PRYSM.</small>
+                <small>Paste a playlist link — the complete playlist saves into Your Playlists.</small>
               </span>
               <button
                 className="outline-button" type="button" aria-expanded={importOpen}
@@ -840,9 +680,6 @@ export function MusicPlayer({
                   </button>
                   <button className="outline-button" type="button" onClick={() => importToQueue(false)}>
                     <ListPlus size={14} /> Add to queue
-                  </button>
-                  <button className="outline-button" type="button" onClick={saveImportedPlaylist}>
-                    <Download size={14} /> Save playlist
                   </button>
                   <button className="outline-button" type="button" onClick={importToFavourites}>
                     <Heart size={14} /> Liked Songs

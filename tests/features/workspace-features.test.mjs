@@ -464,8 +464,8 @@ test("recommendation seeds come from his artists, labels excluded", () => {
   assert.ok(seeds.includes("AP Dhillon songs"));
   assert.ok(!seeds.some((seed) => /t-series/i.test(seed)));
   assert.deepEqual(deriveRecommendationSeeds(EMPTY_MUSIC_STATE), []);
-  assert.equal(parseCommand("music recommend")?.kind, "music-recommend");
-  assert.equal(parseCommand("music kuch sunao")?.kind, "music-recommend");
+  assert.equal(parseCommand("music recommend")?.kind, "navigate");
+  assert.equal(parseCommand("music kuch sunao")?.kind, "navigate");
 });
 
 test("recommendations dedupe and drop tracks he already owns", () => {

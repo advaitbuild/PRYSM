@@ -179,17 +179,13 @@ label{display:grid;gap:7px;line-height:1.4}
   .global-search{width:auto;flex:1}
 }
 
-/* Music: compact recommendation rows (no video-preview cards), liked songs,
+/* Music: liked songs,
    mini-player like, toast placement above the fixed player. */
-.music-reco-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
-.music-reco-list .music-track-row{padding:7px 8px;border-radius:12px}
-.music-reco-list .music-track-main img{width:44px;height:44px;aspect-ratio:1;object-fit:cover;border-radius:9px;flex:none}
 .music-mini-like{color:var(--muted)}
 .music-mini-like.is-favourite{color:#b4533f}
 .music-mini-like:hover{color:#b4533f}
 .toast{right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:70;border-radius:14px;padding:12px 14px;gap:14px;max-width:min(380px,calc(100vw - 32px))}
 html[data-music-playing="true"] .toast{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
-@media(max-width:900px){.music-reco-list{grid-template-columns:1fr}}
 @media(max-width:640px){.toast{right:16px;left:16px;max-width:none}html[data-music-playing="true"] .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
 
 /* Wordmark only, centre-aligned (no logo mark). Collapsed dock shows P. */
@@ -341,39 +337,70 @@ html[data-music-playing="true"] .overview-quick-actions{bottom:calc(14px + env(s
   .overview-quick-actions{transition:none}
 }
 
-/* ---- Glass fixed bars: translucent at rest, solid on hover ----
-   Music controller, Overview quick-capture and toasts float over content:
-   a semi-transparent theme surface with backdrop blur lets the page show
-   softly through; hover / keyboard focus makes the bar opaque for
-   readability. Touch keeps a more readable translucency and goes solid
-   while pressed/interacting. Selectors are rooted at html[data-variant]
-   so the older theme-surface layers (which paint these bars solid
-   var(--panel)) cannot win over the glass treatment. */
+/* ---- Glass fixed bars: clearly translucent, solid on hover ----
+   Music controller, Overview quick-capture and toasts float over content.
+   Why the earlier 46-72% panel still read as opaque: --panel is near-
+   identical ivory to --bg and the cards behind the bar, so a plain
+   panel tint over ivory shows nothing; touch devices got an even more
+   opaque 68-72%, and :focus-within kept the bar solid after any tap.
+   Now the surface sits at sample level (38-48%) with a faint accent
+   gradient, a defined edge and a soft shadow, so content visibly
+   ghosts through even over same-colour backgrounds. Hover / keyboard
+   focus (fine pointers only) makes it opaque; touch stays glass and
+   only firms up while pressed. Selectors are rooted at
+   html[data-variant] so older theme-surface layers cannot win. */
 html[data-variant] .music-miniplayer,
 html[data-variant] .overview-quick-actions,
 html[data-variant] .toast{
-  -webkit-backdrop-filter:blur(22px) saturate(170%);
-  backdrop-filter:blur(22px) saturate(170%);
-  border-color:color-mix(in srgb,var(--line) 72%,transparent);
-  transition:background-color .28s ease,opacity .32s ease,
+  -webkit-backdrop-filter:blur(18px) saturate(180%);
+  backdrop-filter:blur(18px) saturate(180%);
+  border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);
+  box-shadow:0 18px 48px rgba(38,32,24,.20),inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent);
+  transition:background .28s ease,opacity .32s ease,
     transform .32s cubic-bezier(.22,.8,.3,1),max-height .38s cubic-bezier(.22,.8,.3,1),
     padding .38s ease,margin .38s ease,border-color .32s ease,box-shadow .32s ease;
 }
-html[data-variant] .music-miniplayer{background:color-mix(in srgb,var(--panel) 46%,transparent)}
-html[data-variant] .overview-quick-actions{background:color-mix(in srgb,var(--panel) 50%,transparent)}
-html[data-variant] .toast{background:color-mix(in srgb,var(--panel) 58%,transparent)}
-html[data-variant] .music-miniplayer:hover,html[data-variant] .music-miniplayer:focus-within,
-html[data-variant] .overview-quick-actions:hover,html[data-variant] .overview-quick-actions:focus-within,
-html[data-variant] .toast:hover,html[data-variant] .toast:focus-within{
-  background:color-mix(in srgb,var(--panel) 97%,transparent);
+html[data-variant] .music-miniplayer{
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--panel) 38%,transparent),
+    color-mix(in srgb,var(--accent-soft) 30%,transparent));
+}
+html[data-variant] .overview-quick-actions{
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--panel) 42%,transparent),
+    color-mix(in srgb,var(--accent-soft) 32%,transparent));
+}
+html[data-variant] .toast{
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--panel) 48%,transparent),
+    color-mix(in srgb,var(--accent-soft) 36%,transparent));
+}
+@media (hover:hover) and (pointer:fine){
+  html[data-variant] .music-miniplayer:hover,html[data-variant] .music-miniplayer:focus-within,
+  html[data-variant] .overview-quick-actions:hover,html[data-variant] .overview-quick-actions:focus-within,
+  html[data-variant] .toast:hover,html[data-variant] .toast:focus-within{
+    background:color-mix(in srgb,var(--panel) 97%,transparent);
+  }
 }
 @media (hover:none){
-  html[data-variant] .music-miniplayer{background:color-mix(in srgb,var(--panel) 68%,transparent)}
-  html[data-variant] .overview-quick-actions{background:color-mix(in srgb,var(--panel) 72%,transparent)}
-  html[data-variant] .toast{background:color-mix(in srgb,var(--panel) 78%,transparent)}
-  html[data-variant] .music-miniplayer:active,html[data-variant] .music-miniplayer:focus-within,
-  html[data-variant] .overview-quick-actions:active,html[data-variant] .overview-quick-actions:focus-within,
-  html[data-variant] .toast:active,html[data-variant] .toast:focus-within{
+  html[data-variant] .music-miniplayer{
+    background:linear-gradient(135deg,
+      color-mix(in srgb,var(--panel) 52%,transparent),
+      color-mix(in srgb,var(--accent-soft) 40%,transparent));
+  }
+  html[data-variant] .overview-quick-actions{
+    background:linear-gradient(135deg,
+      color-mix(in srgb,var(--panel) 56%,transparent),
+      color-mix(in srgb,var(--accent-soft) 42%,transparent));
+  }
+  html[data-variant] .toast{
+    background:linear-gradient(135deg,
+      color-mix(in srgb,var(--panel) 62%,transparent),
+      color-mix(in srgb,var(--accent-soft) 46%,transparent));
+  }
+  html[data-variant] .music-miniplayer:active,
+  html[data-variant] .overview-quick-actions:active,
+  html[data-variant] .toast:active{
     background:color-mix(in srgb,var(--panel) 97%,transparent);
   }
 }
