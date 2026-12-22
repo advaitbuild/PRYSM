@@ -110,3 +110,20 @@
   .chat-msg{max-width:86%}
   .chat-messages{padding:16px 12px}
 }
+
+/* Layout fix: full-height panes, concentric search, no global input pill inside */
+.chat-shell{align-items:stretch;height:calc(100dvh - 150px);min-height:560px}
+.chat-list,.chat-thread{height:100%;max-height:none;min-height:0}
+.chat-list{grid-template-rows:auto auto auto auto 1fr;align-content:start;overflow:hidden}
+.chat-rows{overflow-y:auto;min-height:0}
+.chat-search{height:44px;box-sizing:border-box;overflow:hidden;background:var(--surface-soft,var(--accent-soft))}
+html[data-variant] .chat-search input{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;height:100%;min-height:0;padding:0!important;min-width:0;width:100%}
+.chat-search svg{flex:0 0 auto}
+.chat-filters{box-sizing:border-box}
+.chat-filters button{min-height:34px}
+.chat-thread-empty{margin:auto}
+@media (max-width:760px){
+  .chat-shell{height:auto;min-height:0}
+  .chat-list{height:auto;min-height:calc(100dvh - 230px)}
+  .chat-thread{height:auto}
+}
