@@ -1,4 +1,4 @@
-const CACHE = "prysm-static-v2";
+const CACHE = "prysm-static-v3";
 const OFFLINE_PAGE = "/offline";
 const PRECACHE = [OFFLINE_PAGE, "/icon.svg"];
 

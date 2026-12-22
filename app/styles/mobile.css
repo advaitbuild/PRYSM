@@ -324,3 +324,40 @@
   .constellation-card{padding:18px!important}
   .constellation-card h1{margin-top:8px!important}
 }
+
+/* ---- Stable first paint: explicit grid row + cascade-proof phone rules ----
+   Root blockers (2026-12-23 screenshot): DOM order is crumbs, wordmark,
+   weather, tools, but weather is assigned column 2. Sparse grid
+   auto-placement cannot move backwards, so when WeatherHeader mounted
+   after first paint it (and the tools) dropped to a second topbar row.
+   Explicit row 1 for every item makes mount order irrelevant.
+   The hidden mini-player also covered the bottom nav: raised above the
+   nav on phone, its desktop translate(140%) no longer cleared the
+   viewport, leaving an empty slab over the nav. */
+@media(max-width:760px){
+  .topbar{grid-template-rows:56px!important;overflow:hidden!important}
+  .topbar>.crumbs{grid-column:1!important;grid-row:1!important;min-width:0}
+  .topbar>.weather-header{grid-column:2!important;grid-row:1!important;min-width:0;max-width:100%}
+  .topbar>.mobile-wordmark{grid-column:3!important;grid-row:1!important}
+  .topbar>.top-tools{grid-column:5!important;grid-row:1!important;min-width:0}
+  html[data-variant] .weather-summary span{display:none!important}
+  html[data-variant] .weather-header.is-empty .weather-summary span{
+    display:block!important;max-width:96px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600;
+  }
+  html[data-variant] .weather-header.is-empty .weather-summary strong{display:none!important}
+  .mobile-bottom-bar{z-index:46!important}
+  .music-miniplayer:not(.is-visible){
+    transform:translate(-50%,calc(100% + var(--mobile-nav-h) + 40px))!important;
+    visibility:hidden;pointer-events:none;
+  }
+  .music-miniplayer.is-visible{visibility:visible}
+  .overview-quick-actions{z-index:45!important}
+  /* Slim Overview: greeting and Connected Workspace stay sample-sized */
+  .welcome-line h1{font-size:22px!important;line-height:1.15}
+  .welcome-line h1 .greeting-name{font-size:34px!important}
+  .google-home{padding:14px!important}
+  .google-home-title{font-size:17px!important}
+  .google-home-card-list{max-height:112px!important;overflow:hidden}
+  .google-home-card{padding:10px 2px!important}
+}

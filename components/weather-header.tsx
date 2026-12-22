@@ -291,7 +291,7 @@ export function WeatherHeader() {
   const label = placeLabel(place);
   const aqi = aqiCategory(weather?.aqi);
   return (
-    <div className="weather-header" ref={panelRef}>
+    <div className={`weather-header ${weather ? "" : "is-empty"}`} ref={panelRef}>
       <button type="button" className="weather-summary" aria-live="polite" aria-expanded={open}
         aria-label={place ? `Weather in ${label}. Change location` : "Set weather location"}
         onClick={() => { setOpen(value => !value); setMessage(""); }}>

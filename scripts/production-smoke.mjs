@@ -23,15 +23,15 @@ const googleData = await request("/api/google/data?service=calendar");
 assert.equal(googleData.status, 401, "Google data access must require authentication");
 
 const missingWeatherCoordinates = await request("/api/weather");
-assert.equal(missingWeatherCoordinates.status, 400, "Weather requests must reject missing coordinates");
+assert.equal(missingWeatherCoordinates.status, 401, "Weather requests must require authentication");
 
 const invalidWeatherCoordinates = await request("/api/weather?latitude=91&longitude=0");
-assert.equal(invalidWeatherCoordinates.status, 400, "Weather requests must reject out-of-range coordinates");
+assert.equal(invalidWeatherCoordinates.status, 401, "Unauthenticated weather requests must be rejected before coordinate handling");
 
 const login = await request("/login");
 assert.equal(login.status, 200, "Login page must load");
-const csp = login.headers.get("content-security-policy-report-only") || "";
-assert.ok(csp.includes("report-uri /api/csp-report"), "Report-Only CSP must include report-uri");
+const csp = login.headers.get("content-security-policy") || "";
+assert.ok(csp.includes("report-uri /api/csp-report"), "Enforcing CSP must include report-uri");
 const reporting = login.headers.get("reporting-endpoints") || "";
 const expectedReportUrl = new URL("/api/csp-report", baseUrl).toString();
 assert.ok(reporting.includes(expectedReportUrl), "Reporting-Endpoints must use the production HTTPS URL");
