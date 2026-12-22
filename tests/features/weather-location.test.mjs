@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isCoarseFix, parseSavedPlace, photonSuggestions, placeLabel, suggestionDetail } from "../../lib/weather-location.ts";
+import { gpsPlace, isCoarseFix, nearestKnownCity, parseSavedPlace, photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail } from "../../lib/weather-location.ts";
 
 test("legacy saved place without source is dropped", () => {
   assert.equal(parseSavedPlace(JSON.stringify({ name: "Nagpur", latitude: 21.14, longitude: 79.08 })), null);
@@ -32,13 +32,26 @@ test("coarse device fixes are rejected", () => {
   assert.equal(isCoarseFix(null), false);
 });
 
-import { parseOpenMeteo, weatherCondition } from "../../lib/weather.ts";
+import { aqiCategory, parseAirQuality, parseOpenMeteo, weatherCondition } from "../../lib/weather.ts";
 
-test("generic saved label is dropped, never sticks", () => {
-  assert.equal(parseSavedPlace(JSON.stringify({
+test("generic saved label keeps coords so temperature shows, label re-resolves", () => {
+  const saved = parseSavedPlace(JSON.stringify({
     version: 2, source: "gps", name: "My location", city: "My location",
     latitude: 26.91, longitude: 75.78, savedAt: 1,
-  })), null);
+  }));
+  assert.equal(saved.latitude, 26.91);
+  assert.equal(saved.city, "Current area");
+});
+
+test("gps place is usable from coords alone, nearest city labels Jaipur", () => {
+  const place = gpsPlace(26.85, 75.81);
+  assert.equal(place.city, "Jaipur");
+  assert.equal(placeLabel(place), "Jaipur");
+  assert.equal(nearestKnownCity(26.85, 75.81).city, "Jaipur");
+  const named = gpsPlace(26.85, 75.81, { area: "Malviya Nagar", city: "Jaipur" });
+  assert.equal(placeLabel(named), "Malviya Nagar, Jaipur");
+  assert.equal(shortPlaceLabel(named), "Malviya Nagar");
+  assert.equal(gpsPlace(0, -150).city, "Current area");
 });
 
 test("open-meteo current conditions parse with hourly and high/low", () => {
@@ -68,4 +81,14 @@ test("account theme choice sanitizes and rejects junk", () => {
     { variant: "sage", mode: "dark", chosenAt: 5 });
   assert.equal(sanitizeThemeChoice({ variant: "neon", mode: "dark" }), null);
   assert.equal(sanitizeThemeChoice(null), null);
+});
+
+test("air quality parses US AQI with PM values and category", () => {
+  const air = parseAirQuality({ current: { us_aqi: 145, pm2_5: 73.6, pm10: 87.5 } });
+  assert.equal(air.aqi, 145);
+  assert.equal(air.pm25, 73.6);
+  assert.equal(aqiCategory(145).label, "Unhealthy for sensitive groups");
+  assert.equal(aqiCategory(177).label, "Unhealthy");
+  assert.equal(aqiCategory(42).label, "Good");
+  assert.equal(aqiCategory(null), null);
 });

@@ -14,7 +14,28 @@ export type WeatherReading = {
   isModel: boolean;
   station?: string;
   distanceKm?: number;
+  aqi?: number | null;
+  pm25?: number | null;
+  pm10?: number | null;
 };
+
+export type AirQuality = { aqi: number | null; pm25: number | null; pm10: number | null };
+
+/** US AQI scale (labelled as such in the UI). */
+export function aqiCategory(aqi: number | null | undefined): { label: string; tone: string } | null {
+  if (typeof aqi !== "number" || !Number.isFinite(aqi)) return null;
+  if (aqi <= 50) return { label: "Good", tone: "good" };
+  if (aqi <= 100) return { label: "Moderate", tone: "moderate" };
+  if (aqi <= 150) return { label: "Unhealthy for sensitive groups", tone: "sensitive" };
+  if (aqi <= 200) return { label: "Unhealthy", tone: "unhealthy" };
+  if (aqi <= 300) return { label: "Very unhealthy", tone: "very-unhealthy" };
+  return { label: "Hazardous", tone: "hazardous" };
+}
+
+export function parseAirQuality(payload: unknown): AirQuality {
+  const current = ((payload ?? {}) as { current?: Record<string, unknown> }).current ?? {};
+  return { aqi: num(current.us_aqi), pm25: num(current.pm2_5), pm10: num(current.pm10) };
+}
 
 export function weatherCondition(code: unknown): string {
   switch (code) {

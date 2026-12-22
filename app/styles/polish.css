@@ -940,3 +940,31 @@ html[data-theme="dark"] .constellation-shell{background:radial-gradient(ellipse 
   .constellation-card,.constellation-card .auth-brand,.constellation-card h1,.constellation-card .auth-subtitle,.constellation-card .auth-form,.constellation-card .auth-actions,.constellation-card .auth-divider,.constellation-card .auth-google,.constellation-card.is-shaking,.constellation-card.is-success{animation:none!important;opacity:1!important}
   .auth-spinner{animation-duration:1.6s}
 }
+
+/* ---- Weather fix: GPS temp never waits on a name; AQI; phone pill ---- */
+.weather-aqi-chip{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:var(--fs-xs);font-weight:600;color:var(--muted);white-space:nowrap}
+.weather-aqi-chip i,.weather-aqi i{width:8px;height:8px;border-radius:50%;flex:none;background:#8a8f98}
+.weather-aqi{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-sm)}
+.weather-aqi b{font-weight:600;font-variant-numeric:tabular-nums}
+.weather-aqi small{color:var(--muted);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+:is(.weather-aqi,.weather-aqi-chip).is-good i{background:#4c9a5f}
+:is(.weather-aqi,.weather-aqi-chip).is-moderate i{background:#d9a441}
+:is(.weather-aqi,.weather-aqi-chip).is-sensitive i{background:#dd7e3f}
+:is(.weather-aqi,.weather-aqi-chip).is-unhealthy i{background:#c94f4f}
+:is(.weather-aqi,.weather-aqi-chip).is-very-unhealthy i{background:#8e4a9e}
+:is(.weather-aqi,.weather-aqi-chip).is-hazardous i{background:#7a2e35}
+@media(max-width:700px){
+  /* Pill itself is the tap target; the extra search/X button only crowds it. */
+  html[data-variant] .weather-header .weather-search-trigger{display:none}
+  html[data-variant] .weather-header{padding:3px 12px 3px 12px;gap:6px}
+  html[data-variant] .weather-summary{gap:7px}
+  html[data-variant] .weather-summary span{max-width:104px}
+  .weather-aqi-chip{display:none}
+  .weather-popover{position:fixed;left:14px;right:14px;top:calc(var(--topbar-h,62px) + 10px);width:auto;max-height:calc(100dvh - var(--topbar-h,62px) - 28px);overflow-y:auto}
+}
+@media(max-width:430px){
+  html[data-variant] .weather-summary span{max-width:88px}
+}
+@media(max-width:360px){
+  html[data-variant] .weather-summary span{max-width:72px}
+}

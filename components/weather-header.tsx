@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import {
-  isCoarseFix, openMeteoSuggestions, parseSavedPlace, photonSuggestions,
-  placeLabel, suggestionDetail, suggestionToPlace,
+  gpsPlace, isCoarseFix, isGenericLabel, openMeteoSuggestions, parseSavedPlace,
+  photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail, suggestionToPlace,
   type PlaceSuggestion, type WeatherPlace,
 } from "@/lib/weather-location";
+import { aqiCategory } from "@/lib/weather";
 import { LocateFixed, MapPin, RefreshCw, Search, X } from "lucide-react";
 import type { WeatherReading } from "@/lib/weather";
 
@@ -22,9 +23,15 @@ async function reverseArea(latitude: number, longitude: number): Promise<{ area?
     const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), localityLanguage: "en" });
     const response = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?" + params.toString(), { cache: "no-store" });
     if (response.ok) {
-      const data = await response.json() as { locality?: string; city?: string; principalSubdivision?: string };
-      const area = data.locality?.trim() || undefined;
-      const city = data.city?.trim() || undefined;
+      const data = await response.json() as {
+        locality?: string; city?: string; principalSubdivision?: string;
+        localityInfo?: { administrative?: Array<{ name?: string; adminLevel?: number }> };
+      };
+      const admin = data.localityInfo?.administrative ?? [];
+      const area = data.locality?.trim()
+        || admin.filter(entry => (entry.adminLevel ?? 0) >= 8).at(-1)?.name?.trim() || undefined;
+      const city = data.city?.trim()
+        || admin.find(entry => entry.adminLevel === 6)?.name?.trim() || undefined;
       if (area || city) return { area, city, state: data.principalSubdivision?.trim() || undefined };
     }
   } catch { /* fall through */ }
@@ -36,27 +43,66 @@ async function reverseArea(latitude: number, longitude: number): Promise<{ area?
       const match = photonSuggestions(data.features)[0];
       if (match) return { area: match.area, city: match.city, state: match.state };
     }
-  } catch { /* caller keeps fallback */ }
+  } catch { /* try the next source */ }
+  try {
+    const params = new URLSearchParams({
+      lat: String(latitude), lon: String(longitude), format: "jsonv2", zoom: "14", addressdetails: "1",
+    });
+    const response = await fetch("https://nominatim.openstreetmap.org/reverse?" + params.toString(), { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json() as { address?: Record<string, string> };
+      const address = data.address ?? {};
+      const area = address.suburb || address.neighbourhood || address.quarter || undefined;
+      const city = address.city || address.town || address.county || undefined;
+      if (area || city) return { area, city, state: address.state || undefined };
+    }
+  } catch { /* caller keeps fallback label */ }
   return {};
 }
 
 async function searchPlaces(query: string, signal: AbortSignal): Promise<PlaceSuggestion[]> {
-  try {
-    const params = new URLSearchParams({ q: query, limit: "10", lang: "en" });
-    const response = await fetch("https://photon.komoot.io/api/?" + params.toString(), { cache: "no-store", signal });
-    if (response.ok) {
-      const data = await response.json() as { features?: unknown };
-      const found = photonSuggestions(data.features);
-      if (found.length) return found;
+  // "Malviya Nagar, Jaipur" must work: Photon prefers no comma, and the
+  // Open-Meteo index knows the area name alone. Try variants, merge, dedupe.
+  const variants = [...new Set([
+    query, query.replace(/,/g, " ").replace(/\s+/g, " ").trim(),
+    query.split(",")[0].trim(),
+  ])].filter(Boolean);
+  const merged: PlaceSuggestion[] = [];
+  const seen = new Set<string>();
+  const add = (found: PlaceSuggestion[]) => {
+    for (const item of found) {
+      const key = `${item.name}|${item.city}`.toLowerCase();
+      if (!seen.has(key)) { seen.add(key); merged.push(item); }
     }
-  } catch (error) {
-    if ((error as Error)?.name === "AbortError") throw error;
+  };
+  for (const variant of variants) {
+    try {
+      const params = new URLSearchParams({ q: variant, limit: "10", lang: "en" });
+      const response = await fetch("https://photon.komoot.io/api/?" + params.toString(), { cache: "no-store", signal });
+      if (response.ok) {
+        const data = await response.json() as { features?: unknown };
+        add(photonSuggestions(data.features));
+        if (merged.length >= 5) return merged.slice(0, 7);
+      }
+    } catch (error) {
+      if ((error as Error)?.name === "AbortError") throw error;
+    }
   }
-  const params = new URLSearchParams({ name: query, count: "10", language: "en", format: "json" });
-  const response = await fetch("https://geocoding-api.open-meteo.com/v1/search?" + params.toString(), { cache: "no-store", signal });
-  if (!response.ok) throw new Error("Location search unavailable");
-  const data = await response.json() as { results?: unknown };
-  return openMeteoSuggestions(data.results);
+  for (const variant of variants) {
+    try {
+      const params = new URLSearchParams({ name: variant, count: "10", language: "en", format: "json" });
+      const response = await fetch("https://geocoding-api.open-meteo.com/v1/search?" + params.toString(), { cache: "no-store", signal });
+      if (response.ok) {
+        const data = await response.json() as { results?: unknown };
+        add(openMeteoSuggestions(data.results));
+        if (merged.length) break;
+      }
+    } catch (error) {
+      if ((error as Error)?.name === "AbortError") throw error;
+    }
+  }
+  if (!merged.length) throw new Error("Location search unavailable");
+  return merged.slice(0, 7);
 }
 
 export function WeatherHeader() {
@@ -77,7 +123,7 @@ export function WeatherHeader() {
   const loadWeather = useCallback(async (next: WeatherPlace, force = false) => {
     setPlace(next);
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* optional */ }
-    const cacheKey = "weather:" + next.latitude.toFixed(4) + "," + next.longitude.toFixed(4);
+    const cacheKey = "weather2:" + next.latitude.toFixed(4) + "," + next.longitude.toFixed(4);
     const hit = force ? null : readCache<WeatherState>(cacheKey, CACHE_FRESH_MS);
     if (hit) {
       const merged = { ...hit.value, place: next };
@@ -99,6 +145,7 @@ export function WeatherHeader() {
         source: data.source ?? "Open-Meteo", observedAt: data.observedAt ?? null,
         timezone: data.timezone ?? null, isModel: data.isModel ?? true,
         station: data.station, distanceKm: data.distanceKm,
+        aqi: data.aqi ?? null, pm25: data.pm25 ?? null, pm10: data.pm10 ?? null,
         place: next, updatedAt: Date.now(),
       };
       setWeather(state);
@@ -107,6 +154,21 @@ export function WeatherHeader() {
     } catch {
       if (!hit) setMessage("Weather unavailable. Try again.");
     } finally { setBusy(false); }
+  }, []);
+
+  // Background label enrichment: temperature already shows from coords;
+  // swap in the real area/city when a reverse geocoder answers.
+  const enrichLabel = useCallback((base: WeatherPlace) => {
+    void reverseArea(base.latitude, base.longitude).then(found => {
+      if (!found.area && !found.city) return;
+      const current = placeRef.current;
+      if (!current || current.latitude !== base.latitude || current.longitude !== base.longitude) return;
+      if (current.source === "manual") return;
+      const enriched = gpsPlace(base.latitude, base.longitude, found);
+      setPlace(enriched);
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(enriched)); } catch { /* optional */ }
+      setWeather(state => (state ? { ...state, place: enriched } : state));
+    }).catch(() => { /* keep fallback label */ });
   }, []);
 
   const requestMyLocation = useCallback((quiet = false) => {
@@ -119,28 +181,16 @@ export function WeatherHeader() {
     navigator.geolocation.getCurrentPosition(
       position => {
         const { latitude, longitude, accuracy } = position.coords;
-        if (isCoarseFix(accuracy)) {
-          setBusy(false);
-          setMessage("Device location looks approximate on this network, so it may name the wrong city. Search your area instead.");
-          setOpen(true);
-          return;
-        }
-        void (async () => {
-          let found = await reverseArea(latitude, longitude);
-          if (!found.city && !found.area) found = await reverseArea(latitude, longitude);
-          const city = found.city ?? found.area;
-          if (!city) {
-            setBusy(false);
-            setMessage("Found your position, but not its area name. Search your area once and it will stick.");
-            setOpen(true);
-            return;
-          }
-          await loadWeather({
-            version: 2, source: "gps", name: found.area ?? city, area: found.area,
-            city, state: found.state, latitude, longitude, savedAt: Date.now(),
-          }, true);
-          setOpen(false);
-        })();
+        const coarse = isCoarseFix(accuracy);
+        if (coarse && quiet && placeRef.current?.source === "manual") { setBusy(false); return; }
+        // Coordinates are enough: show temperature now with the best label
+        // available, resolve the area name in the background.
+        const provisional = gpsPlace(latitude, longitude);
+        void loadWeather(provisional, true).then(() => {
+          if (coarse) setMessage("Device location looks approximate, so this may be a nearby area. Search your area for an exact label.");
+          else setOpen(false);
+        });
+        enrichLabel(provisional);
       },
       error => {
         setBusy(false);
@@ -153,7 +203,7 @@ export function WeatherHeader() {
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60_000 },
     );
-  }, [loadWeather]);
+  }, [loadWeather, enrichLabel]);
 
   // A manually chosen place always wins. GPS refreshes only when the saved
   // place came from GPS, or when permission is already granted and nothing
@@ -167,17 +217,7 @@ export function WeatherHeader() {
     } catch { /* storage optional */ }
     if (saved) {
       void loadWeather(saved);
-      if (!saved.area) {
-        void reverseArea(saved.latitude, saved.longitude).then(found => {
-          if (!found.area && !found.city) return;
-          const enriched: WeatherPlace = {
-            ...saved, area: found.area ?? saved.area,
-            city: found.city ?? saved.city, state: found.state ?? saved.state,
-            name: found.area ?? saved.name,
-          };
-          if (enriched.area !== saved.area || enriched.city !== saved.city) void loadWeather(enriched, true);
-        }).catch(() => { /* keep saved label */ });
-      }
+      if (saved.source === "gps" && (!saved.area || isGenericLabel(saved.city))) enrichLabel(saved);
       if (saved.source === "gps") {
         navigator.permissions?.query({ name: "geolocation" as PermissionName })
           .then(status => { if (status.state === "granted") requestMyLocation(true); })
@@ -188,7 +228,7 @@ export function WeatherHeader() {
     navigator.permissions?.query({ name: "geolocation" as PermissionName })
       .then(status => { if (status.state === "granted") requestMyLocation(true); })
       .catch(() => { /* wait for the user to choose */ });
-  }, [loadWeather, requestMyLocation]);
+  }, [loadWeather, requestMyLocation, enrichLabel]);
 
   useEffect(() => {
     const refresh = () => { if (placeRef.current) void loadWeather(placeRef.current, true); };
@@ -233,13 +273,19 @@ export function WeatherHeader() {
   };
 
   const label = placeLabel(place);
+  const aqi = aqiCategory(weather?.aqi);
   return (
     <div className="weather-header" ref={panelRef}>
       <button type="button" className="weather-summary" aria-live="polite" aria-expanded={open}
         aria-label={place ? `Weather in ${label}. Change location` : "Set weather location"}
         onClick={() => { setOpen(value => !value); setMessage(""); }}>
         <strong>{weather ? `${Math.round(weather.temperature)}°C` : busy ? "…" : "—°"}</strong>
-        <span title={label}>{label}</span>
+        <span title={label}>{shortPlaceLabel(place)}</span>
+        {weather?.aqi != null && aqi && (
+          <em className={`weather-aqi-chip is-${aqi.tone}`} title={`US AQI ${Math.round(weather.aqi)} · ${aqi.label}`}>
+            <i aria-hidden="true"/>AQI {Math.round(weather.aqi)}
+          </em>
+        )}
       </button>
       <button className="weather-search-trigger" type="button" onClick={() => { setOpen(value => !value); setMessage(""); }}
         aria-label={open ? "Close weather location" : "Change weather location"} aria-expanded={open}>
@@ -255,6 +301,11 @@ export function WeatherHeader() {
             <strong>{Math.round(weather.temperature)}°C</strong>
             <span>{weather.condition}{weather.feelsLike !== null ? ` · Feels ${Math.round(weather.feelsLike)}°` : ""}</span>
           </div>
+          {weather.aqi != null && aqi && <div className={`weather-aqi is-${aqi.tone}`}>
+            <i aria-hidden="true"/>
+            <span><b>AQI {Math.round(weather.aqi)}</b> · {aqi.label}</span>
+            <small>US AQI{weather.pm25 != null ? ` · PM2.5 ${Math.round(weather.pm25)}` : ""}{weather.pm10 != null ? ` · PM10 ${Math.round(weather.pm10)}` : ""}</small>
+          </div>}
           <div className="weather-detail-grid">
             {weather.high !== null && weather.low !== null && <span>High {Math.round(weather.high)}° · Low {Math.round(weather.low)}°</span>}
             {weather.humidity !== null && <span>Humidity {Math.round(weather.humidity)}%</span>}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireConfirmedUser, rateLimited } from "@/lib/security/api-guard";
-import { parseOpenMeteo, type WeatherReading } from "@/lib/weather";
+import { parseAirQuality, parseOpenMeteo, type AirQuality, type WeatherReading } from "@/lib/weather";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +42,18 @@ async function getOpenMeteo(latitude: number, longitude: number): Promise<Weathe
   });
   if (!response.ok) throw new Error("Weather provider unavailable");
   return parseOpenMeteo(await response.json());
+}
+
+async function getAirQuality(latitude: number, longitude: number): Promise<AirQuality> {
+  const params = new URLSearchParams({
+    latitude: String(latitude), longitude: String(longitude),
+    current: "us_aqi,pm2_5,pm10", timezone: "auto",
+  });
+  const response = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params}`, {
+    cache: "no-store", signal: AbortSignal.timeout(9000),
+  });
+  if (!response.ok) throw new Error("Air quality unavailable");
+  return parseAirQuality(await response.json());
 }
 
 async function getNearestMetar(latitude: number, longitude: number): Promise<WeatherReading | null> {
@@ -100,11 +112,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Valid coordinates are required." }, { status: 400 });
   }
   const headers = { "Cache-Control": "private, no-store" };
+  const air = getAirQuality(latitude, longitude).catch(() => null);
   try {
-    return NextResponse.json(await getOpenMeteo(latitude, longitude), { headers });
+    const reading = await getOpenMeteo(latitude, longitude);
+    return NextResponse.json({ ...reading, ...(await air) }, { headers });
   } catch {
     const fallback = await getNearestMetar(latitude, longitude).catch(() => null);
-    if (fallback) return NextResponse.json(fallback, { headers });
+    if (fallback) return NextResponse.json({ ...fallback, ...(await air) }, { headers });
     return NextResponse.json({ error: "Weather is temporarily unavailable." }, { status: 503 });
   }
 }
