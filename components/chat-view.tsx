@@ -444,16 +444,6 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
             </button>
           ))}
         </div>
-        {friends.length > 0 && filter === "all" && !search && (
-          <div className="chat-friends">
-            <span>Friends</span>
-            <div>{friends.map(f => (
-              <button key={f.id} onClick={() => void startDirect(f.id)} title={f.name}>
-                <i>{f.name.slice(0, 1).toUpperCase()}</i><small>{f.name.split(" ")[0]}</small>
-              </button>
-            ))}</div>
-          </div>
-        )}
         <div className="chat-rows">
           {filter === "starred" ? (
             starredMessages.length ? starredMessages.map(m => (

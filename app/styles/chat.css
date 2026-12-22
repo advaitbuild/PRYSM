@@ -127,3 +127,11 @@ html[data-variant] .chat-search input{border:0!important;background:transparent!
   .chat-list{height:auto;min-height:calc(100dvh - 230px)}
   .chat-thread{height:auto}
 }
+
+/* List layout: full width, rows contiguous from top, no friends row */
+.page-content[data-view="Chat"]{max-width:none;width:100%;box-sizing:border-box}
+.chat-shell{width:100%;grid-template-columns:minmax(300px,360px) minmax(0,1fr)}
+.chat-list{grid-template-rows:auto auto auto 1fr}
+.chat-rows{align-content:start;grid-auto-rows:max-content}
+.chat-row-wrap{align-self:start}
+@media (max-width:760px){.chat-shell{grid-template-columns:1fr}}
