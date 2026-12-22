@@ -282,3 +282,45 @@
   .mobile-wordmark{font-size:14px}
   .calendar-head h3{font-size:27px!important}
 }
+
+/* ---- Phone fit hardening: no sideways scroll, ever (2026-12-22) ----
+   Root cause of the half-off-screen Overview: the exported viewport had
+   no width=device-width, so iPhone laid the page out zoomed; fixed in
+   app/layout.tsx. These rules stop any single wide child re-creating it. */
+@media(max-width:760px){
+  html,body{overflow-x:clip;max-width:100%}
+  .app-shell,.main-area,.page-content,.topbar{max-width:100%;min-width:0}
+  .page-content>*{min-width:0;max-width:100%}
+  .surface,.metric-card,.google-home,.overview-grid>*,.bottom-grid>*,
+  .overview-life-grid>*,.metrics-grid>*{min-width:0;max-width:100%}
+  .welcome-line h1{flex-wrap:wrap;overflow-wrap:break-word}
+  .google-home-head{flex-wrap:wrap;min-width:0}
+  .google-home-head>*{min-width:0}
+  .topbar{overflow:visible}
+  .weather-header{overflow:hidden}
+  .weather-summary{min-width:0;overflow:hidden}
+  .weather-aqi-chip{flex:none}
+  .sync-pill{display:none!important}
+  /* Bottom bars: slim, never a huge empty slab */
+  .music-miniplayer{
+    width:calc(100% - 20px)!important;
+    padding:8px 10px!important;gap:8px!important;max-height:64px;
+  }
+  .overview-quick-actions{max-height:64px;padding:7px!important}
+  .overview-quick-actions .outline-button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  /* Sign-in fits one phone screen */
+  .auth-shell{padding:14px!important;min-height:100dvh;place-items:center}
+  .constellation-card{margin-top:0!important;width:min(420px,100%)!important;padding:24px 20px!important}
+  .constellation-card h1{font-size:24px!important;margin:14px 0 4px!important}
+  .constellation-card .auth-subtitle{font-size:13.5px;line-height:1.45}
+  .constellation-card .auth-form{gap:10px;margin-top:14px}
+  .constellation-card .auth-form input{height:46px!important;font-size:16px!important;padding:0 14px!important}
+  .constellation-card .auth-actions{margin-top:14px}
+  .constellation-card .auth-actions button,
+  .constellation-card .auth-google button{height:46px!important}
+  .constellation-card .auth-divider{margin:14px 0}
+}
+@media(max-width:760px) and (max-height:700px){
+  .constellation-card{padding:18px!important}
+  .constellation-card h1{margin-top:8px!important}
+}
