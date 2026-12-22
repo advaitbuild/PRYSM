@@ -155,7 +155,10 @@ export function MusicPlayer({
       return;
     }
     playerRef.current = new window.YT.Player(hostRef.current, {
-      host: "https://www.youtube-nocookie.com",
+      // Use the standard YouTube player host. Some managed networks allow
+      // youtube.com embeds but block the privacy-enhanced youtube-nocookie.com
+      // host; ListenFree playback on the same network makes this worth testing.
+      host: "https://www.youtube.com",
       videoId: track.videoId,
       playerVars: { autoplay: 1, rel: 0, modestbranding: 1, playsinline: 1, origin: window.location.origin },
       events: {
@@ -179,16 +182,30 @@ export function MusicPlayer({
           if (event.data === 5 || event.data === -1) setPlaying(false);
           if (event.data === states.ENDED) void playNextRef.current();
         },
-        onError: () => {
-          // 100 not found, 101/150 embedding disabled, 2/5 player errors.
+        onError: (event: { data: number }) => {
+          // Preserve the actual IFrame API error so network/embedding failures
+          // can be distinguished instead of reporting every failure as disabled embedding.
+          const errorCode = event.data;
+          const errorMessage: Record<number, string> = {
+            2: "Invalid video request",
+            5: "HTML5 player error",
+            100: "Video unavailable or removed",
+            101: "Video owner has disabled embedding",
+            150: "Video owner has disabled embedding",
+            153: "Missing HTTP Referer or equivalent client identification",
+          };
           setPlaying(false);
           if (errorSkipsRef.current < 3 && queueRef.current.length > 1) {
             errorSkipsRef.current += 1;
-            notify("This track cannot play here. Skipping to the next one.");
+            notify(`Player error ${errorCode}: ${errorMessage[errorCode] ?? "Unknown YouTube player error"}. Skipping to the next track.`);
             void playNextRef.current();
           } else {
-            notify("This track cannot play inside PRYSM (embedding is disabled). Try another.");
+            notify(`YouTube player error ${errorCode}: ${errorMessage[errorCode] ?? "Unknown player error"}. Try another track or network.`);
           }
+        },
+        onAutoplayBlocked: () => {
+          setPlaying(false);
+          notify("YouTube blocked autoplay. Tap Play once to start this track.");
         },
       },
     });
