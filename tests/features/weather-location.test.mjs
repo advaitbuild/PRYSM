@@ -92,3 +92,27 @@ test("air quality parses US AQI with PM values and category", () => {
   assert.equal(aqiCategory(42).label, "Good");
   assert.equal(aqiCategory(null), null);
 });
+
+import { blendWeather, median, stationWeight } from "../../lib/weather.ts";
+
+test("ensemble + fresh station anchor matches Apple benchmark in Jaipur", () => {
+  // Seesyawas, Jaipur 08:45 on 2026-12-22: Apple Weather showed 14°.
+  // best_match alone said 15.9°; ICON 14.0, ECMWF 14.8, UKMO 14.8,
+  // MeteoFrance 14.2, Jaipur airport station 14° at 8.5 km, 18 min old.
+  const reading = (temperature, high, low) => ({
+    temperature, feelsLike: temperature - 0.4, humidity: 80, windKmh: 4,
+    condition: "Cloudy", high, low, hourly: [{ time: "2026-12-22T09:00", temperature: temperature + 3, condition: "Cloudy" }],
+    source: "Open-Meteo", observedAt: "2026-12-22T08:45", timezone: "Asia/Kolkata", isModel: true,
+  });
+  const blended = blendWeather(
+    [reading(14.0, 25.3, 11.5), reading(14.8, 23.7, 11.7), reading(14.8, 24.2, 11.3), reading(14.2, 25.0, 12.5)],
+    { temperature: 14, observedAt: "2026-12-22T08:30:00.000Z", station: "Jaipur Intl, RJ, IN", distanceKm: 8.5, ageMinutes: 18 },
+  );
+  assert.equal(Math.round(blended.temperature), 14);
+  assert.equal(Math.round(blended.high), 25);
+  assert.equal(blended.source, "Live station + models");
+  assert.equal(median([1, 3, 2]), 2);
+  assert.equal(stationWeight(8.5, 18), 0.65);
+  assert.equal(stationWeight(80, 20), 0);
+  assert.equal(stationWeight(10, 180), 0);
+});

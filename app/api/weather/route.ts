@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireConfirmedUser, rateLimited } from "@/lib/security/api-guard";
-import { parseAirQuality, parseOpenMeteo, type AirQuality, type WeatherReading } from "@/lib/weather";
+import { blendWeather, parseAirQuality, parseOpenMeteo, type AirQuality, type StationObservation, type WeatherReading } from "@/lib/weather";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,8 +24,14 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-async function getOpenMeteo(latitude: number, longitude: number): Promise<WeatherReading> {
+// Models that track Jaipur/India mornings well. best_match alone ran ~2°
+// warm there; GFS/JMA run warm and GEM cold/clear, so the ensemble median
+// of these four is the model reading, anchored to a fresh station below.
+const MODELS = ["icon_seamless", "ecmwf_ifs025", "ukmo_seamless", "meteofrance_seamless"];
+
+async function getOpenMeteo(latitude: number, longitude: number, model: string): Promise<WeatherReading> {
   const params = new URLSearchParams({
+    models: model,
     latitude: String(latitude),
     longitude: String(longitude),
     current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day",
@@ -56,7 +62,7 @@ async function getAirQuality(latitude: number, longitude: number): Promise<AirQu
   return parseAirQuality(await response.json());
 }
 
-async function getNearestMetar(latitude: number, longitude: number): Promise<WeatherReading | null> {
+async function getNearestMetar(latitude: number, longitude: number): Promise<StationObservation | null> {
   const bbox = [
     Math.max(-90, latitude - 1), Math.max(-180, longitude - 1),
     Math.min(90, latitude + 1), Math.min(180, longitude + 1),
@@ -86,15 +92,10 @@ async function getNearestMetar(latitude: number, longitude: number): Promise<Wea
   if (!nearest) return null;
   return {
     temperature: nearest.row.temp as number,
-    feelsLike: null, humidity: null, windKmh: null,
-    condition: "Airport observation",
-    high: null, low: null, hourly: [],
-    source: "Airport station (fallback)",
     observedAt: new Date(nearest.observedAt).toISOString(),
-    timezone: null,
-    isModel: false,
     station: nearest.row.name || nearest.row.icaoId || "Airport weather station",
     distanceKm: Math.round(nearest.distance * 10) / 10,
+    ageMinutes: Math.max(0, Math.round((now - nearest.observedAt) / 60000)),
   };
 }
 
@@ -113,12 +114,21 @@ export async function GET(request: NextRequest) {
   }
   const headers = { "Cache-Control": "private, no-store" };
   const air = getAirQuality(latitude, longitude).catch(() => null);
-  try {
-    const reading = await getOpenMeteo(latitude, longitude);
-    return NextResponse.json({ ...reading, ...(await air) }, { headers });
-  } catch {
-    const fallback = await getNearestMetar(latitude, longitude).catch(() => null);
-    if (fallback) return NextResponse.json({ ...fallback, ...(await air) }, { headers });
-    return NextResponse.json({ error: "Weather is temporarily unavailable." }, { status: 503 });
+  const stationPromise = getNearestMetar(latitude, longitude).catch(() => null);
+  const settled = await Promise.allSettled(MODELS.map(model => getOpenMeteo(latitude, longitude, model)));
+  const readings = settled.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+  const station = await stationPromise;
+  if (readings.length) {
+    return NextResponse.json({ ...blendWeather(readings, station), ...(await air) }, { headers });
   }
+  if (station) {
+    const fallback: WeatherReading = {
+      temperature: station.temperature, feelsLike: null, humidity: null, windKmh: null,
+      condition: "Airport observation", high: null, low: null, hourly: [],
+      source: "Airport station (fallback)", observedAt: station.observedAt,
+      timezone: null, isModel: false, station: station.station, distanceKm: station.distanceKm,
+    };
+    return NextResponse.json({ ...fallback, ...(await air) }, { headers });
+  }
+  return NextResponse.json({ error: "Weather is temporarily unavailable." }, { status: 503 });
 }

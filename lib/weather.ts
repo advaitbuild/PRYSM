@@ -111,3 +111,67 @@ export function parseOpenMeteo(payload: unknown): WeatherReading {
     isModel: true,
   };
 }
+
+/** Median of the finite values, or null when there are none. */
+export function median(values: Array<number | null | undefined>): number | null {
+  const sorted = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+    .sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export type StationObservation = {
+  temperature: number;
+  observedAt: string;
+  station: string;
+  distanceKm: number;
+  ageMinutes: number;
+};
+
+/** How much a live station observation should anchor the model ensemble.
+ *  A fresh, nearby station is ground truth (Apple Weather assimilates the
+ *  same stations); a distant or stale one must not drag the reading, which
+ *  is what made the old airport-primary weather wrong. */
+export function stationWeight(distanceKm: number, ageMinutes: number): number {
+  if (distanceKm <= 15 && ageMinutes <= 45) return 0.65;
+  if (distanceKm <= 30 && ageMinutes <= 60) return 0.5;
+  if (distanceKm <= 50 && ageMinutes <= 90) return 0.3;
+  return 0;
+}
+
+/** Blend several model readings into one ensemble reading, anchored to a
+ *  fresh nearby station observation when one exists. A single model
+ *  (Open-Meteo best_match) ran ~2° warm in Jaipur on a hazy morning while
+ *  ICON/ECMWF/UKMO/MeteoFrance and the airport station all agreed with
+ *  Apple Weather, so the median ensemble + station anchor is the reading. */
+export function blendWeather(readings: WeatherReading[], station?: StationObservation | null): WeatherReading {
+  if (!readings.length) throw new Error("No model readings");
+  const base = readings[0];
+  const ensembleTemp = median(readings.map(r => r.temperature)) as number;
+  const weight = station ? stationWeight(station.distanceKm, station.ageMinutes) : 0;
+  const temperature = station && weight > 0
+    ? weight * station.temperature + (1 - weight) * ensembleTemp
+    : ensembleTemp;
+  const hourly: WeatherHour[] = base.hourly.map((hour, i) => ({
+    time: hour.time,
+    temperature: median(readings.map(r => r.hourly[i]?.temperature)) ?? hour.temperature,
+    condition: hour.condition,
+  }));
+  return {
+    temperature: Math.round(temperature * 10) / 10,
+    feelsLike: median(readings.map(r => r.feelsLike)),
+    humidity: median(readings.map(r => r.humidity)),
+    windKmh: median(readings.map(r => r.windKmh)),
+    condition: base.condition,
+    high: median(readings.map(r => r.high)),
+    low: median(readings.map(r => r.low)),
+    hourly,
+    source: station && weight > 0 ? "Live station + models" : "Model ensemble",
+    observedAt: station && weight > 0 ? station.observedAt : base.observedAt,
+    timezone: base.timezone,
+    isModel: !(station && weight > 0),
+    station: station && weight > 0 ? station.station : undefined,
+    distanceKm: station && weight > 0 ? station.distanceKm : undefined,
+  };
+}

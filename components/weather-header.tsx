@@ -52,8 +52,8 @@ async function reverseArea(latitude: number, longitude: number): Promise<{ area?
     if (response.ok) {
       const data = await response.json() as { address?: Record<string, string> };
       const address = data.address ?? {};
-      const area = address.suburb || address.neighbourhood || address.quarter || undefined;
-      const city = address.city || address.town || address.county || undefined;
+      const area = address.suburb || address.neighbourhood || address.quarter || address.village || address.hamlet || address.town || undefined;
+      const city = address.city || address.county || address.state_district || undefined;
       if (area || city) return { area, city, state: address.state || undefined };
     }
   } catch { /* caller keeps fallback label */ }
@@ -123,7 +123,7 @@ export function WeatherHeader() {
   const loadWeather = useCallback(async (next: WeatherPlace, force = false) => {
     setPlace(next);
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* optional */ }
-    const cacheKey = "weather2:" + next.latitude.toFixed(4) + "," + next.longitude.toFixed(4);
+    const cacheKey = "weather3:" + next.latitude.toFixed(4) + "," + next.longitude.toFixed(4);
     const hit = force ? null : readCache<WeatherState>(cacheKey, CACHE_FRESH_MS);
     if (hit) {
       const merged = { ...hit.value, place: next };
@@ -182,7 +182,10 @@ export function WeatherHeader() {
       position => {
         const { latitude, longitude, accuracy } = position.coords;
         const coarse = isCoarseFix(accuracy);
-        if (coarse && quiet && placeRef.current?.source === "manual") { setBusy(false); return; }
+        if (coarse && quiet && placeRef.current) { setBusy(false); return; }
+        // Exact device coordinates beat a saved city-centre place: a few km
+        // across Jaipur is a degree or two on a hazy morning. Only a precise
+        // fix may take over quietly; searching an area still sets it at once.
         // Coordinates are enough: show temperature now with the best label
         // available, resolve the area name in the background.
         const provisional = gpsPlace(latitude, longitude);
@@ -218,11 +221,11 @@ export function WeatherHeader() {
     if (saved) {
       void loadWeather(saved);
       if (saved.source === "gps" && (!saved.area || isGenericLabel(saved.city))) enrichLabel(saved);
-      if (saved.source === "gps") {
-        navigator.permissions?.query({ name: "geolocation" as PermissionName })
-          .then(status => { if (status.state === "granted") requestMyLocation(true); })
-          .catch(() => { /* keep saved GPS place */ });
-      }
+      // Refresh from exact device coordinates on open when permission is
+      // already granted, whatever place was saved before.
+      navigator.permissions?.query({ name: "geolocation" as PermissionName })
+        .then(status => { if (status.state === "granted") requestMyLocation(true); })
+        .catch(() => { /* keep saved place */ });
       return;
     }
     navigator.permissions?.query({ name: "geolocation" as PermissionName })
@@ -298,7 +301,7 @@ export function WeatherHeader() {
         </div>
         {weather && place && <div className="weather-detail">
           <div className="weather-detail-main">
-            <strong>{Math.round(weather.temperature)}°C</strong>
+            <strong>{weather.temperature.toFixed(1)}°C</strong>
             <span>{weather.condition}{weather.feelsLike !== null ? ` · Feels ${Math.round(weather.feelsLike)}°` : ""}</span>
           </div>
           {weather.aqi != null && aqi && <div className={`weather-aqi is-${aqi.tone}`}>
@@ -317,7 +320,7 @@ export function WeatherHeader() {
             ))}
           </div>}
           <small className="weather-updated">
-            {weather.source} · Updated {new Date(weather.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+            {weather.source}{weather.station ? ` · ${weather.station}${weather.distanceKm != null ? ` ${weather.distanceKm} km` : ""}` : ""} · Updated {new Date(weather.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
           </small>
         </div>}
         <form className="weather-city-form" onSubmit={event => { event.preventDefault(); const pick = suggestions[highlight] ?? suggestions[0]; if (pick) choose(pick); }}>
