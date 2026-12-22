@@ -169,6 +169,7 @@ export function CalendarView({
   const [eventNotes, setEventNotes] = useState("");
   const [savingEvent, setSavingEvent] = useState(false);
   const eventFormRef = useRef<HTMLFormElement | null>(null);
+  const monthTouchX = useRef<number | null>(null);
 
   const openEventForm = (dateKey: string) => {
     setEditingEventId(null);
@@ -299,9 +300,28 @@ export function CalendarView({
   const shiftMonth = (delta: number) =>
     setMonth((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
 
+  // Day timeline (phone): week strip + all-day row + hour blocks.
+  const selectedWeekStart = (() => {
+    const date = new Date(selectedDate + "T12:00:00");
+    date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+    return keyOf(date);
+  })();
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(selectedWeekStart, i));
+  const allDayGoogle = selected.google.filter((event) => event.start?.date);
+  const timedGoogle = selected.google
+    .filter((event) => event.start?.dateTime)
+    .sort((a, b) => String(a.start?.dateTime).localeCompare(String(b.start?.dateTime)));
+  const timelineHours = (() => {
+    const starts = timedGoogle.map((event) => new Date(event.start!.dateTime!).getHours());
+    const ends = timedGoogle.map((event) => event.end?.dateTime ? new Date(event.end.dateTime).getHours() : new Date(event.start!.dateTime!).getHours() + 1);
+    const from = Math.min(8, ...(starts.length ? starts : [8]));
+    const to = Math.max(20, ...(ends.length ? ends : [20]));
+    return Array.from({ length: Math.min(24, to) - from + 1 }, (_, i) => from + i);
+  })();
+
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading calendar-page-heading">
         <div>
           <div className="eyebrow">SEE THE BIGGER PICTURE</div>
           <h1>Calendar</h1>
@@ -315,21 +335,28 @@ export function CalendarView({
       <div className="surface calendar-surface">
         <div className="calendar-head">
           <div>
-            <h3>{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h3>
-            <small>
+            <h3><span className="calendar-month-name">{month.toLocaleDateString("en-IN", { month: "long" })}</span><span className="calendar-month-year"> {month.getFullYear()}</span></h3>
+            <small className="calendar-stats">
               {tasks.filter((t) => t.dueKey).length} dated tasks · {projects.filter((p) => p.dueKey).length} project deadlines
               {googleState === "ok" ? ` · ${visibleGoogleEvents.length} Google events` : googleState === "loading" ? " · loading Google events…" : ""}
             </small>
           </div>
-          <div>
-            <button className="text-action" onClick={goToday}>Today</button>
+          <div className="calendar-month-nav">
+            <button className="text-action calendar-today-inline" onClick={goToday}>Today</button>
             <button className="icon-quiet" aria-label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft /></button>
             <button className="icon-quiet" aria-label="Next month" onClick={() => shiftMonth(1)}><ChevronRight /></button>
           </div>
         </div>
 
-        <div className="calendar-grid calendar-grid-apple" role="grid" aria-label={month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}>
-          {WEEKDAYS.map((d) => <b className="weekday" key={d}>{d}</b>)}
+        <div className="calendar-grid calendar-grid-apple" role="grid" aria-label={month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+          onTouchStart={(event) => { monthTouchX.current = event.touches[0].clientX; }}
+          onTouchEnd={(event) => {
+            if (monthTouchX.current === null) return;
+            const dx = event.changedTouches[0].clientX - monthTouchX.current;
+            monthTouchX.current = null;
+            if (Math.abs(dx) > 56) shiftMonth(dx < 0 ? 1 : -1);
+          }}>
+          {WEEKDAYS.map((d) => <b className="weekday" key={d} data-short={d[0]} aria-label={d}>{d}</b>)}
           {gridDays.map((dateKey) => {
             const date = new Date(dateKey + "T12:00:00");
             const inMonth = date.getMonth() === month.getMonth();
@@ -365,11 +392,21 @@ export function CalendarView({
                   ))}
                   {chips.length > 3 && <em className="calendar-chip chip-more">+{chips.length - 3} more</em>}
                 </span>
+                {chips.length > 0 && (
+                  <span className="calendar-dots" aria-hidden="true">
+                    {chips.slice(0, 3).map((chip) => <i key={chip.key} className={`dot-${chip.kind.split(" ")[0]}`} />)}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
         <p className="calendar-hint">Select a date to see its agenda. Double-click a date to add an event there.</p>
+      </div>
+
+      <div className="calendar-floating-actions">
+        <button type="button" className="calendar-floating-today" onClick={goToday}>Today</button>
+        <button type="button" className="calendar-floating-add" aria-label="Add event" onClick={() => openEventForm(selectedDate)}><Plus size={20} /></button>
       </div>
 
       <section className="surface calendar-agenda">
@@ -382,6 +419,85 @@ export function CalendarView({
             <button className="text-action" onClick={() => openEventForm(selectedDate)}><CalendarPlus size={14} /> Add event</button>
             <button className="text-action" onClick={() => onAddTask(selectedDate)}><Plus size={14} /> Add task</button>
           </div>
+        </div>
+
+        <div className="calendar-day-timeline">
+          <div className="calendar-week-strip" role="tablist" aria-label="Week">
+            {weekDays.map((dateKey) => {
+              const date = new Date(dateKey + "T12:00:00");
+              const dayItems = itemsOn(dateKey);
+              const count = dayItems.google.length + dayItems.birthdays.length + dayItems.tasks.length + dayItems.projects.length;
+              return (
+                <button type="button" key={dateKey} role="tab" aria-selected={dateKey === selectedDate}
+                  className={`${dateKey === selectedDate ? "is-selected" : ""} ${dateKey === todayKey ? "is-today" : ""}`}
+                  onClick={() => { setSelectedDate(dateKey); setMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }}>
+                  <small>{WEEKDAYS[(date.getDay() + 6) % 7][0]}</small>
+                  <b>{date.getDate()}</b>
+                  {count > 0 && <i aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+
+          {(allDayGoogle.length > 0 || selected.birthdays.length > 0 || selected.tasks.length > 0 || selected.projects.length > 0) && (
+            <div className="calendar-allday-row">
+              <span className="calendar-allday-label">all-day</span>
+              <div className="calendar-allday-chips">
+                {allDayGoogle.map((event) => (
+                  <span className="calendar-allday-chip chip-google" key={"ag-" + event.id}>{event.summary || "Untitled event"}</span>
+                ))}
+                {selected.birthdays.map((person) => (
+                  <span className="calendar-allday-chip chip-birthday" key={"ab-" + person.id}>🎂 {person.name}&rsquo;s birthday{turningAge(person, selectedDate) ? ` · ${turningAge(person, selectedDate)}` : ""}</span>
+                ))}
+                {selected.tasks.map((task) => (
+                  <button type="button" className={`calendar-allday-chip chip-task ${task.done ? "done" : ""}`} key={"at-" + task.id}
+                    onClick={() => onToggleTask(task.id)} aria-label={(task.done ? "Reopen " : "Complete ") + task.title}>
+                    {task.done ? <CheckCircle2 size={13} /> : <Circle size={13} />} {task.title}
+                  </button>
+                ))}
+                {selected.projects.map((project) => (
+                  <button type="button" className="calendar-allday-chip chip-project" key={"ap-" + project.id} onClick={() => onOpenProject(project.id)}>
+                    {project.name} deadline
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="calendar-hours">
+            {timelineHours.map((hour) => {
+              const hourEvents = timedGoogle.filter((event) => new Date(event.start!.dateTime!).getHours() === hour);
+              return (
+                <div className="calendar-hour-row" key={hour}>
+                  <span className="calendar-hour-label">{String(hour).padStart(2, "0")}:00</span>
+                  <div className="calendar-hour-events">
+                    {hourEvents.map((event) => {
+                      const start = new Date(event.start!.dateTime!);
+                      const end = event.end?.dateTime ? new Date(event.end.dateTime) : new Date(start.getTime() + 60 * 60000);
+                      const minutes = Math.max(30, Math.round((end.getTime() - start.getTime()) / 60000));
+                      return (
+                        <div className="calendar-hour-block" key={"hb-" + event.id}
+                          style={{ minHeight: Math.min(220, Math.max(52, minutes * 0.8)) }}>
+                          <b>{event.summary || "Untitled event"}</b>
+                          <small>{eventTimeLabel(event)}{event.location ? ` · ${event.location}` : ""}</small>
+                          <span className="calendar-hour-block-actions">
+                            {createdIds.has(event.id) && (
+                              <>
+                                <button type="button" onClick={() => openEventEditor(event)} aria-label="Edit event"><Pencil size={13} /></button>
+                                <button type="button" onClick={() => deleteEvent(event)} aria-label="Delete event"><Trash2 size={13} /></button>
+                              </>
+                            )}
+                            {event.htmlLink && <a href={event.htmlLink} target="_blank" rel="noreferrer">Open</a>}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {selectedEmpty && <p className="calendar-timeline-empty">Nothing on this day. Tap + to add an event.</p>}
         </div>
 
         {selected.google.map((event) => (
