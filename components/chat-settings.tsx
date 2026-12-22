@@ -1,0 +1,94 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { MessageCircle } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { normalizePhone, type ChatProfile } from "@/lib/chat";
+
+export function ChatSettings() {
+  const supabase = useMemo(() => { try { return createClient(); } catch { return null; } }, []);
+  const [profile, setProfile] = useState<ChatProfile | null>(null);
+  const [phone, setPhone] = useState("");
+  const [ready, setReady] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!supabase) return;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data, error } = await supabase.from("chat_profiles").select("*").eq("user_id", user.id).maybeSingle();
+      if (error) return;
+      if (data) {
+        setProfile(data as ChatProfile);
+        setPhone((data as ChatProfile).phone_e164 || "");
+      } else {
+        const { data: created } = await supabase.from("chat_profiles").insert({
+          user_id: user.id, display_name: "PRYSM user",
+          email_lower: user.email ? user.email.toLowerCase() : null,
+        }).select("*").single();
+        if (created) setProfile(created as ChatProfile);
+      }
+      setReady(true);
+    })();
+  }, [supabase]);
+
+  async function save(patch: Partial<ChatProfile>) {
+    if (!supabase || !profile) return;
+    const next = { ...profile, ...patch };
+    setProfile(next);
+    const { error } = await supabase.from("chat_profiles").update(patch).eq("user_id", profile.user_id);
+    setNote(error ? "Could not save. Please try again." : "Saved.");
+  }
+
+  if (!ready || !profile) {
+    return (
+      <section className="settings-card" style={{ marginTop: 14 }}>
+        <div className="settings-icon"><MessageCircle size={19} /></div>
+        <b>Chat</b>
+        <p>Chat privacy and quiet hours will appear here once Chat setup is complete.</p>
+      </section>
+    );
+  }
+
+  const toggle = (label: string, detail: string, value: boolean, onChange: (v: boolean) => void) => (
+    <label className="chat-setting-row">
+      <span><b>{label}</b><small>{detail}</small></span>
+      <input type="checkbox" role="switch" aria-label={label} checked={value}
+        onChange={e => onChange(e.target.checked)} />
+    </label>
+  );
+
+  return (
+    <section className="settings-card" style={{ marginTop: 14 }}>
+      <div className="settings-icon"><MessageCircle size={19} /></div>
+      <b>Chat</b>
+      <p>Maximum privacy, by default. Change only what you want.</p>
+      {toggle("Let people find me", "By exact email or phone only. Off means nobody can find you this way.",
+        profile.findable, v => void save({ findable: v }))}
+      {toggle("Read receipts", "When off, others see delivered — never seen.",
+        profile.read_receipts, v => void save({ read_receipts: v }))}
+      {toggle("Quiet hours", "Chat stays silent in your set hours. No buzzing at night.",
+        profile.quiet_enabled, v => void save({ quiet_enabled: v }))}
+      {profile.quiet_enabled && (
+        <div className="chat-setting-times">
+          <label>From <input type="time" value={profile.quiet_start.slice(0, 5)}
+            onChange={e => void save({ quiet_start: e.target.value })} /></label>
+          <label>To <input type="time" value={profile.quiet_end.slice(0, 5)}
+            onChange={e => void save({ quiet_end: e.target.value })} /></label>
+        </div>
+      )}
+      <label className="chat-setting-phone">Your phone number
+        <span>
+          <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 …"
+            aria-label="Your phone number" inputMode="tel" />
+          <button type="button" className="outline-button"
+            onClick={() => void save({ phone_e164: phone.trim() ? normalizePhone(phone) : null })}>Save</button>
+        </span>
+        <small>Only used so people who already know it can find you, and only while “Let people find me” is on. It is never shown.</small>
+      </label>
+      <p className="chat-privacy-note">Always private: no online, no last-seen, no exploring, no suggestions. Your email and number are never shown.</p>
+      {note && <p role="status">{note}</p>}
+    </section>
+  );
+}

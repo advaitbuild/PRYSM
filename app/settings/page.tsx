@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
 import GoogleIntegrations from "@/components/google-integrations";
 import { HomeLayoutSettings } from "@/components/home-layout-settings";
+import { ChatSettings } from "@/components/chat-settings";
 
 type Status = { status: string; integrations: { supabase: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
@@ -208,6 +209,7 @@ export default function SettingsPage() {
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
   <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
   <HomeLayoutSettings />
+  <ChatSettings />
   <GoogleIntegrations />
   <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=item.key==="supabase"?(status?.integrations.supabase??false):false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={19}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p className="settings-setup-note">{item.setup}</p>}</div></section>})}</div>
 

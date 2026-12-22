@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gpsPlace, isCoarseFix, nearestKnownCity, parseSavedPlace, photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail } from "../../lib/weather-location.ts";
+import { cityName, gpsPlace, isCoarseFix, nearestKnownCity, parseSavedPlace, photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail } from "../../lib/weather-location.ts";
 
 test("legacy saved place without source is dropped", () => {
   assert.equal(parseSavedPlace(JSON.stringify({ name: "Nagpur", latitude: 21.14, longitude: 79.08 })), null);
@@ -115,4 +115,10 @@ test("ensemble + fresh station anchor matches Apple benchmark in Jaipur", () => 
   assert.equal(stationWeight(8.5, 18), 0.65);
   assert.equal(stationWeight(80, 20), 0);
   assert.equal(stationWeight(10, 180), 0);
+});
+
+test("civic-body city names shorten to the city for one-line label", () => {
+  assert.equal(cityName("Jaipur Municipal Corporation"), "Jaipur");
+  assert.equal(placeLabel({ area: "Jaisinghpura Bas Jeerota", city: "Jaipur Municipal Corporation" }),
+    "Jaisinghpura Bas Jeerota, Jaipur");
 });

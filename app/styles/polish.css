@@ -479,7 +479,7 @@ html[data-variant] .google-home-card{min-height:0;
 .weather-summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .weather-popover{width:min(340px,calc(100vw - 28px));z-index:80}
 .weather-popover-title{display:grid;gap:2px}
-.weather-popover-title b{font-size:var(--fs-md);font-weight:600;color:var(--text)}
+.weather-popover-title b{font-size:var(--fs-md);font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weather-popover-title small{font-size:var(--fs-xs);color:var(--muted)}
 .weather-city-form>div{height:42px;border-radius:11px}
 .weather-city-form input{font-size:var(--fs-sm)}
@@ -491,6 +491,7 @@ html[data-variant] .google-home-card{min-height:0;
 .weather-suggestions button small{font-size:var(--fs-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .weather-suggestions button:hover,.weather-suggestions button.is-highlight{background:var(--surface-hover)}
 .weather-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.weather-actions .weather-updated{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
 .weather-location-action{font-weight:600}
 .weather-location-action:disabled{opacity:.45;cursor:wait}
 @media(max-width:760px){.weather-popover{right:-64px}}

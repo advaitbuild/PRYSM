@@ -25,17 +25,25 @@ export type PlaceSuggestion = {
 const clean = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value.trim() : undefined;
 
+/** Reverse geocoders sometimes name the civic body, not the city
+ *  ("Jaipur Municipal Corporation") — show the city, one line. */
+export function cityName(value: string | undefined): string | undefined {
+  const cleaned = clean(value);
+  if (!cleaned) return undefined;
+  return cleaned.replace(/\s+(municipal corporation|nagar nigam|municipality)$/i, "").trim() || cleaned;
+}
+
 export function placeLabel(place: Pick<WeatherPlace, "area" | "city"> | null | undefined): string {
   if (!place) return "Set location";
   const area = clean(place.area);
-  const city = clean(place.city) ?? "Set location";
+  const city = cityName(place.city) ?? "Set location";
   return area && area.toLowerCase() !== city.toLowerCase() ? `${area}, ${city}` : city;
 }
 
 /** Compact pill label for narrow phone topbars: area if known, else city. */
 export function shortPlaceLabel(place: Pick<WeatherPlace, "area" | "city"> | null | undefined): string {
   if (!place) return "Set location";
-  return clean(place.area) ?? clean(place.city) ?? "Set location";
+  return clean(place.area) ?? cityName(place.city) ?? "Set location";
 }
 
 const GENERIC_LABELS = ["my location", "current location", "current area", "set location"];

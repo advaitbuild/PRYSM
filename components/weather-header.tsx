@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import {
-  gpsPlace, isCoarseFix, isGenericLabel, openMeteoSuggestions, parseSavedPlace,
+  gpsPlace, isCoarseFix, openMeteoSuggestions, parseSavedPlace,
   photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail, suggestionToPlace,
   type PlaceSuggestion, type WeatherPlace,
 } from "@/lib/weather-location";
@@ -172,6 +172,9 @@ export function WeatherHeader() {
   }, []);
 
   const requestMyLocation = useCallback((quiet = false) => {
+    // A manually searched place sticks: quiet GPS refresh on open must
+    // never replace it (only an explicit "Use my location" tap can).
+    if (quiet && placeRef.current?.source === "manual") return;
     if (!("geolocation" in navigator)) {
       if (!quiet) { setMessage("Location is not supported here. Search your area instead."); setOpen(true); }
       return;
@@ -182,17 +185,25 @@ export function WeatherHeader() {
       position => {
         const { latitude, longitude, accuracy } = position.coords;
         const coarse = isCoarseFix(accuracy);
-        if (coarse && quiet && placeRef.current) { setBusy(false); return; }
-        // Exact device coordinates beat a saved city-centre place: a few km
-        // across Jaipur is a degree or two on a hazy morning. Only a precise
-        // fix may take over quietly; searching an area still sets it at once.
+        if (coarse) {
+          // Network/IP-grade fixes can land in a wrong city entirely
+          // (Jaipur traced as Bangalore on an office network). A coarse
+          // fix is never saved and never overwrites any existing place;
+          // the current place (or a manual search) stays authoritative.
+          setBusy(false);
+          if (!quiet) {
+            setMessage("Device location looks approximate, so it may be the wrong area. Search your area instead — it will stick.");
+            setOpen(true);
+          }
+          return;
+        }
+        if (quiet && placeRef.current?.source === "manual") { setBusy(false); return; }
+        // A precise fix replaces any stale auto (GPS) place, however far:
+        // exact device coordinates beat a saved city-centre place too.
         // Coordinates are enough: show temperature now with the best label
         // available, resolve the area name in the background.
         const provisional = gpsPlace(latitude, longitude);
-        void loadWeather(provisional, true).then(() => {
-          if (coarse) setMessage("Device location looks approximate, so this may be a nearby area. Search your area for an exact label.");
-          else setOpen(false);
-        });
+        void loadWeather(provisional, true).then(() => setOpen(false));
         enrichLabel(provisional);
       },
       error => {
@@ -220,12 +231,14 @@ export function WeatherHeader() {
     } catch { /* storage optional */ }
     if (saved) {
       void loadWeather(saved);
-      if (saved.source === "gps" && (!saved.area || isGenericLabel(saved.city))) enrichLabel(saved);
+      if (saved.source === "gps") enrichLabel(saved);
       // Refresh from exact device coordinates on open when permission is
-      // already granted, whatever place was saved before.
-      navigator.permissions?.query({ name: "geolocation" as PermissionName })
-        .then(status => { if (status.state === "granted") requestMyLocation(true); })
-        .catch(() => { /* keep saved place */ });
+      // already granted — but a manually searched place always sticks.
+      if (saved.source !== "manual") {
+        navigator.permissions?.query({ name: "geolocation" as PermissionName })
+          .then(status => { if (status.state === "granted") requestMyLocation(true); })
+          .catch(() => { /* keep saved place */ });
+      }
       return;
     }
     navigator.permissions?.query({ name: "geolocation" as PermissionName })
@@ -296,32 +309,26 @@ export function WeatherHeader() {
       </button>
       {open && <div className="weather-popover">
         <div className="weather-popover-title">
-          <b>{place ? label : "Where are you?"}</b>
-          <small>{place?.source === "manual" ? "Saved place" : place ? "Device location" : "Search your area, or use device location"}</small>
+          <b title={place ? label : undefined}>{place ? label : "Where are you?"}</b>
+          {!place && <small>Search your area, or use device location</small>}
         </div>
         {weather && place && <div className="weather-detail">
           <div className="weather-detail-main">
             <strong>{weather.temperature.toFixed(1)}°C</strong>
             <span>{weather.condition}{weather.feelsLike !== null ? ` · Feels ${Math.round(weather.feelsLike)}°` : ""}</span>
           </div>
+          {weather.high !== null && weather.low !== null && <div className="weather-detail-grid">
+            <span>High {Math.round(weather.high)}° · Low {Math.round(weather.low)}°</span>
+          </div>}
           {weather.aqi != null && aqi && <div className={`weather-aqi is-${aqi.tone}`}>
             <i aria-hidden="true"/>
             <span><b>AQI {Math.round(weather.aqi)}</b> · {aqi.label}</span>
-            <small>US AQI{weather.pm25 != null ? ` · PM2.5 ${Math.round(weather.pm25)}` : ""}{weather.pm10 != null ? ` · PM10 ${Math.round(weather.pm10)}` : ""}</small>
           </div>}
-          <div className="weather-detail-grid">
-            {weather.high !== null && weather.low !== null && <span>High {Math.round(weather.high)}° · Low {Math.round(weather.low)}°</span>}
-            {weather.humidity !== null && <span>Humidity {Math.round(weather.humidity)}%</span>}
-            {weather.windKmh !== null && <span>Wind {Math.round(weather.windKmh)} km/h</span>}
-          </div>
           {weather.hourly.length > 0 && <div className="weather-hourly" aria-label="Next hours">
             {weather.hourly.map(hour => (
               <span key={hour.time}><small>{hour.time.slice(11, 16)}</small><b>{Math.round(hour.temperature)}°</b></span>
             ))}
           </div>}
-          <small className="weather-updated">
-            {weather.source}{weather.station ? ` · ${weather.station}${weather.distanceKm != null ? ` ${weather.distanceKm} km` : ""}` : ""} · Updated {new Date(weather.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-          </small>
         </div>}
         <form className="weather-city-form" onSubmit={event => { event.preventDefault(); const pick = suggestions[highlight] ?? suggestions[0]; if (pick) choose(pick); }}>
           <label htmlFor="prysm-weather-place">Search area or city</label>
@@ -352,6 +359,9 @@ export function WeatherHeader() {
           {place && <button type="button" className="weather-location-action" onClick={() => void loadWeather(place, true)} disabled={busy}>
             <RefreshCw size={13}/> Refresh
           </button>}
+          {weather && place && <small className="weather-updated">
+            Updated {new Date(weather.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+          </small>}
         </div>
         {message && <p className="weather-message" role="status">{message}</p>}
       </div>}
