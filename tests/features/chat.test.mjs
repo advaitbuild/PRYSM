@@ -21,3 +21,26 @@ test("markdown tokens are safe and simple", () => {
   assert.deepEqual(tokens.map(t => t.kind), ["text", "bold", "text", "italic", "text", "code", "text", "link"]);
   assert.equal(tokens[1].text, "bold");
 });
+
+import { readFileSync } from "node:fs";
+const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+
+test("chat menu closers never call themselves (opening a chat must not crash)", () => {
+  const src = read("components/chat-view.tsx");
+  assert.doesNotMatch(src, /const closeRowMenu = useCallback\(\(\) => \{ closeRowMenu\(\)/);
+  assert.doesNotMatch(src, /const closeHeaderMenu = useCallback\(\(\) => \{ closeHeaderMenu\(\)/);
+  assert.match(src, /setRowMenuFor\(null\)/);
+  assert.match(src, /setHeaderMenu\(false\)/);
+});
+
+test("chat is wrapped in an error boundary with recovery", () => {
+  assert.match(read("app/page.tsx"), /<ChatErrorBoundary><ChatView/);
+  assert.match(read("components/chat-error-boundary.tsx"), /getDerivedStateFromError/);
+});
+
+test("back navigation stays inside PRYSM and lands on Home", () => {
+  const page = read("app/page.tsx");
+  assert.match(page, /window\.history\.pushState\(\{prysmView:next\}/);
+  assert.match(page, /addEventListener\("popstate"/);
+  assert.match(page, /prysmRoot:true/);
+});

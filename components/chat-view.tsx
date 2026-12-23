@@ -130,8 +130,8 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   }, []);
 
   const closeMsgMenu = useCallback(() => { setMenuFor(null); setMsgMenuAnchor(null); }, []);
-  const closeRowMenu = useCallback(() => { closeRowMenu(); setRowMenuAnchor(null); }, []);
-  const closeHeaderMenu = useCallback(() => { closeHeaderMenu(); setHeaderMenuAnchor(null); }, []);
+  const closeRowMenu = useCallback(() => { setRowMenuFor(null); setRowMenuAnchor(null); }, []);
+  const closeHeaderMenu = useCallback(() => { setHeaderMenu(false); setHeaderMenuAnchor(null); }, []);
   function toggleMsgMenu(event: React.MouseEvent<HTMLButtonElement>, key: string) {
     if (menuFor === key) { closeMsgMenu(); return; }
     setMsgMenuAnchor(anchorOf(event.currentTarget));
