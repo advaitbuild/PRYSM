@@ -35,6 +35,26 @@ function decodeBody(data?: string, mimeType = "text/plain") {
     return (documentNode.body.textContent ?? "").replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   } catch { return ""; }
 }
+/** Gmail snippets/bodies arrive with HTML entities (&lt; &#39; &amp;) —
+ *  show people clean text, never raw entities. */
+function cleanText(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").trim();
+}
+function senderParts(raw: unknown): { name: string; email: string } {
+  const text = cleanText(raw);
+  const match = text.match(/^(.*?)\s*<([^>]+)>\s*$/);
+  if (match) return { name: match[1].replace(/"/g, "").trim() || match[2], email: match[2].trim() };
+  return { name: text || "Unknown sender", email: text.includes("@") ? text : "" };
+}
+/** Tidy a mail body for reading: drop image placeholders and excess blanks. */
+function cleanMailBody(value: unknown): string {
+  return cleanText(String(value ?? "").replace(/\[image:[^\]]*\]/gi, ""))
+    .replace(/\n{3,}/g, "\n\n").trim();
+}
 function messageBody(payload: Item) {
   const parts: Item[] = [];
   const visit = (part: Item) => { parts.push(part); (part.parts ?? []).forEach(visit); };
@@ -255,7 +275,7 @@ export default function GoogleCommandCentre() {
   }
 
   const titleOf = (item: Item) => active === "calendar" ? item.summary || "Untitled event" : active === "gmail" ? item.subject || "(no subject)" : active === "tasks" ? item.title : active === "contacts" ? item.names?.[0]?.displayName || item.emailAddresses?.[0]?.value || "Unnamed contact" : item.name || "Untitled";
-  const subtitleOf = (item: Item) => active === "calendar" ? dateLabel(item.start?.dateTime ?? item.start?.date) : active === "gmail" ? (item.snippet || "") : active === "tasks" ? (item.due ? dateLabel(item.due) : item.notes || "No due date") : active === "contacts" ? item.emailAddresses?.[0]?.value ?? item.phoneNumbers?.[0]?.value ?? "" : dateLabel(item.modifiedTime);
+  const subtitleOf = (item: Item) => active === "calendar" ? dateLabel(item.start?.dateTime ?? item.start?.date) : active === "gmail" ? cleanText(item.snippet || "") : active === "tasks" ? (item.due ? dateLabel(item.due) : item.notes || "No due date") : active === "contacts" ? item.emailAddresses?.[0]?.value ?? item.phoneNumbers?.[0]?.value ?? "" : dateLabel(item.modifiedTime);
   const canCreate = active === "calendar" || active === "gmail" || active === "tasks";
 
   return <main className="google-command-centre">
@@ -356,6 +376,32 @@ export default function GoogleCommandCentre() {
       .gcc-form label{display:grid;gap:6px;font-size:var(--fs-xs);font-weight:600;color:var(--gcc-muted)}
       .gcc-form textarea{min-height:110px;resize:vertical;font:inherit}
       .gcc-form input,.gcc-form textarea,.gcc-form select{font:inherit;font-size:var(--fs-sm)}
+      /* Gmail, clean and classy: one panel colour, flat rows, nothing cut */
+      .gcc-detail{background:var(--gcc-panel);margin:0;border:0;border-radius:0;padding:22px 26px}
+      .gcc-content{grid-template-columns:minmax(300px,5fr) minmax(0,7fr)}
+      .gcc-list{padding:4px 0;background:var(--gcc-panel)}
+      .gcc-row{width:100%}
+      .gcc-item{align-items:center;gap:12px;padding:13px 16px;border-radius:0;border-bottom:1px solid color-mix(in srgb,var(--gcc-line) 55%,transparent);overflow:hidden}
+      .gcc-item:hover{background:color-mix(in srgb,var(--gcc-accent) 7%,transparent)}
+      .gcc-item.active{background:var(--gcc-accent-soft);box-shadow:inset 3px 0 0 var(--gcc-accent)}
+      .gcc-item b{font-size:14px}
+      .gcc-item small{font-size:12.5px;line-height:1.5;-webkit-line-clamp:2;overflow:hidden}
+      .gcc-mail-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;background:linear-gradient(145deg,var(--gcc-accent-soft),var(--gcc-panel));border:1px solid var(--gcc-line);color:var(--gcc-accent-strong)}
+      .gcc-mail-avatar-lg{width:44px;height:44px;flex-basis:44px}
+      .gcc-mail-date{align-self:flex-start;padding-top:2px}
+      .gcc-mail-subject{font-size:20px!important;line-height:1.35;margin:0 0 16px;overflow-wrap:anywhere}
+      .gcc-mail-head{display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--gcc-line)}
+      .gcc-mail-who{flex:1;min-width:0;display:grid;gap:1px}
+      .gcc-mail-who b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .gcc-mail-who small{color:var(--gcc-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .gcc-mail-when{color:var(--gcc-muted);font-size:12px;white-space:nowrap}
+      .gcc-message-body{border-top:0;margin-top:0;padding:18px 2px 8px;max-height:none;overflow:visible;font-size:14.5px;line-height:1.8}
+      .gcc-reply-card{margin-top:18px;border:1px solid var(--gcc-line);border-radius:16px;padding:14px 16px;background:var(--gcc-card)}
+      .gcc-reply-card label{display:grid;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gcc-muted)}
+      .gcc-reply-card textarea{min-height:96px;resize:vertical;border-radius:12px;background:var(--gcc-panel);font-size:14.5px;text-transform:none;letter-spacing:0}
+      .gcc-reply-card .gcc-actions{margin-top:10px;justify-content:flex-end}
+      @media(max-width:900px){.gcc-detail{padding:18px 16px;border-top:1px solid var(--gcc-line)}.gcc-list{max-height:38dvh}}
+
     `}</style>
     {!showAppPicker && <header className="gcc-top">
       <div className="gcc-heading"><div className="gcc-mark"><current.icon size={20}/></div><div><h1>Google Connect</h1><p>{current.label + " · Google account"}</p></div></div>
@@ -399,8 +445,8 @@ export default function GoogleCommandCentre() {
               const isDone = active === "tasks" && item.status === "completed";
               return <div key={item.id ?? index} className="gcc-row">
                 <button className={"gcc-item gcc-flex " + (selected?.id === item.id ? "active" : "")} onClick={() => void openItem(item)}>
-                  {active === "tasks" ? <span className="gcc-pill">{isDone ? "Done" : "Open"}</span> : active === "calendar" ? <Clock3 size={15} className="gcc-icon-dim"/> : active === "gmail" ? <Mail size={15} className="gcc-icon-dim"/> : active === "contacts" ? <Contact size={15} className="gcc-icon-dim"/> : <FileText size={15} className="gcc-icon-dim"/>}
-                  <span className="gcc-item-main"><b className={isDone ? "gcc-done-line" : undefined}>{active === "gmail" ? (String(item.from || "Unknown sender").replace(/<[^>]+>/, "").replace(/"/g, "").trim() || "Unknown sender") : title}</b><small>{active === "gmail" ? <><span className="gcc-subject">{title}</span>{subtitle ? " · " + subtitle : ""}</> : subtitle}</small></span>{active === "gmail" && <span className="gcc-mail-date">{item.internalDate ? new Date(Number(item.internalDate)).toLocaleDateString("en-IN",{day:"numeric",month:"short"}) : ""}</span>}
+                  {active === "tasks" ? <span className="gcc-pill">{isDone ? "Done" : "Open"}</span> : active === "calendar" ? <Clock3 size={15} className="gcc-icon-dim"/> : active === "gmail" ? <span className="gcc-mail-avatar" aria-hidden="true">{senderParts(item.from).name.slice(0, 1).toUpperCase()}</span> : active === "contacts" ? <Contact size={15} className="gcc-icon-dim"/> : <FileText size={15} className="gcc-icon-dim"/>}
+                  <span className="gcc-item-main"><b className={isDone ? "gcc-done-line" : undefined}>{active === "gmail" ? senderParts(item.from).name : title}</b><small>{active === "gmail" ? <><span className="gcc-subject">{cleanText(title)}</span>{subtitle ? " · " + subtitle : ""}</> : subtitle}</small></span>{active === "gmail" && <span className="gcc-mail-date">{item.internalDate ? new Date(Number(item.internalDate)).toLocaleDateString("en-IN",{day:"numeric",month:"short"}) : ""}</span>}
                 </button>
                 {active === "tasks" && <button className="gcc-btn gcc-btn-icon" aria-label={isDone ? "Reopen task" : "Complete task"} onClick={() => void completeTask(item)}><Check size={14}/></button>}
               </div>;
@@ -413,8 +459,23 @@ export default function GoogleCommandCentre() {
                 {active === "gmail" ? <><label>To<input className="gcc-input" type="email" value={form.to} onChange={e => setForm(v => ({ ...v, to: e.target.value }))}/></label><label>Subject<input className="gcc-input" value={form.subject} onChange={e => setForm(v => ({ ...v, subject: e.target.value }))}/></label><label>Message<textarea className="gcc-input" value={form.message} onChange={e => setForm(v => ({ ...v, message: e.target.value }))}/></label></> : active === "calendar" ? <><label>Event title<input className="gcc-input" value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))}/></label><label className="gcc-row gcc-row-gap"><input type="checkbox" checked={allDay} onChange={e => { const enabled = e.target.checked; setAllDay(enabled); setForm(v => ({ ...v, start: enabled ? v.start.slice(0,10) : v.start ? v.start.slice(0,10) + "T09:00" : "", end: enabled ? v.end.slice(0,10) : v.end ? v.end.slice(0,10) + "T10:00" : "" })); }}/> All-day event</label><label>Starts{allDay ? <DatePicker ariaLabel="Event start date" value={form.start} onChange={v => setForm(f => ({ ...f, start: v }))}/> : <DateTimePicker ariaLabel="Event start" value={form.start} onChange={v => setForm(f => ({ ...f, start: v }))}/>}</label><label>Ends{allDay ? <DatePicker ariaLabel="Event end date" value={form.end} onChange={v => setForm(f => ({ ...f, end: v }))}/> : <DateTimePicker ariaLabel="Event end" value={form.end} onChange={v => setForm(f => ({ ...f, end: v }))}/>}</label><label>Location (optional)<input className="gcc-input" value={form.location} onChange={e => setForm(v => ({ ...v, location: e.target.value }))}/></label></> : <><label>Task title<input className="gcc-input" value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))}/></label><label>Due date (optional)<DatePicker ariaLabel="Due date" value={form.due} onChange={v => setForm(f => ({ ...f, due: v }))}/></label><label>Task list<select className="gcc-input" value={taskListId} onChange={e => void changeTaskList(e.target.value)}>{taskLists.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}</select></label></>}
                 <div className="gcc-actions"><button className="gcc-btn gcc-btn-accent" disabled={loading} onClick={() => void submit()}><Send size={13}/>{active === "gmail" ? "Send" : "Save"}</button><button className="gcc-btn" onClick={() => setShowComposer(false)}><X size={13}/> Cancel</button></div>
               </div>
-            </> : detail ? <><h3>{detail.subject ?? detail.summary ?? detail.name ?? detail.title ?? titleOf(detail)}</h3><div className="gcc-detail-meta">{detail.from ?? detail.date ?? dateLabel(detail.start?.dateTime ?? detail.modifiedTime)}</div>
-                {active === "gmail" ? <><div className="gcc-mail-meta"><p><b>From:</b> {detail.from}</p><p><b>To:</b> {detail.to}</p></div><div className="gcc-message-body">{detail.body}</div><div className="gcc-form"><label>Reply<textarea className="gcc-input" value={form.message} onChange={e => setForm(v => ({ ...v, message: e.target.value }))}/></label><button className="gcc-btn" disabled={loading || !form.message.trim()} onClick={() => void reply()}><Send size={13}/> Reply</button></div></> : active === "calendar" ? <><p>{detail.location ?? "No location"}</p><p>{dateLabel(detail.start?.dateTime ?? detail.start?.date)} – {dateLabel(detail.end?.dateTime ?? detail.end?.date)}</p><button className="gcc-btn" onClick={() => { const local = (v?: string) => v ? new Date(v).toISOString().slice(0,16) : ""; setEditingId(detail.id); setAllDay(Boolean(detail.start?.date && !detail.start?.dateTime)); setForm(v => ({ ...v, title: detail.summary ?? "", location: detail.location ?? "", start: detail.start?.date ?? local(detail.start?.dateTime), end: detail.end?.date ?? local(detail.end?.dateTime) })); setShowComposer(true); }}>Edit event</button></> : active === "docs" ? <><p>{detail.body || "This document is empty."}</p><a href={"https://docs.google.com/document/d/" + detail.documentId + "/edit"} target="_blank" rel="noreferrer" className="gcc-open-link">Open in Google Docs <ExternalLink size={12}/></a></> : active === "sheets" ? <><p>{detail.properties?.title}</p>{detail.sheets?.[0]?.data?.[0]?.rowData && <div className="gcc-sheet-scroll"><table className="gcc-sheet-table"><tbody>{detail.sheets[0].data[0].rowData.map((row: Item, ri: number) => <tr key={ri}>{(row.values ?? []).map((cell: Item, ci: number) => <td key={ci} className="gcc-sheet-cell">{cell.formattedValue ?? ""}</td>)}</tr>)}</tbody></table></div>}<a href={"https://docs.google.com/spreadsheets/d/" + detail.spreadsheetId + "/edit"} target="_blank" rel="noreferrer" className="gcc-open-link">Open spreadsheet <ExternalLink size={12}/></a></> : active === "drive" ? <><p>{detail.description || detail.mimeType}</p><p className="gcc-muted">Modified {dateLabel(detail.modifiedTime)}</p>{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("image/") && <Image alt={detail.name} src={"data:" + detail.preview.mimeType + ";base64," + detail.preview.contentBase64} width={640} height={360} unoptimized className="gcc-drive-img"/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("application/pdf") && <PdfPreview contentBase64={detail.preview.contentBase64}/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("text/") && <pre className="gcc-text-preview">{decodeBody(detail.preview.contentBase64)}</pre>}{detail.webViewLink && <a href={detail.webViewLink} target="_blank" rel="noreferrer" className="gcc-open-link">Open in Google Drive <ExternalLink size={12}/></a>}</> : <p>{detail.location ?? detail.description ?? detail.notes ?? " "}</p>}</>
+            </> : detail ? <>{active === "gmail" ? <>
+                <h3 className="gcc-mail-subject">{cleanText(detail.subject ?? "(no subject)")}</h3>
+                <div className="gcc-mail-head">
+                  <span className="gcc-mail-avatar gcc-mail-avatar-lg" aria-hidden="true">{senderParts(detail.from).name.slice(0, 1).toUpperCase()}</span>
+                  <span className="gcc-mail-who">
+                    <b>{senderParts(detail.from).name}</b>
+                    <small>{senderParts(detail.from).email}{detail.to ? "  ·  to " + senderParts(detail.to).name : ""}</small>
+                  </span>
+                  <time className="gcc-mail-when">{detail.date ? new Date(detail.date).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""}</time>
+                </div>
+                <div className="gcc-message-body">{cleanMailBody(detail.body) || "This email has no readable text."}</div>
+                <div className="gcc-reply-card">
+                  <label>Reply<textarea className="gcc-input" placeholder="Write a reply…" value={form.message} onChange={e => setForm(v => ({ ...v, message: e.target.value }))}/></label>
+                  <div className="gcc-actions"><button className="gcc-btn gcc-btn-accent" disabled={loading || !form.message.trim()} onClick={() => void reply()}><Send size={13}/> Send reply</button></div>
+                </div>
+              </> : <><h3>{detail.subject ?? detail.summary ?? detail.name ?? detail.title ?? titleOf(detail)}</h3><div className="gcc-detail-meta">{detail.from ?? detail.date ?? dateLabel(detail.start?.dateTime ?? detail.modifiedTime)}</div>
+                { active === "calendar" ? <><p>{detail.location ?? "No location"}</p><p>{dateLabel(detail.start?.dateTime ?? detail.start?.date)} – {dateLabel(detail.end?.dateTime ?? detail.end?.date)}</p><button className="gcc-btn" onClick={() => { const local = (v?: string) => v ? new Date(v).toISOString().slice(0,16) : ""; setEditingId(detail.id); setAllDay(Boolean(detail.start?.date && !detail.start?.dateTime)); setForm(v => ({ ...v, title: detail.summary ?? "", location: detail.location ?? "", start: detail.start?.date ?? local(detail.start?.dateTime), end: detail.end?.date ?? local(detail.end?.dateTime) })); setShowComposer(true); }}>Edit event</button></> : active === "docs" ? <><p>{detail.body || "This document is empty."}</p><a href={"https://docs.google.com/document/d/" + detail.documentId + "/edit"} target="_blank" rel="noreferrer" className="gcc-open-link">Open in Google Docs <ExternalLink size={12}/></a></> : active === "sheets" ? <><p>{detail.properties?.title}</p>{detail.sheets?.[0]?.data?.[0]?.rowData && <div className="gcc-sheet-scroll"><table className="gcc-sheet-table"><tbody>{detail.sheets[0].data[0].rowData.map((row: Item, ri: number) => <tr key={ri}>{(row.values ?? []).map((cell: Item, ci: number) => <td key={ci} className="gcc-sheet-cell">{cell.formattedValue ?? ""}</td>)}</tr>)}</tbody></table></div>}<a href={"https://docs.google.com/spreadsheets/d/" + detail.spreadsheetId + "/edit"} target="_blank" rel="noreferrer" className="gcc-open-link">Open spreadsheet <ExternalLink size={12}/></a></> : active === "drive" ? <><p>{detail.description || detail.mimeType}</p><p className="gcc-muted">Modified {dateLabel(detail.modifiedTime)}</p>{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("image/") && <Image alt={detail.name} src={"data:" + detail.preview.mimeType + ";base64," + detail.preview.contentBase64} width={640} height={360} unoptimized className="gcc-drive-img"/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("application/pdf") && <PdfPreview contentBase64={detail.preview.contentBase64}/>}{detail.preview?.contentBase64 && detail.preview.mimeType?.startsWith("text/") && <pre className="gcc-text-preview">{decodeBody(detail.preview.contentBase64)}</pre>}{detail.webViewLink && <a href={detail.webViewLink} target="_blank" rel="noreferrer" className="gcc-open-link">Open in Google Drive <ExternalLink size={12}/></a>}</> : <p>{detail.location ?? detail.description ?? detail.notes ?? " "}</p>}</>}</>
               : selected ? <><h3>{titleOf(selected)}</h3><div className="gcc-detail-meta">{subtitleOf(selected)}</div><p>{selected.description ?? selected.location ?? selected.notes ?? selected.snippet ?? "Select an item to see its details."}</p>{active === "calendar" && <>{selected.htmlLink && <a href={selected.htmlLink} target="_blank" rel="noreferrer" className="gcc-open-link">Open in Calendar <ExternalLink size={12}/></a>}<div className="gcc-mt"><button className="gcc-btn" onClick={() => { const local = (v?: string) => v ? new Date(v).toISOString().slice(0,16) : ""; setEditingId(selected.id); setAllDay(Boolean(selected.start?.date && !selected.start?.dateTime)); setForm(v => ({ ...v, title: selected.summary ?? "", location: selected.location ?? "", start: selected.start?.date ?? local(selected.start?.dateTime), end: selected.end?.date ?? local(selected.end?.dateTime) })); setShowComposer(true); }}>Edit event</button></div></>}</>
               : <div className="gcc-empty gcc-empty-pad">Select an item to view details{canCreate ? ", or create something new." : "."}</div>}
           </div>

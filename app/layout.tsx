@@ -32,7 +32,7 @@ export default async function RootLayout({
   // Apply the saved theme before first paint so there is no theme flash.
   // Mirrors readTheme()/applyTheme() in lib/theme.ts; colours are unchanged.
   const themeScript = "(function(){try{var r=document.documentElement;"
-    + "r.dataset.variant=localStorage.getItem('prysm-theme-variant')==='sage'?'sage':'ivory';"
+    + "var v=localStorage.getItem('prysm-theme-variant');r.dataset.variant=['ivory','sage','dawn','mist','rose','ocean'].indexOf(v)>-1?v:'ivory';"
     + "r.dataset.theme=localStorage.getItem('prysm-theme')==='dark'?'dark':'light';"
     + "}catch(e){}})();";
 

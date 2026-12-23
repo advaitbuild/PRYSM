@@ -14,7 +14,16 @@ import {
 } from "@/lib/chat";
 
 const EMOJIS = ["❤️", "😂", "👍", "🙏", "😮", "😢"];
-const PICKER_EMOJIS = ["😀","😂","🥰","😍","😘","😎","🤔","😴","😭","😡","👍","👎","🙏","👏","🔥","❤️","💯","🎉","🌿","☕","🍕","🚗","🏠","📱","💡","✅","⭐","🌙","☀️","🎵","📸","✈️"];
+const EMOJI_GROUPS: Array<{ label: string; emojis: string }> = [
+  { label: "Smileys", emojis: "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾" },
+  { label: "People", emojis: "👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 💋 🩸 👶 👧 🧒 👦 👩 🧑 👨 👵 🧓 👴 👮 🕵️ 💂 🥷 👷 🤴 👸 👳 👲 🧕 🤵 👰 🤰 🤱 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟" },
+  { label: "Hearts & symbols", emojis: "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ☮️ ✝️ ☪️ 🕉️ ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ 🆔 ⚛️ 🉑 ☢️ ☣️ 📴 📳 🈶 🈚 🈸 🈺 🈷️ ✴️ 🆚 💮 🉐 ㊙️ ㊗️ 🈴 🈵 🈹 🈲 🅰️ 🅱️ 🆎 🆑 🅾️ 🆘 ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨️ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼️ ⁉️ 🔅 🔆 〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✅ 🈯 💹 ❇️ ✳️ ❎ 🌐 💠 Ⓜ️ 🌀 💤 🏧 🚾 ♿ 🅿️ 🛗 🈳 🈂️ 🛂 🛃 🛄 🛅 🚹 🚺 🚼 ⚧️ 🚻 🚮 🎦 📶 🈁 🔣 ℹ️ 🔤 🔡 🔠 🆖 🆗 🆙 🆒 🆕 🆓 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔢 #️⃣ *️⃣ ⏏️ ▶️ ⏸️ ⏯️ ⏹️ ⏺️ ⏭️ ⏮️ ⏩ ⏪ ⏫ ⏬ ◀️ 🔼 🔽 ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↘️ ↙️ ↖️ ↕️ ↔️ ↪️ ↩️ ⤴️ ⤵️ 🔀 🔁 🔂 🔄 🔃 🎵 🎶 ➕ ➖ ➗ ✖️ ♾️ 💲 💱 ™️ ©️ ®️ 〰️ ➰ ➿ 🔚 🔙 🔛 🔝 🔜 ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔺 🔻 🔸 🔹 🔶 🔷 🔳 🔲 ▪️ ▫️ ◾ ◽ ◼️ ◻️ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🟫 🔈 🔇 🔉 🔊 🔔 🔕 📣 📢 💬 💭 🗯️ ♠️ ♣️ ♥️ ♦️ 🃏 🀄 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙 🕚 🕛" },
+  { label: "Animals & nature", emojis: "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🐣 🐥 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳 🦟 🦗 🕷️ 🕸️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🦧 🦣 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐕‍🦺 🐈 🐈‍⬛ 🪶 🐓 🦃 🦤 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡 🦫 🦦 🦥 🐁 🐀 🐿️ 🦔 🌵 🎄 🌲 🌳 🌴 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🍄 🐚 🪨 🌾 💐 🌷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐ 🌟 ✨ ⚡ ☄️ 💥 🔥 🌪️ 🌈 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 💧 💦 ☔ ☂️ 🌊 🌫️" },
+  { label: "Food & drink", emojis: "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🦴 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 🫖 ☕ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊 🥄 🍴 🍽️ 🥣 🥡 🥢 🧂" },
+  { label: "Activities", emojis: "⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🪂 🏋️ 🤼 🤸 ⛹️ 🤺 🤾 🏌️ 🏇 🧘 🏄 🏊 🤽 🚣 🧗 🚵 🚴 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🎲 ♟️ 🎯 🎳 🎮 🎰 🧩" },
+  { label: "Travel & places", emojis: "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🦽 🦼 🛴 🚲 🛵 🏍️ 🛺 🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈️ 🛫 🛬 🛩️ 💺 🛰️ 🚀 🛸 🚁 🛶 ⛵ 🚤 🛥️ 🛳️ ⛴️ 🚢 ⚓ 🪝 ⛽ 🚧 🚦 🚥 🗺️ 🗿 🗽 🗼 🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲ ⛱️ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ ⛺ 🏠 🏡 🏘️ 🏚️ 🏗️ 🏭 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪ 🕌 🕍 🛕 🕋 ⛩️ 🛤️ 🛣️ 🗾 🎑 🏞️ 🌅 🌄 🌠 🎇 🎆 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁" },
+  { label: "Objects", emojis: "⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 🕹️ 🗜️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️ 📟 📠 📺 📻 🎙️ 🎚️ 🎛️ 🧭 ⏱️ ⏲️ ⏰ 🕰️ ⌛ ⏳ 📡 🔋 🔌 💡 🔦 🕯️ 🪔 🧯 🛢️ 💸 💵 💴 💶 💷 🪙 💰 💳 💎 ⚖️ 🪜 🧰 🔧 🔨 ⚒️ 🛠️ ⛏️ 🪛 🔩 ⚙️ 🪤 🧱 ⛓️ 🧲 🔫 💣 🧨 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🪦 ⚱️ 🏺 🔮 📿 🧿 💈 ⚗️ 🔭 🔬 🕳️ 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🪠 🧺 🧻 🚽 🚰 🚿 🛁 🛀 🧼 🪥 🪒 🧽 🪣 🧴 🛎️ 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🛌 🧸 🪆 🖼️ 🪞 🪟 🛍️ 🛒 🎁 🎈 🎏 🎀 🪄 🪅 🎊 🎉 🎎 🏮 🎐 🧧 ✉️ 📩 📨 📧 💌 📥 📤 📦 🏷️ 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📆 📅 🗑️ 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️ 🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️ ✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓" },
+];
 type Filter = "all" | "archived" | "starred";
 
 function Markdown({ text }: { text: string }) {
@@ -118,6 +127,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [rowMenuFor, setRowMenuFor] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [emojiQuery, setEmojiQuery] = useState("");
   const [headerMenu, setHeaderMenu] = useState(false);
   const [msgMenuAnchor, setMsgMenuAnchor] = useState<MenuAnchor | null>(null);
   const [rowMenuAnchor, setRowMenuAnchor] = useState<MenuAnchor | null>(null);
@@ -384,7 +394,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         const { data, error } = await supabase.rpc("edit_chat_message", { msg: editing.id, new_body: body });
         if (error) throw error;
         setMessages(prev => prev.map(m => m.id === editing.id ? (data as ChatMessage) : m));
-        setEditing(null); setDraft("");
+        setEditing(null); setDraft(""); setEmojiOpen(false);
       } else {
         const { data, error } = await supabase.rpc("send_chat_message", {
           conv: activeId, msg_body: body, reply: replyTo?.id || null, is_forwarded: false,
@@ -395,7 +405,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         const msg = data as ChatMessage;
         setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
         setLastMessages(prev => ({ ...prev, [activeId]: msg }));
-        setDraft(""); setReplyTo(null);
+        setDraft(""); setReplyTo(null); setEmojiOpen(false);
       }
     } catch (e) {
       notify(e instanceof Error && e.message.includes("rate") ? "Slow down a little — too many messages." : "Message could not be sent.");
@@ -564,13 +574,14 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
             </button>
           ))}
         </div>
-        {filter === "all" && conversations.some(c => myMember(c.id)?.archived) && (
-          <button className="chat-archived-row" onClick={() => setFilter("archived")}>
-            <Archive size={16} /> Archived
-            <span>{conversations.filter(c => myMember(c.id)?.archived).length}</span>
-          </button>
-        )}
         <div className="chat-rows">
+          {filter === "all" && conversations.some(c => myMember(c.id)?.archived) && (
+            <button className="chat-archived-row" onClick={() => setFilter("archived")}>
+              <span className="chat-archived-icon"><Archive size={17} /></span>
+              <span className="chat-archived-label">Archived</span>
+              <span className="chat-archived-count">{conversations.filter(c => myMember(c.id)?.archived).length}</span>
+            </button>
+          )}
           {filter === "starred" ? (
             starredMessages.length ? starredMessages.map(m => (
               <button key={m.id} className="chat-row" onClick={() => setActiveId(m.conversation_id)}>
@@ -586,7 +597,10 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                 <button className="chat-row" onClick={() => setActiveId(conv.id)}>
                   <span className="chat-avatar">{conv.kind === "group" ? <Users size={16} /> : titleOf(conv).slice(0, 1).toUpperCase()}</span>
                   <span className="chat-row-main">
-                    <b>{titleOf(conv)}{mine?.muted ? <VolumeX size={12} /> : null}{mine?.pinned ? <Pin size={12} /> : null}</b>
+                    <b><span className="chat-row-name">{titleOf(conv)}</span>
+                      {mine?.pinned ? <span className="chat-state-chip" title="Pinned"><Pin size={11} /> Pinned</span> : null}
+                      {mine?.muted ? <span className="chat-state-chip" title="Muted"><VolumeX size={11} /> Muted</span> : null}
+                    </b>
                     <small>{mine?.draft ? <em>Draft: {mine.draft}</em>
                       : last ? (last.body || last.attachment_name || "Attachment")
                       : "Say hello"}</small>
@@ -629,7 +643,9 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                   )}
               </div>
             );
-          }) : (
+          }) : filter === "all" && conversations.some(c => myMember(c.id)?.archived) ? (
+            <p className="chat-empty">Everything else is archived. Tap Archived above to see it.</p>
+          ) : (
             <p className="chat-empty">{filter === "archived" ? "Nothing archived." : "No conversations yet. Start one with the + above."}</p>
           )}
         </div>
@@ -770,10 +786,30 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
             )}
             {emojiOpen && (
               <div className="chat-emoji-picker" role="dialog" aria-label="Emoji picker">
-                {PICKER_EMOJIS.map(e => (
-                  <button key={e} type="button" aria-label={`Add ${e}`}
-                    onClick={() => onDraftChange(draft + e)}>{e}</button>
-                ))}
+                <div className="chat-emoji-search">
+                  <Search size={14} />
+                  <input value={emojiQuery} onChange={e => setEmojiQuery(e.target.value)}
+                    placeholder="Search emoji groups — smileys, food, travel…"
+                    aria-label="Search emoji groups"
+                    onKeyDown={e => { if (e.key === "Escape") setEmojiOpen(false); }} />
+                  <button type="button" aria-label="Close emoji picker" onClick={() => setEmojiOpen(false)}><X size={15} /></button>
+                </div>
+                <div className="chat-emoji-scroll">
+                  {EMOJI_GROUPS.filter(g => !emojiQuery.trim() || g.label.toLowerCase().includes(emojiQuery.trim().toLowerCase())).map(g => (
+                    <div key={g.label} className="chat-emoji-group">
+                      <small>{g.label}</small>
+                      <div className="chat-emoji-grid">
+                        {g.emojis.split(" ").filter(Boolean).map((e, i) => (
+                          <button key={g.label + i} type="button" aria-label={`Add ${e}`}
+                            onClick={() => onDraftChange(draft + e)}>{e}</button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  {EMOJI_GROUPS.every(g => emojiQuery.trim() && !g.label.toLowerCase().includes(emojiQuery.trim().toLowerCase())) && (
+                    <p className="chat-empty">No emoji group matches. Try smileys, food or travel.</p>
+                  )}
+                </div>
               </div>
             )}
             <form className="chat-composer" onSubmit={e => { e.preventDefault(); void send(); }}>

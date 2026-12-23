@@ -477,3 +477,10 @@ test("recently played validates in backups", () => {
   });
   assert.equal(legacy.ok, true);
 });
+
+test("soft gradient themes validate in backups, unknown themes do not", () => {
+  for (const variant of ["ivory", "sage", "dawn", "mist", "rose", "ocean"]) {
+    assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), theme: { variant, mode: "dark", chosenAt: 1 } }).ok, true, variant);
+  }
+  assert.equal(validateWorkspaceBackup({ ...baseWorkspace(), theme: { variant: "neon", mode: "dark" } }).ok, false);
+});

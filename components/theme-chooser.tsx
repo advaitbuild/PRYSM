@@ -22,10 +22,7 @@ export function ThemeChooser({ firstName, accountChoice, resolved }: {
   resolved: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [previewMode, setPreviewMode] = useState<Record<ThemeVariant, ThemeMode>>({
-    ivory: "light",
-    sage: "light",
-  });
+  const [previewMode, setPreviewMode] = useState<Record<"ivory" | "sage", ThemeMode>>({ ivory: "light", sage: "light" });
   const [current, setCurrent] = useState<ThemeVariant>("ivory");
 
   useEffect(() => {
@@ -46,7 +43,7 @@ export function ThemeChooser({ firstName, accountChoice, resolved }: {
 
   if (!open) return null;
 
-  const choose = (variant: ThemeVariant) => {
+  const choose = (variant: "ivory" | "sage") => {
     saveTheme(variant, previewMode[variant]);
     setCurrent(variant);
     setOpen(false);
@@ -70,10 +67,10 @@ export function ThemeChooser({ firstName, accountChoice, resolved }: {
           <span>Which one would you like to use?</span>
         </h2>
         <p className="theme-chooser-sub">
-          Both come in light and dark. You can switch anytime from the Appearance menu.
+          Both come in light and dark. More soft gradient themes live in Settings. Light and dark are in your account menu.
         </p>
         <div className="theme-chooser-grid">
-          {THEME_VARIANTS.map((variant) => {
+          {THEME_VARIANTS.filter((v): v is typeof v & { id: "ivory" | "sage" } => v.id === "ivory" || v.id === "sage").map((variant) => {
             const mode = previewMode[variant.id];
             return (
               <article

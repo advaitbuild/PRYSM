@@ -47,10 +47,12 @@ export function ChatSettings() {
 
   if (!ready || !profile) {
     return (
-      <section className="settings-card" style={{ marginTop: 14 }}>
-        <div className="settings-icon"><MessageCircle size={19} /></div>
-        <b>Chat</b>
-        <p>Chat privacy and quiet hours will appear here once Chat setup is complete.</p>
+      <section className="settings-card chat-settings-card">
+        <div className="chat-settings-head">
+          <div className="settings-icon"><MessageCircle size={19} /></div>
+          <div><b>Chat privacy</b>
+          <p>Chat privacy and quiet hours will appear here once Chat setup is complete.</p></div>
+        </div>
       </section>
     );
   }
@@ -64,12 +66,14 @@ export function ChatSettings() {
   );
 
   return (
-    <section className="settings-card" style={{ marginTop: 14 }}>
-      <div className="settings-icon"><MessageCircle size={19} /></div>
-      <b>Chat</b>
-      <p>Private by design. Change only what you want.</p>
+    <section className="settings-card chat-settings-card">
+      <div className="chat-settings-head">
+        <div className="settings-icon"><MessageCircle size={19} /></div>
+        <div><b>Chat privacy</b>
+        <p>Private by design. Change only what you want — everything saves instantly.</p></div>
+      </div>
       {toggle("Let people find me", "On from the start, by exact email or phone only. Turn it off and nobody can find you this way.",
-        profile.findable, v => void save({ findable: v }))}
+        profile.findable, v => void save({ findable: v, findable_chosen: true }))}
       {toggle("Read receipts", "When off, others see delivered — never seen.",
         profile.read_receipts, v => void save({ read_receipts: v }))}
       {toggle("Quiet hours", "Chat stays silent in your set hours. No buzzing at night.",
@@ -97,7 +101,7 @@ export function ChatSettings() {
         <small>Only used so people who already know it can find you, and only while “Let people find me” is on. It is never shown.</small>
       </label>
       <p className="chat-privacy-note">Always private: no online, no last-seen, no exploring, no suggestions. Your email and number are never shown.</p>
-      {note && <p role="status">{note}</p>}
+      {note && <p className="chat-settings-note" role="status">{note}</p>}
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { validateWorkspaceBackup } from "@/lib/backup-validation";
 import GoogleIntegrations from "@/components/google-integrations";
 import { HomeLayoutSettings } from "@/components/home-layout-settings";
 import { ChatSettings } from "@/components/chat-settings";
+import { ThemeSettings } from "@/components/theme-settings";
 
 type Status = { status: string; integrations: { supabase: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
@@ -208,6 +209,7 @@ export default function SettingsPage() {
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
   <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
   <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
+  <ThemeSettings />
   <HomeLayoutSettings />
   <ChatSettings />
   <GoogleIntegrations />
