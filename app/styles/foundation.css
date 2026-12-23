@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;font:var(--fs-md)/1.55 var(--sans)}
-button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
+button:not(:where([data-slot])),input:not(:where([data-slot])),textarea:not(:where([data-slot])),select:not(:where([data-slot])){font:inherit}button:not(:where([data-slot])){color:inherit;cursor:pointer}
 .sidebar{width:252px;flex-shrink:0;border-right:1px solid var(--line);padding:27px 18px 18px;display:flex;flex-direction:column;background:#fbfbfd}
 .brand{height:34px;display:flex;align-items:center;padding:0 8px;font-size:var(--fs-md);font-weight:600;letter-spacing:.12em}
 .beta{font-size:var(--fs-xs);letter-spacing:.12em;color:#6e6e73;border:1px solid #d2d2d7;padding:3px 5px;border-radius:4px}
@@ -468,7 +468,7 @@ html[data-theme="dark"] body,html[data-theme="dark"] .app-shell,html[data-theme=
 html[data-theme="dark"] .sidebar,html[data-theme="dark"] .topbar,html[data-theme="dark"] .surface,html[data-theme="dark"] .metric-card,html[data-theme="dark"] .settings-card,html[data-theme="dark"] .auth-card,html[data-theme="dark"] .dialog,html[data-theme="dark"] .command-box,html[data-theme="dark"] .account-menu,html[data-theme="dark"] .notification-dialog{background:var(--panel);color:var(--text);border-color:var(--line)}
 html[data-theme="dark"] .brand,html[data-theme="dark"] .crumbs strong,html[data-theme="dark"] .nav-link.selected,html[data-theme="dark"] .nav-link:hover,html[data-theme="dark"] .surface h3,html[data-theme="dark"] .surface b,html[data-theme="dark"] .settings-card b,html[data-theme="dark"] .account-menu-user b{color:var(--text)}
 html[data-theme="dark"] .nav-link:hover,html[data-theme="dark"] .nav-link.selected,html[data-theme="dark"] .workspace-switch,html[data-theme="dark"] .spend-cats div,html[data-theme="dark"] .reminder-mark,html[data-theme="dark"] .goal-progress,html[data-theme="dark"] .notification-empty-icon{background:#292a30}
-html[data-theme="dark"] input,html[data-theme="dark"] textarea,html[data-theme="dark"] select,html[data-theme="dark"] .global-search,html[data-theme="dark"] .auth-form input,html[data-theme="dark"] .settings-payment-form input,html[data-theme="dark"] .settings-payment-form select{background:#15161a;color:var(--text);border-color:var(--line)}
+html[data-theme="dark"] input:not(:where([data-slot])),html[data-theme="dark"] textarea:not(:where([data-slot])),html[data-theme="dark"] select:not(:where([data-slot])),html[data-theme="dark"] .global-search,html[data-theme="dark"] .auth-form input,html[data-theme="dark"] .settings-payment-form input,html[data-theme="dark"] .settings-payment-form select{background:#15161a;color:var(--text);border-color:var(--line)}
 html[data-theme="dark"] .account-menu>button,html[data-theme="dark"] .command-item,html[data-theme="dark"] .settings-link,html[data-theme="dark"] .outline-button{color:var(--text)}
 html[data-theme="dark"] .account-menu>button:hover,html[data-theme="dark"] .command-item:hover,html[data-theme="dark"] .outline-button:hover{background:#2a2b31}
 html[data-theme="dark"] .primary-button,html[data-theme="dark"] .auth-submit,html[data-theme="dark"] .settings-signout{background:#f2f2f4;color:#17181b;border-color:#f2f2f4}

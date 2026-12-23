@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./styles/spaceui.css";
 /* PRYSM global styles, split into modules. Import order IS the cascade
    order of the original single file — keep it exactly as below. */
 @import "./styles/foundation.css";

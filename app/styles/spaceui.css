@@ -1,0 +1,58 @@
+/* Space UI theme, mapped onto PRYSM's own variables.
+   Space UI names are prefixed --sui-* so --accent / --muted stay untouched. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root, html[data-variant] {
+  --sui-background: var(--bg);
+  --sui-foreground: var(--text);
+  --sui-card: var(--panel);
+  --sui-popover: var(--panel);
+  --sui-primary: var(--accent-strong);
+  --sui-primary-foreground: var(--bg);
+  --sui-secondary: var(--surface-hover);
+  --sui-muted: var(--surface-hover);
+  --sui-muted-foreground: var(--muted);
+  --sui-accent: var(--accent-soft);
+  --sui-accent-foreground: var(--accent-strong);
+  --sui-border: var(--line);
+  --sui-ring: var(--accent);
+}
+
+@theme inline {
+  /* PRYSM sets --spacing: 20px for its own layout; keep Tailwind sizing separate. */
+  --spacing: 0.25rem;
+  --color-background: var(--sui-background);
+  --color-foreground: var(--sui-foreground);
+  --color-card: var(--sui-card);
+  --color-card-foreground: var(--sui-foreground);
+  --color-popover: var(--sui-popover);
+  --color-popover-foreground: var(--sui-foreground);
+  --color-primary: var(--sui-primary);
+  --color-primary-foreground: var(--sui-primary-foreground);
+  --color-secondary: var(--sui-secondary);
+  --color-secondary-foreground: var(--sui-foreground);
+  --color-muted: var(--sui-muted);
+  --color-muted-foreground: var(--sui-muted-foreground);
+  --color-accent: var(--sui-accent);
+  --color-accent-foreground: var(--sui-accent-foreground);
+  --color-border: var(--sui-border);
+  --color-input: var(--sui-border);
+  --color-ring: var(--sui-ring);
+  --color-pill-active-bg: var(--sui-accent);
+  --color-sidebar: var(--sui-card);
+  --color-sidebar-foreground: var(--sui-foreground);
+  --color-sidebar-accent: var(--sui-accent);
+  --color-sidebar-accent-foreground: var(--sui-accent-foreground);
+  --color-sidebar-border: var(--sui-border);
+  --color-sidebar-ring: var(--sui-ring);
+  --color-destructive: var(--color-red-600);
+  --color-destructive-foreground: var(--color-red-600);
+  --color-error: var(--color-red-100);
+  --color-error-foreground: var(--color-red-900);
+  --color-info: var(--color-blue-100);
+  --color-info-foreground: var(--color-blue-900);
+  --color-success: var(--color-emerald-100);
+  --color-success-foreground: var(--color-emerald-900);
+  --color-warning: var(--color-amber-100);
+  --color-warning-foreground: var(--color-amber-900);
+}
