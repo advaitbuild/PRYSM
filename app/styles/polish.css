@@ -490,9 +490,9 @@ html[data-variant] .google-home-card{min-height:0;
 .weather-suggestions button b{font-size:var(--fs-sm);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .weather-suggestions button small{font-size:var(--fs-xs);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .weather-suggestions button:hover,.weather-suggestions button.is-highlight{background:var(--surface-hover)}
-.weather-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.weather-actions .weather-updated{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
-.weather-location-action{font-weight:600}
+.weather-actions{display:flex;align-items:center;gap:14px;flex-wrap:nowrap;white-space:nowrap}
+.weather-actions .weather-updated{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:11px;opacity:.75}
+.weather-location-action{font-size:var(--fs-xs);font-weight:600;white-space:nowrap;flex:none}
 .weather-location-action:disabled{opacity:.45;cursor:wait}
 @media(max-width:760px){.weather-popover{right:-64px}}
 

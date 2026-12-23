@@ -82,7 +82,7 @@ button,input,textarea,select{font:inherit}button{color:inherit;cursor:pointer}
 .focus-surface{text-align:center}.focus-tabs{justify-content:center}
 .focus-tabs .focus-tab-active{background:#1d1d1f;color:#fff;border-color:#1d1d1f}.timer-ring{height:220px;flex-direction:column;align-items:center;justify-content:center}.timer-ring small{margin-top:4px}
 .timer-controls{margin-bottom:15px}.focus-surface>p{font-size:var(--fs-xs)}
-.overlay{position:fixed;inset:0;background:rgba(20,20,22,.28);backdrop-filter:blur(12px);z-index:40;display:grid;place-items:center;padding:18px}
+.overlay{position:fixed;inset:0;background:rgba(20,20,22,.18);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:40;display:grid;place-items:center;padding:18px}
 .dialog,.command-box{width:min(440px,100%);border:1px solid #e5e5ea;border-radius:16px;background:#fff;box-shadow:0 25px 90px rgba(0,0,0,.16);padding:23px}.dialog-head h3{font-size:var(--fs-lg);margin:6px 0}
 .dialog>label{display:grid;gap:7px;margin:13px 0;font-size:var(--fs-xs);color:#6e6e73}
 .dialog input,.dialog textarea,.dialog select{width:100%;border:1px solid #d2d2d7;border-radius:8px;background:#fff;color:#1d1d1f;padding:11px;outline:0;font-size:var(--fs-xs)}
@@ -527,7 +527,7 @@ html[data-theme="dark"] .theme-switch{background:#73737e}html[data-theme="dark"]
 
 /* Task deadline reminder popup */
 .task-reminder-hint{display:block;margin-top:5px;color:var(--muted);font-size:var(--fs-xs)}
-.task-reminder-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(9,10,16,.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:task-reminder-fade .2s ease}
+.task-reminder-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(9,10,16,.30);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:task-reminder-fade .2s ease}
 .task-reminder-popup{width:min(100%,420px);padding:28px;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 28px 90px rgba(0,0,0,.24);text-align:center;animation:task-reminder-rise .28s cubic-bezier(.2,.8,.2,1)}
 .task-reminder-symbol{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 17px;border-radius:17px;background:rgba(139,112,255,.13);color:#9478ff}
 .task-reminder-popup h3{margin:9px 0 6px;font-size:var(--fs-xl);letter-spacing:-.01em;overflow-wrap:anywhere}

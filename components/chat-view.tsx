@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive, ArrowLeft, Ban, Check, CheckCheck, CornerUpLeft, FileText, Forward,
-  MessageCircle, MoreHorizontal, Paperclip, Pencil, Pin, Plus, Search, Send,
+  MessageCircle, MoreHorizontal, Pencil, Pin, Plus, Search, Send,
   Star, Trash2, Users, VolumeX, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,7 @@ import {
 } from "@/lib/chat";
 
 const EMOJIS = ["❤️", "😂", "👍", "🙏", "😮", "😢"];
+const PICKER_EMOJIS = ["😀","😂","🥰","😍","😘","😎","🤔","😴","😭","😡","👍","👎","🙏","👏","🔥","❤️","💯","🎉","🌿","☕","🍕","🚗","🏠","📱","💡","✅","⭐","🌙","☀️","🎵","📸","✈️"];
 type Filter = "all" | "archived" | "starred";
 
 function Markdown({ text }: { text: string }) {
@@ -62,6 +63,44 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const [history, setHistory] = useState<{ message: ChatMessage; edits: { body: string; edited_at: string }[] } | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [rowMenuFor, setRowMenuFor] = useState<string | null>(null);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [msgMenuPos, setMsgMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [listWidth, setListWidth] = useState(340);
+
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem("prysm-chat-list-width"));
+    if (saved >= 260 && saved <= 520) setListWidth(saved);
+  }, []);
+
+  function openMsgMenu(event: React.MouseEvent<HTMLButtonElement>, key: string) {
+    if (menuFor === key) { setMenuFor(null); setMsgMenuPos(null); return; }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuW = 190, menuH = 230;
+    const left = Math.max(10, Math.min(rect.right - menuW, window.innerWidth - menuW - 10));
+    const top = rect.bottom + menuH + 10 > window.innerHeight
+      ? Math.max(10, rect.top - menuH - 6)
+      : rect.bottom + 6;
+    setMsgMenuPos({ top, left });
+    setMenuFor(key);
+  }
+
+  function startResize(event: React.PointerEvent) {
+    event.preventDefault();
+    const startX = event.clientX, startW = listWidth;
+    const move = (e: PointerEvent) => {
+      const next = Math.max(260, Math.min(520, startW + e.clientX - startX));
+      setListWidth(next);
+    };
+    const up = (e: PointerEvent) => {
+      const next = Math.max(260, Math.min(520, startW + e.clientX - startX));
+      window.localStorage.setItem("prysm-chat-list-width", String(next));
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
   const [headerMenu, setHeaderMenu] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
@@ -110,7 +149,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     }
     if (convs.length) {
       const { data } = await supabase.from("chat_messages").select("*")
-        .in("conversation_id", convs.map(c => c.id)).order("created_at", { ascending: false }).limit(300);
+        .in("conversation_id", convs.map(c => c.id)).is("deleted_at", null).order("created_at", { ascending: false }).limit(300);
       const last: Record<string, ChatMessage> = {};
       ((data || []) as ChatMessage[]).forEach(m => { if (!last[m.conversation_id]) last[m.conversation_id] = m; });
       setLastMessages(last);
@@ -127,7 +166,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const loadMessages = useCallback(async (conv: string) => {
     if (!supabase) return;
     const { data } = await supabase.from("chat_messages").select("*")
-      .eq("conversation_id", conv).order("created_at", { ascending: false }).limit(200);
+      .eq("conversation_id", conv).is("deleted_at", null).order("created_at", { ascending: false }).limit(200);
     const msgs = ((data || []) as ChatMessage[]).reverse();
     setMessages(msgs);
     if (msgs.length) {
@@ -194,7 +233,11 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages" }, payload => {
         const msg = payload.new as ChatMessage;
-        setMessages(prev => prev.map(m => m.id === msg.id ? msg : m));
+        if (msg.deleted_at) {
+          setMessages(prev => prev.filter(m => m.id !== msg.id));
+          setLastMessages(prev => { const n = { ...prev }; if (n[msg.conversation_id]?.id === msg.id) delete n[msg.conversation_id]; return n; });
+          void loadAll(me);
+        } else setMessages(prev => prev.map(m => m.id === msg.id ? msg : m));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_reactions" }, () => {
         if (activeIdRef.current) void loadMessages(activeIdRef.current);
@@ -336,6 +379,18 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, ...patch } : m));
   }
 
+  async function deleteChat(conv: string) {
+    if (!supabase || !me) return;
+    if (!window.confirm("Delete this chat for you? The other person keeps their copy.")) return;
+    const { data, error } = await supabase.from("chat_members").delete()
+      .eq("conversation_id", conv).eq("user_id", me).select("conversation_id");
+    if (error || !data?.length) { notify("Could not delete this chat yet."); return; }
+    setMembers(prev => prev.filter(m => !(m.conversation_id === conv && m.user_id === me)));
+    setConversations(prev => prev.filter(c => c.id !== conv));
+    if (activeId === conv) setActiveId(null);
+    notify("Chat deleted");
+  }
+
   async function findPerson() {
     if (!supabase || !findQuery.trim()) return;
     setFound(null); setFindMsg("");
@@ -427,7 +482,8 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const starredMessages = messages.filter(m => starred.has(m.id));
 
   return (
-    <div className={`chat-shell ${active ? "chat-open" : ""}`}>
+    <div className={`chat-shell ${active ? "chat-open" : ""}`}
+      style={{ "--chat-list-w": `${listWidth}px` } as React.CSSProperties}>
       <aside className="chat-list surface">
         <div className="chat-list-head">
           <h3>Chat</h3>
@@ -444,6 +500,12 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
             </button>
           ))}
         </div>
+        {filter === "all" && conversations.some(c => myMember(c.id)?.archived) && (
+          <button className="chat-archived-row" onClick={() => setFilter("archived")}>
+            <Archive size={16} /> Archived
+            <span>{conversations.filter(c => myMember(c.id)?.archived).length}</span>
+          </button>
+        )}
         <div className="chat-rows">
           {filter === "starred" ? (
             starredMessages.length ? starredMessages.map(m => (
@@ -462,18 +524,46 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                   <span className="chat-row-main">
                     <b>{titleOf(conv)}{mine?.muted ? <VolumeX size={12} /> : null}{mine?.pinned ? <Pin size={12} /> : null}</b>
                     <small>{mine?.draft ? <em>Draft: {mine.draft}</em>
-                      : last ? (last.deleted_at ? "Message deleted" : last.body || last.attachment_name || "Attachment")
+                      : last ? (last.body || last.attachment_name || "Attachment")
                       : "Say hello"}</small>
                   </span>
                   <span className="chat-row-side">
                     <time>{chatTime(conv.last_message_at)}</time>
-                    {unreadOf(conv) ? <i className="chat-unread" aria-label="Unread" /> : null}
+                    {unreadOf(conv) ? <i className="chat-unread" aria-label="Unread">1</i> : null}
                   </span>
                 </button>
                 <div className="chat-row-actions">
-                  <button aria-label={mine?.pinned ? "Unpin chat" : "Pin chat"} onClick={() => void updateMyMember(conv.id, { pinned: !mine?.pinned })}><Pin size={13} /></button>
-                  <button aria-label={mine?.muted ? "Unmute chat" : "Mute chat"} onClick={() => void updateMyMember(conv.id, { muted: !mine?.muted })}><VolumeX size={13} /></button>
-                  <button aria-label={mine?.archived ? "Unarchive chat" : "Archive chat"} onClick={() => void updateMyMember(conv.id, { archived: !mine?.archived })}><Archive size={13} /></button>
+                  <button aria-label="Chat options" aria-haspopup="menu" aria-expanded={rowMenuFor === conv.id}
+                    onClick={() => setRowMenuFor(v => v === conv.id ? null : conv.id)}>
+                    <MoreHorizontal size={16} />
+                  </button>
+                  {rowMenuFor === conv.id && (
+                    <>
+                      <button className="chat-menu-backdrop" aria-label="Close menu" onClick={() => setRowMenuFor(null)} />
+                      <div className="chat-menu chat-row-menu" role="menu">
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { pinned: !mine?.pinned }); setRowMenuFor(null); }}>
+                          <Pin size={14} /> {mine?.pinned ? "Unpin chat" : "Pin chat"}
+                        </button>
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { muted: !mine?.muted }); setRowMenuFor(null); }}>
+                          <VolumeX size={14} /> {mine?.muted ? "Unmute" : "Mute"}
+                        </button>
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { archived: !mine?.archived }); setRowMenuFor(null); }}>
+                          <Archive size={14} /> {mine?.archived ? "Unarchive" : "Archive"}
+                        </button>
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { last_read_at: null }); setRowMenuFor(null); }}>
+                          <MessageCircle size={14} /> Mark as unread
+                        </button>
+                        {last && (
+                          <button role="menuitem" onClick={() => { void toggleStar(last); setRowMenuFor(null); }}>
+                            <Star size={14} /> {starred.has(last.id) ? "Unstar last message" : "Star last message"}
+                          </button>
+                        )}
+                        <button role="menuitem" className="is-danger" onClick={() => { setRowMenuFor(null); void deleteChat(conv.id); }}>
+                          <Trash2 size={14} /> Delete chat
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             );
@@ -483,6 +573,10 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         </div>
       </aside>
 
+      <div className="chat-divider" role="separator" aria-orientation="vertical"
+        aria-label="Drag to resize chat list" title="Drag to resize"
+        onPointerDown={startResize}
+        onDoubleClick={() => { setListWidth(340); window.localStorage.setItem("prysm-chat-list-width", "340"); }} />
       <section className="chat-thread surface">
         {!active ? (
           <div className="chat-thread-empty">
@@ -521,18 +615,26 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
             </header>
 
             <div className="chat-messages" ref={scrollRef}>
-              {messages.map(msg => {
+              {messages.filter(m => !m.deleted_at).map((msg, idx, visible) => {
+                const day = msg.created_at.slice(0, 10);
+                const showDay = idx === 0 || visible[idx - 1].created_at.slice(0, 10) !== day;
+                const today = new Date().toISOString().slice(0, 10);
+                const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+                const dayLabel = day === today ? "Today" : day === yesterday ? "Yesterday"
+                  : new Date(msg.created_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
                 const mine = msg.sender_id === me;
                 const quoted = msg.reply_to ? messages.find(m => m.id === msg.reply_to) : null;
                 const msgReactions = reactions.filter(r => r.message_id === msg.id);
                 const grouped = EMOJIS.map(e => ({ e, n: msgReactions.filter(r => r.emoji === e).length })).filter(x => x.n > 0);
                 return (
-                  <div key={msg.id} className={`chat-msg ${mine ? "is-mine" : ""}`}>
+                  <div key={msg.id} style={{ display: "contents" }}>
+                  {showDay && <div className="chat-date-pill"><span>{dayLabel}</span></div>}
+                  <div className={`chat-msg ${mine ? "is-mine" : ""}`}>
                     {!mine && active.kind === "group" && <small className="chat-sender">{nameOf(msg.sender_id)}</small>}
                     <div className="chat-bubble">
                       {msg.forwarded && !msg.deleted_at && <small className="chat-forwarded">Forwarded</small>}
-                      {quoted && <blockquote>{quoted.deleted_at ? "Message deleted" : quoted.body || quoted.attachment_name}</blockquote>}
-                      {msg.deleted_at ? <em className="chat-deleted">Message deleted</em> : (
+                      {quoted && !quoted.deleted_at && <blockquote>{quoted.body || quoted.attachment_name}</blockquote>}
+                      {(
                         <>
                           {msg.attachment_path && attachmentUrls[msg.id] && (
                             msg.attachment_type?.startsWith("image/")
@@ -562,27 +664,35 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                       <div className="chat-msg-actions">
                         <button aria-label="React" onClick={() => setMenuFor(menuFor === msg.id ? null : msg.id)}>☺</button>
                         <button aria-label="Reply" onClick={() => { setReplyTo(msg); setEditing(null); }}><CornerUpLeft size={13} /></button>
-                        <button aria-label="More message options" onClick={() => setMenuFor(menuFor === msg.id + "-more" ? null : msg.id + "-more")}><MoreHorizontal size={13} /></button>
+                        <button aria-label="More message options" aria-haspopup="menu" aria-expanded={menuFor === msg.id + "-more"}
+                          onClick={e => openMsgMenu(e, msg.id + "-more")}><MoreHorizontal size={13} /></button>
                         {menuFor === msg.id && (
                           <span className="chat-emoji-row">
                             {EMOJIS.map(e => <button key={e} onClick={() => void toggleReaction(msg, e)}>{e}</button>)}
                           </span>
                         )}
-                        {menuFor === msg.id + "-more" && (
-                          <span className="chat-menu chat-msg-menu">
+                        {menuFor === msg.id + "-more" && msgMenuPos && (
+                          <>
+                          <button className="chat-menu-backdrop" aria-label="Close menu" onClick={() => { setMenuFor(null); setMsgMenuPos(null); }} />
+                          <span className="chat-menu chat-msg-menu" role="menu"
+                            style={{ top: msgMenuPos.top, left: msgMenuPos.left }}>
                             <button onClick={() => void toggleStar(msg)}><Star size={13} /> {starred.has(msg.id) ? "Unstar" : "Star"}</button>
                             <button onClick={() => { setForwarding(msg); setMenuFor(null); }}><Forward size={13} /> Forward</button>
                             {mine && <button onClick={() => { setEditing(msg); setDraft(msg.body); setReplyTo(null); setMenuFor(null); }}><Pencil size={13} /> Edit</button>}
                             {msg.edited_at && <button onClick={() => void showHistory(msg)}>Edit history</button>}
                             {mine && <button onClick={async () => {
+                              if (msg.attachment_path) await supabase?.storage.from("chat-files").remove([msg.attachment_path]);
                               await supabase?.rpc("delete_chat_message", { msg: msg.id });
-                              setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, deleted_at: new Date().toISOString(), body: "" } : m));
-                              setMenuFor(null);
+                              setMessages(prev => prev.filter(m => m.id !== msg.id));
+                              setMenuFor(null); setMsgMenuPos(null);
+                              if (me) void loadAll(me);
                             }}><Trash2 size={13} /> Delete</button>}
                           </span>
+                          </>
                         )}
                       </div>
                     )}
+                  </div>
                   </div>
                 );
               })}
@@ -596,9 +706,19 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                 <button aria-label="Cancel" onClick={() => { setReplyTo(null); setEditing(null); if (editing) setDraft(""); }}><X size={14} /></button>
               </div>
             )}
+            {emojiOpen && (
+              <div className="chat-emoji-picker" role="dialog" aria-label="Emoji picker">
+                {PICKER_EMOJIS.map(e => (
+                  <button key={e} type="button" aria-label={`Add ${e}`}
+                    onClick={() => onDraftChange(draft + e)}>{e}</button>
+                ))}
+              </div>
+            )}
             <form className="chat-composer" onSubmit={e => { e.preventDefault(); void send(); }}>
+              <button type="button" className="icon-quiet" aria-label="Emoji" aria-expanded={emojiOpen}
+                onClick={() => setEmojiOpen(v => !v)}><span className="chat-emoji-btn">☺</span></button>
               <button type="button" className="icon-quiet" aria-label="Attach photo or file" onClick={() => fileRef.current?.click()}>
-                <Paperclip size={18} />
+                <Plus size={19} />
               </button>
               <input ref={fileRef} type="file" hidden aria-label="Choose a photo or file"
                 onChange={e => { const f = e.target.files?.[0]; if (f) void sendFile(f); e.target.value = ""; }} />
@@ -656,10 +776,13 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
             </label>
             <div className="chat-pick-list">
               {friends.map(f => (
-                <label key={f.id} className="chat-pick-check">
-                  <input type="checkbox" checked={groupPick.has(f.id)} onChange={e => {
+                <label key={f.id} className={`chat-pick-check ${groupPick.has(f.id) ? "is-picked" : ""}`}>
+                  <span className="chat-avatar">{f.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="chat-pick-name">{f.name}</span>
+                  <input type="checkbox" className="chat-check" aria-label={`Add ${f.name} to group`}
+                    checked={groupPick.has(f.id)} onChange={e => {
                     setGroupPick(prev => { const n = new Set(prev); if (e.target.checked) n.add(f.id); else n.delete(f.id); return n; });
-                  }} /> {f.name}
+                  }} />
                 </label>
               ))}
               {friends.length === 0 && <small>Add a friend first, then you can make a group together.</small>}
