@@ -10,47 +10,88 @@ export const dynamic = "force-dynamic";
 type Tokens = { access_token: string; refresh_token: string; expires_at?: number; scope?: string; token_type?: string };
 const API = "https://www.googleapis.com";
 
-async function googleRequest(userId: string, path: string, init: RequestInit = {}) {
-  const { data, error } = await (await googleConnectionsClient()).from("google_connections").select("encrypted_tokens").eq("user_id", userId).maybeSingle();
-  if (error || !data?.encrypted_tokens) throw new Error("Connect Google Workspace in Settings first.");
-  let tokens = decryptGoogleTokens<Tokens>(data.encrypted_tokens);
-  if (!tokens.refresh_token) throw new Error("Google connection needs to be refreshed. Reconnect Google Workspace in Settings.");
-  if (!tokens.expires_at || tokens.expires_at < Date.now() + 60_000) {
-    const { clientId, clientSecret } = { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET };
-    if (!clientId || !clientSecret) throw new Error("Google OAuth is not configured.");
-    const refreshed = await fetch("https://oauth2.googleapis.com/token", {
+class GoogleReconnectError extends Error {
+  code = "google_reconnect_required";
+  constructor() { super("Your Google connection has expired. Reconnect to continue."); }
+}
+
+async function refreshTokens(userId: string, tokens: Tokens): Promise<Tokens> {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new Error("Google connection is not configured.");
+  let refreshed: Response;
+  try {
+    refreshed = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: tokens.refresh_token, grant_type: "refresh_token" }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    const result = await refreshed.json() as { access_token?: string; expires_in?: number; scope?: string; token_type?: string; error?: string };
-    if (!refreshed.ok || !result.access_token) throw new Error("Google session expired. Reconnect Google Workspace in Settings.");
-    tokens = { ...tokens, ...result, refresh_token: tokens.refresh_token, expires_at: Date.now() + (result.expires_in ?? 3600) * 1000 };
-    const { error: saveError } = await (await googleConnectionsClient()).from("google_connections").update({ encrypted_tokens: encryptGoogleTokens(tokens), updated_at: new Date().toISOString() }).eq("user_id", userId);
-    if (saveError) throw new Error("Could not securely refresh the Google connection.");
+  } catch { throw new Error("Google could not be reached. Try again in a moment."); }
+  const result = await refreshed.json().catch(() => ({})) as { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; token_type?: string };
+  if (!refreshed.ok || !result.access_token) throw new GoogleReconnectError();
+  const next = { ...tokens, ...result, refresh_token: result.refresh_token ?? tokens.refresh_token, expires_at: Date.now() + (result.expires_in ?? 3600) * 1000 };
+  const { error: saveError } = await (await googleConnectionsClient()).from("google_connections").update({ encrypted_tokens: encryptGoogleTokens(next), updated_at: new Date().toISOString() }).eq("user_id", userId);
+  if (saveError) throw new Error("Could not securely refresh the Google connection.");
+  return next;
+}
+
+async function googleRequest(userId: string, path: string, init: RequestInit = {}) {
+  const { data, error } = await (await googleConnectionsClient()).from("google_connections").select("encrypted_tokens").eq("user_id", userId).maybeSingle();
+  if (error || !data?.encrypted_tokens) throw new GoogleReconnectError();
+  let tokens: Tokens;
+  try { tokens = decryptGoogleTokens<Tokens>(data.encrypted_tokens); }
+  catch { throw new GoogleReconnectError(); }
+  if (!tokens.refresh_token) throw new GoogleReconnectError();
+  if (!tokens.access_token || !tokens.expires_at || tokens.expires_at < Date.now() + 60_000) {
+    tokens = await refreshTokens(userId, tokens);
   }
-  const response = await fetch(API + path, {
-    ...init,
-    headers: { Authorization: "Bearer " + tokens.access_token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  const contentType = response.headers.get("content-type") ?? "";
-  if (path.includes("alt=media") || path.includes("/export?")) {
-    if (!response.ok) throw new Error("Google file preview failed.");
-    const contentLength = Number(response.headers.get("content-length") ?? 0);
-    if (contentLength > 8 * 1024 * 1024) throw new Error("This file is too large to preview in PRYSM. Open it in Google Drive instead.");
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("This file is too large to preview in PRYSM. Open it in Google Drive instead.");
-    return { contentBase64: bytes.toString("base64"), mimeType: contentType };
+  // A token can look unexpired locally yet be rejected by Google (revoked,
+  // rotated, or granted before a scope change). Force one refresh and retry
+  // before asking the user to reconnect — never surface Google's raw error.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(API + path, {
+        ...init,
+        headers: { Authorization: "Bearer " + tokens.access_token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch { throw new Error("Google could not be reached. Try again in a moment."); }
+    const contentType = response.headers.get("content-type") ?? "";
+    if (path.includes("alt=media") || path.includes("/export?")) {
+      if (response.ok) {
+        const contentLength = Number(response.headers.get("content-length") ?? 0);
+        if (contentLength > 8 * 1024 * 1024) throw new Error("This file is too large to preview in PRYSM. Open it in Google Drive instead.");
+        const bytes = Buffer.from(await response.arrayBuffer());
+        if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("This file is too large to preview in PRYSM. Open it in Google Drive instead.");
+        return { contentBase64: bytes.toString("base64"), mimeType: contentType };
+      }
+      if (response.status === 401 && attempt === 0) { tokens = await refreshTokens(userId, tokens); continue; }
+      if (response.status === 401) throw new GoogleReconnectError();
+      throw new Error("Google file preview failed.");
+    }
+    const payload = await response.json().catch(() => ({})) as { error?: { message?: string; status?: string; errors?: { reason?: string }[] } };
+    if (response.ok) return payload;
+    const reason = payload.error?.errors?.[0]?.reason ?? "";
+    const authFailure = response.status === 401 || payload.error?.status === "UNAUTHENTICATED" || reason === "authError";
+    if (authFailure && attempt === 0) { tokens = await refreshTokens(userId, tokens); continue; }
+    if (authFailure || reason === "insufficientPermissions" || /insufficient.*scope/i.test(payload.error?.message ?? "")) {
+      throw new GoogleReconnectError();
+    }
+    if (response.status === 403 || response.status === 429) throw new Error("Google is limiting requests right now. Try again in a few minutes.");
+    if (response.status === 404) throw new Error("That item could not be found in Google.");
+    throw new Error("Google could not complete that request. Try again.");
   }
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = (payload as { error?: { message?: string } }).error?.message;
-    throw new Error(message || "Google API request failed (" + response.status + ").");
+  throw new GoogleReconnectError();
+}
+
+function googleErrorResponse(error: unknown, fallback: string) {
+  if (error instanceof GoogleReconnectError) {
+    return NextResponse.json({ error: error.message, code: error.code }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
-  return payload;
+  return NextResponse.json({ error: error instanceof Error ? error.message : fallback }, { status: 400, headers: { "Cache-Control": "no-store" } });
 }
 
 function q(value: string | null, fallback: string, max = 300) {
@@ -141,7 +182,7 @@ export async function GET(request: NextRequest) {
     } else throw new Error("Unsupported Google Workspace action.");
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Google request failed." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    return googleErrorResponse(error, "Google request failed.");
   }
 }
 
@@ -200,6 +241,6 @@ export async function POST(request: NextRequest) {
     } else throw new Error("Unsupported Google Workspace action.");
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Google action failed." }, { status: 400 });
+    return googleErrorResponse(error, "Google action failed.");
   }
 }

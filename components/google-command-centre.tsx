@@ -106,6 +106,7 @@ export default function GoogleCommandCentre() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [needsReconnect, setNeedsReconnect] = useState(false);
   const [notice, setNotice] = useState("");
   const [showComposer, setShowComposer] = useState(false);
   const [detail, setDetail] = useState<Item | null>(null);
@@ -126,15 +127,22 @@ export default function GoogleCommandCentre() {
   }, []);
 
   const current = modules.find(m => m.id === active)!;
+  const recordError = useCallback((e: unknown, fallback: string) => {
+    const err = e as { message?: string; code?: string };
+    setNeedsReconnect(err?.code === "google_reconnect_required");
+    setError(err?.code === "google_reconnect_required"
+      ? "Your Google connection has expired."
+      : err?.message || fallback);
+  }, []);
   const api = useCallback(async (params: Record<string, string>) => {
     const search = new URLSearchParams(params);
     const response = await fetch("/api/google/data?" + search.toString(), { cache: "no-store" });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error ?? "Google Workspace request failed.");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(data.error ?? "Google Workspace request failed."), { code: data.code });
     return data;
   }, []);
   const load = useCallback(async (module: Module, search = query) => {
-    setLoading(true); setError(""); setSelected(null); setDetail(null); setNextPageToken(null);
+    setLoading(true); setError(""); setNeedsReconnect(false); setSelected(null); setDetail(null); setNextPageToken(null);
     try {
       if (module === "tasks") {
         const lists = await api({ service: "tasks", action: "lists" });
@@ -154,9 +162,9 @@ export default function GoogleCommandCentre() {
         const result = await api({ service: module, action: "list", ...(search.trim() ? { q: search.trim() } : {}) });
         setItems(module === "calendar" ? result.items ?? [] : result.files ?? []); setNextPageToken(result.nextPageToken ?? null);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not load Google data."); setItems([]); }
+    } catch (e) { recordError(e, "Could not load Google data."); setItems([]); }
     finally { setLoading(false); }
-  }, [api, query, taskListId]);
+  }, [api, query, taskListId, recordError]);
 
   useEffect(() => { if (!showAppPicker) void load(active, ""); }, [active, showAppPicker]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => items, [items]);
@@ -177,7 +185,7 @@ export default function GoogleCommandCentre() {
       setItems(currentItems => [...currentItems, ...pageItems]);
       setNextPageToken(result.nextPageToken ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load more Google data.");
+      recordError(e, "Could not load more Google data.");
     } finally {
       setLoading(false);
     }
@@ -207,7 +215,7 @@ export default function GoogleCommandCentre() {
           : null;
         setDetail({ ...item, ...result, preview });
       } else setDetail(item);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not open item."); }
+    } catch (e) { recordError(e, "Could not open item."); }
   }
 
   useEffect(() => {
@@ -221,8 +229,8 @@ export default function GoogleCommandCentre() {
 
   async function post(payload: Item) {
     const response = await fetch("/api/google/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error ?? "Google action failed.");
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(new Error(data.error ?? "Google action failed."), { code: data.code });
     return data;
   }
   async function submit() {
@@ -251,18 +259,18 @@ export default function GoogleCommandCentre() {
       }
       setForm({ title: "", to: "", subject: "", message: "", start: "", end: "", location: "", due: "" }); setAllDay(false);
       setShowComposer(false); await load(active);
-    } catch (e) { setError(e instanceof Error ? e.message : "Action could not be completed."); }
+    } catch (e) { recordError(e, "Action could not be completed."); }
     finally { setLoading(false); }
   }
   async function changeTaskList(id: string) {
     setTaskListId(id); setLoading(true); setError(""); setNextPageToken(null);
     try { const result = await api({ service: "tasks", action: "list", listId: id }); setItems(result.items ?? []); setNextPageToken(result.nextPageToken ?? null); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not load this task list."); }
+    catch (e) { recordError(e, "Could not load this task list."); }
     finally { setLoading(false); }
   }
   async function completeTask(item: Item) {
     try { await post({ service: "tasks", action: "complete", listId: taskListId, id: item.id, done: item.status !== "completed" }); await load("tasks"); setNotice(item.status === "completed" ? "Task reopened." : "Task completed."); }
-    catch (e) { setError(e instanceof Error ? e.message : "Task update failed."); }
+    catch (e) { recordError(e, "Task update failed."); }
   }
   async function reply() {
     if (!detail) return;
@@ -270,7 +278,7 @@ export default function GoogleCommandCentre() {
     try {
       await post({ service: "gmail", action: "reply", to: String(detail.from ?? "").match(/<([^>]+)>/)?.[1] ?? detail.from, subject: String(detail.subject ?? "").startsWith("Re:") ? detail.subject : "Re: " + detail.subject, message: form.message, threadId: detail.threadId, replyTo: detail["message-id"] });
       setNotice("Reply sent."); setForm(v => ({ ...v, message: "" })); setSelected(null); setDetail(null); await load("gmail");
-    } catch (e) { setError(e instanceof Error ? e.message : "Reply could not be sent."); }
+    } catch (e) { recordError(e, "Reply could not be sent."); }
     finally { setLoading(false); }
   }
 
@@ -401,6 +409,18 @@ export default function GoogleCommandCentre() {
       .gcc-reply-card textarea{min-height:96px;resize:vertical;border-radius:12px;background:var(--gcc-panel);font-size:14.5px;text-transform:none;letter-spacing:0}
       .gcc-reply-card .gcc-actions{margin-top:10px;justify-content:flex-end}
       @media(max-width:900px){.gcc-detail{padding:18px 16px;border-top:1px solid var(--gcc-line)}.gcc-list{max-height:38dvh}}
+      .gcc-tools{align-items:center}
+      .gcc-search{height:42px;align-self:center}
+      .gcc-search>svg{flex:none}
+      .gcc-search input{flex:1;min-width:0;width:auto;height:100%;min-height:0;padding:0!important;line-height:42px}
+      .gcc-btn{height:42px;align-self:center}
+      .google-command-centre ::selection{background:var(--gcc-accent-soft);color:var(--gcc-text)}
+      .gcc-reconnect{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--gcc-line);background:var(--gcc-card)}
+      .gcc-reconnect-copy{flex:1;min-width:220px;display:grid;gap:2px}
+      .gcc-reconnect-copy b{font-size:var(--fs-sm);color:var(--gcc-text)}
+      .gcc-reconnect-copy span{font-size:var(--fs-xs);color:var(--gcc-muted);line-height:1.55}
+      .gcc-reconnect-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;background:var(--gcc-accent-strong);color:#fff;font-size:var(--fs-sm);font-weight:600;text-decoration:none;flex:none}
+      .gcc-reconnect-btn:hover{filter:brightness(1.07)}
 
     `}</style>
     {!showAppPicker && <header className="gcc-top">
@@ -435,11 +455,16 @@ export default function GoogleCommandCentre() {
             {canCreate && <button className="gcc-btn gcc-btn-accent" onClick={() => { setSelected(null); setDetail(null); setEditingId(null); setForm({ title: "", to: "", subject: "", message: "", start: "", end: "", location: "", due: "" }); setShowComposer(true); }}><Plus size={14}/><span>{active === "gmail" ? "Compose" : "New"}</span></button>}
           </div>
         </div>
-        {error && <div className="gcc-error" role="alert">{error}{error.toLowerCase().includes("connect google") && <> <a href="/settings" className="gcc-underline">Open Settings</a></>}</div>}
+        {needsReconnect ? <div className="gcc-reconnect" role="alert">
+          <div className="gcc-reconnect-copy"><b>Reconnect Google to continue</b><span>Your Google sign-in has expired, so {current.label} cannot load right now. Reconnect once and everything comes back.</span></div>
+          <a className="gcc-reconnect-btn" href={"/api/google/connect?service=" + active}>Reconnect Google</a>
+        </div> : error && <div className="gcc-error" role="alert">{error}</div>}
         {notice && <div className="gcc-notice" role="status">{notice}</div>}
         <div className="gcc-content">
           <div className="gcc-list">
-            {loading ? <div className="gcc-loading"><LoaderCircle size={16} className="animate-spin"/> Loading Google data…</div> : filtered.length === 0 ? <EmptyState title={query ? "Nothing matches" : "Nothing here yet"} text={query ? "Try a different search." : active === "gmail" ? "Your inbox is clear." : active === "calendar" ? "No upcoming events." : active === "tasks" ? "No tasks in this list." : active === "contacts" ? "No contacts to show." : "Nothing to show here yet."}/> : filtered.map((item, index) => {
+            {loading ? <div className="gcc-loading"><LoaderCircle size={16} className="animate-spin"/> Loading Google data…</div> : filtered.length === 0 ? (error || needsReconnect)
+              ? <div className="gcc-empty">{needsReconnect ? "Reconnect Google above to see your " + current.label + "." : "Nothing loaded — try Refresh."}</div>
+              : <EmptyState title={query ? "Nothing matches" : "Nothing here yet"} text={query ? "Try a different search." : active === "gmail" ? "Your inbox is clear." : active === "calendar" ? "No upcoming events." : active === "tasks" ? "No tasks in this list." : active === "contacts" ? "No contacts to show." : "Nothing to show here yet."}/> : filtered.map((item, index) => {
               const title = titleOf(item);
               const subtitle = subtitleOf(item);
               const isDone = active === "tasks" && item.status === "completed";
