@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Archive, ArrowLeft, Ban, Check, CheckCheck, CornerUpLeft, FileText, Forward,
-  MessageCircle, MoreHorizontal, Pencil, Pin, Plus, Search, Send,
+  MessageCircle, MoreHorizontal, MoreVertical, Pencil, Pin, Plus, Search, Send,
   Star, Trash2, Users, VolumeX, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -40,6 +41,58 @@ function Markdown({ text }: { text: string }) {
   );
 }
 
+
+type MenuAnchor = { top: number; bottom: number; left: number; right: number };
+function anchorOf(el: HTMLElement): MenuAnchor {
+  const r = el.getBoundingClientRect();
+  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+}
+/* Menus render in a portal at body level: a transformed ancestor (page-enter
+   animation) would otherwise become the containing block for position:fixed,
+   which is why menus landed mid-screen or off-screen. Position is measured
+   from the real menu size, anchored to the button, clamped to the viewport,
+   flipped above when there is no room below. */
+function AnchoredMenu({ anchor, align = "right", above = false, onClose, className = "", children }: {
+  anchor: MenuAnchor; align?: "left" | "right"; above?: boolean;
+  onClose: () => void; className?: string; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight, pad = 10;
+    let left = align === "right" ? anchor.right - w : anchor.left;
+    left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
+    let top = above ? anchor.top - h - 6 : anchor.bottom + 6;
+    if (!above && top + h > window.innerHeight - pad) top = anchor.top - h - 6;
+    if (above && top < pad) top = anchor.bottom + 6;
+    top = Math.max(pad, Math.min(top, window.innerHeight - h - pad));
+    setPos({ top, left });
+  }, [anchor, align, above]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onScroll = (e: Event) => { if (!ref.current?.contains(e.target as Node)) onClose(); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onClose);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onClose);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [onClose]);
+  return createPortal(
+    <>
+      <button className="chat-menu-backdrop" aria-label="Close menu" onClick={onClose} />
+      <div ref={ref} className={`chat-menu ${className}`} role="menu"
+        style={{ top: pos?.top ?? anchor.bottom + 6, left: pos?.left ?? anchor.left, visibility: pos ? "visible" : "hidden" }}>
+        {children}
+      </div>
+    </>,
+    document.body,
+  );
+}
+
 export function ChatView({ accountName, notify }: { accountName: string; notify: (msg: string) => void }) {
   const supabase = useMemo(() => { try { return createClient(); } catch { return null; } }, []);
   const [me, setMe] = useState<string | null>(null);
@@ -65,7 +118,10 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [rowMenuFor, setRowMenuFor] = useState<string | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
-  const [msgMenuPos, setMsgMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const [headerMenu, setHeaderMenu] = useState(false);
+  const [msgMenuAnchor, setMsgMenuAnchor] = useState<MenuAnchor | null>(null);
+  const [rowMenuAnchor, setRowMenuAnchor] = useState<MenuAnchor | null>(null);
+  const [headerMenuAnchor, setHeaderMenuAnchor] = useState<MenuAnchor | null>(null);
   const [listWidth, setListWidth] = useState(340);
 
   useEffect(() => {
@@ -73,16 +129,23 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     if (saved >= 260 && saved <= 520) setListWidth(saved);
   }, []);
 
-  function openMsgMenu(event: React.MouseEvent<HTMLButtonElement>, key: string) {
-    if (menuFor === key) { setMenuFor(null); setMsgMenuPos(null); return; }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const menuW = 190, menuH = 230;
-    const left = Math.max(10, Math.min(rect.right - menuW, window.innerWidth - menuW - 10));
-    const top = rect.bottom + menuH + 10 > window.innerHeight
-      ? Math.max(10, rect.top - menuH - 6)
-      : rect.bottom + 6;
-    setMsgMenuPos({ top, left });
+  const closeMsgMenu = useCallback(() => { setMenuFor(null); setMsgMenuAnchor(null); }, []);
+  const closeRowMenu = useCallback(() => { closeRowMenu(); setRowMenuAnchor(null); }, []);
+  const closeHeaderMenu = useCallback(() => { closeHeaderMenu(); setHeaderMenuAnchor(null); }, []);
+  function toggleMsgMenu(event: React.MouseEvent<HTMLButtonElement>, key: string) {
+    if (menuFor === key) { closeMsgMenu(); return; }
+    setMsgMenuAnchor(anchorOf(event.currentTarget));
     setMenuFor(key);
+  }
+  function toggleRowMenu(event: React.MouseEvent<HTMLButtonElement>, id: string) {
+    if (rowMenuFor === id) { closeRowMenu(); return; }
+    setRowMenuAnchor(anchorOf(event.currentTarget));
+    setRowMenuFor(id);
+  }
+  function toggleHeaderMenu(event: React.MouseEvent<HTMLButtonElement>) {
+    if (headerMenu) { closeHeaderMenu(); return; }
+    setHeaderMenuAnchor(anchorOf(event.currentTarget));
+    setHeaderMenu(true);
   }
 
   function startResize(event: React.PointerEvent) {
@@ -101,7 +164,6 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   }
-  const [headerMenu, setHeaderMenu] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [found, setFound] = useState<{ user_id: string; display_name: string } | null>(null);
@@ -257,7 +319,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     void markRead(activeId);
     const member = members.find(m => m.conversation_id === activeId && m.user_id === me);
     setDraft(member?.draft || "");
-    setReplyTo(null); setEditing(null); setHeaderMenu(false);
+    setReplyTo(null); setEditing(null); closeHeaderMenu();
     const channel = supabase.channel(`chat-typing-${activeId}`, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
         if (payload?.user_id && payload.user_id !== me) {
@@ -451,7 +513,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
       setBlocked(prev => new Set(prev).add(other.user_id));
       notify("Blocked. They can no longer message you.");
     }
-    setHeaderMenu(false);
+    closeHeaderMenu();
   }
 
   function onDraftChange(value: string) {
@@ -517,7 +579,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
           ) : visibleConversations.length ? visibleConversations.map(conv => {
             const last = lastMessages[conv.id]; const mine = myMember(conv.id);
             return (
-              <div key={conv.id} className={`chat-row-wrap ${activeId === conv.id ? "is-active" : ""}`}>
+              <div key={conv.id} className={`chat-row-wrap ${activeId === conv.id ? "is-active" : ""} ${rowMenuFor === conv.id ? "is-menu-open" : ""}`}>
                 <button className="chat-row" onClick={() => setActiveId(conv.id)}>
                   <span className="chat-avatar">{conv.kind === "group" ? <Users size={16} /> : titleOf(conv).slice(0, 1).toUpperCase()}</span>
                   <span className="chat-row-main">
@@ -526,44 +588,42 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                       : last ? (last.body || last.attachment_name || "Attachment")
                       : "Say hello"}</small>
                   </span>
-                  <span className="chat-row-side">
-                    <time>{chatTime(conv.last_message_at)}</time>
-                    {unreadOf(conv) ? <i className="chat-unread" aria-label="Unread">1</i> : null}
-                  </span>
                 </button>
-                <div className="chat-row-actions">
-                  <button aria-label="Chat options" aria-haspopup="menu" aria-expanded={rowMenuFor === conv.id}
-                    onClick={() => setRowMenuFor(v => v === conv.id ? null : conv.id)}>
-                    <MoreHorizontal size={16} />
-                  </button>
-                  {rowMenuFor === conv.id && (
-                    <>
-                      <button className="chat-menu-backdrop" aria-label="Close menu" onClick={() => setRowMenuFor(null)} />
-                      <div className="chat-menu chat-row-menu" role="menu">
-                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { pinned: !mine?.pinned }); setRowMenuFor(null); }}>
+                <span className="chat-row-side">
+                  <span className="chat-row-timewrap">
+                    <time>{chatTime(conv.last_message_at)}</time>
+                    <button className="chat-row-dots" aria-label="Chat options" aria-haspopup="menu"
+                      aria-expanded={rowMenuFor === conv.id}
+                      onClick={e => toggleRowMenu(e, conv.id)}>
+                      <MoreVertical size={16} />
+                    </button>
+                  </span>
+                  {unreadOf(conv) ? <i className="chat-unread" aria-label="Unread">1</i> : null}
+                </span>
+                  {rowMenuFor === conv.id && rowMenuAnchor && (
+                      <AnchoredMenu anchor={rowMenuAnchor} onClose={closeRowMenu} className="chat-row-menu">
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { pinned: !mine?.pinned }); closeRowMenu(); }}>
                           <Pin size={14} /> {mine?.pinned ? "Unpin chat" : "Pin chat"}
                         </button>
-                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { muted: !mine?.muted }); setRowMenuFor(null); }}>
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { muted: !mine?.muted }); closeRowMenu(); }}>
                           <VolumeX size={14} /> {mine?.muted ? "Unmute" : "Mute"}
                         </button>
-                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { archived: !mine?.archived }); setRowMenuFor(null); }}>
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { archived: !mine?.archived }); closeRowMenu(); }}>
                           <Archive size={14} /> {mine?.archived ? "Unarchive" : "Archive"}
                         </button>
-                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { last_read_at: null }); setRowMenuFor(null); }}>
+                        <button role="menuitem" onClick={() => { void updateMyMember(conv.id, { last_read_at: null }); closeRowMenu(); }}>
                           <MessageCircle size={14} /> Mark as unread
                         </button>
                         {last && (
-                          <button role="menuitem" onClick={() => { void toggleStar(last); setRowMenuFor(null); }}>
+                          <button role="menuitem" onClick={() => { void toggleStar(last); closeRowMenu(); }}>
                             <Star size={14} /> {starred.has(last.id) ? "Unstar last message" : "Star last message"}
                           </button>
                         )}
-                        <button role="menuitem" className="is-danger" onClick={() => { setRowMenuFor(null); void deleteChat(conv.id); }}>
+                        <button role="menuitem" className="is-danger" onClick={() => { closeRowMenu(); void deleteChat(conv.id); }}>
                           <Trash2 size={14} /> Delete chat
                         </button>
-                      </div>
-                    </>
+                      </AnchoredMenu>
                   )}
-                </div>
               </div>
             );
           }) : (
@@ -594,21 +654,21 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                   : active.kind === "group" ? `${membersOf(active.id).length} people` : "Private conversation"}</small>
               </div>
               <div className="chat-menu-wrap">
-                <button className="icon-quiet" aria-label="Conversation options" onClick={() => setHeaderMenu(v => !v)}><MoreHorizontal size={18} /></button>
-                {headerMenu && (
-                  <div className="chat-menu">
-                    <button onClick={() => { void updateMyMember(active.id, { muted: !myMember(active.id)?.muted }); setHeaderMenu(false); }}>
+                <button className="icon-quiet" aria-label="Conversation options" aria-haspopup="menu" aria-expanded={headerMenu} onClick={toggleHeaderMenu}><MoreVertical size={18} /></button>
+                {headerMenu && headerMenuAnchor && (
+                  <AnchoredMenu anchor={headerMenuAnchor} onClose={closeHeaderMenu}>
+                    <button onClick={() => { void updateMyMember(active.id, { muted: !myMember(active.id)?.muted }); closeHeaderMenu(); }}>
                       <VolumeX size={14} /> {myMember(active.id)?.muted ? "Unmute" : "Mute"}
                     </button>
-                    <button onClick={() => { void updateMyMember(active.id, { archived: true }); setHeaderMenu(false); setActiveId(null); }}>
+                    <button onClick={() => { void updateMyMember(active.id, { archived: true }); closeHeaderMenu(); setActiveId(null); }}>
                       <Archive size={14} /> Archive
                     </button>
                     {active.kind === "direct" && (
-                      <button onClick={() => void blockOther()}>
+                      <button onClick={() => { closeHeaderMenu(); void blockOther(); }}>
                         <Ban size={14} /> {blocked.has(membersOf(active.id).find(m => m.user_id !== me)?.user_id || "") ? "Unblock" : "Block"}
                       </button>
                     )}
-                  </div>
+                  </AnchoredMenu>
                 )}
               </div>
             </header>
@@ -628,7 +688,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                 return (
                   <div key={msg.id} style={{ display: "contents" }}>
                   {showDay && <div className="chat-date-pill"><span>{dayLabel}</span></div>}
-                  <div className={`chat-msg ${mine ? "is-mine" : ""}`}>
+                  <div className={`chat-msg ${mine ? "is-mine" : ""} ${menuFor === msg.id || menuFor === msg.id + "-more" ? "is-menu-open" : ""}`}>
                     {!mine && active.kind === "group" && <small className="chat-sender">{nameOf(msg.sender_id)}</small>}
                     <div className="chat-bubble">
                       {msg.forwarded && !msg.deleted_at && <small className="chat-forwarded">Forwarded</small>}
@@ -661,33 +721,33 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                     </div>
                     {!msg.deleted_at && (
                       <div className="chat-msg-actions">
-                        <button aria-label="React" onClick={() => setMenuFor(menuFor === msg.id ? null : msg.id)}>☺</button>
+                        <button aria-label="React" aria-haspopup="menu" aria-expanded={menuFor === msg.id} onClick={e => toggleMsgMenu(e, msg.id)}>☺</button>
                         <button aria-label="Reply" onClick={() => { setReplyTo(msg); setEditing(null); }}><CornerUpLeft size={13} /></button>
                         <button aria-label="More message options" aria-haspopup="menu" aria-expanded={menuFor === msg.id + "-more"}
-                          onClick={e => openMsgMenu(e, msg.id + "-more")}><MoreHorizontal size={13} /></button>
-                        {menuFor === msg.id && (
-                          <span className="chat-emoji-row">
-                            {EMOJIS.map(e => <button key={e} onClick={() => void toggleReaction(msg, e)}>{e}</button>)}
-                          </span>
+                          onClick={e => toggleMsgMenu(e, msg.id + "-more")}><MoreHorizontal size={13} /></button>
+                        {menuFor === msg.id && msgMenuAnchor && (
+                          <AnchoredMenu anchor={msgMenuAnchor} align={mine ? "right" : "left"} above
+                            onClose={closeMsgMenu} className="chat-emoji-menu">
+                            <span className="chat-emoji-row">
+                              {EMOJIS.map(e => <button key={e} onClick={() => void toggleReaction(msg, e)}>{e}</button>)}
+                            </span>
+                          </AnchoredMenu>
                         )}
-                        {menuFor === msg.id + "-more" && msgMenuPos && (
-                          <>
-                          <button className="chat-menu-backdrop" aria-label="Close menu" onClick={() => { setMenuFor(null); setMsgMenuPos(null); }} />
-                          <span className="chat-menu chat-msg-menu" role="menu"
-                            style={{ top: msgMenuPos.top, left: msgMenuPos.left }}>
-                            <button onClick={() => void toggleStar(msg)}><Star size={13} /> {starred.has(msg.id) ? "Unstar" : "Star"}</button>
-                            <button onClick={() => { setForwarding(msg); setMenuFor(null); }}><Forward size={13} /> Forward</button>
-                            {mine && <button onClick={() => { setEditing(msg); setDraft(msg.body); setReplyTo(null); setMenuFor(null); }}><Pencil size={13} /> Edit</button>}
-                            {msg.edited_at && <button onClick={() => void showHistory(msg)}>Edit history</button>}
+                        {menuFor === msg.id + "-more" && msgMenuAnchor && (
+                          <AnchoredMenu anchor={msgMenuAnchor} align={mine ? "right" : "left"}
+                            onClose={closeMsgMenu} className="chat-msg-menu">
+                            <button onClick={() => { closeMsgMenu(); void toggleStar(msg); }}><Star size={13} /> {starred.has(msg.id) ? "Unstar" : "Star"}</button>
+                            <button onClick={() => { setForwarding(msg); closeMsgMenu(); }}><Forward size={13} /> Forward</button>
+                            {mine && <button onClick={() => { setEditing(msg); setDraft(msg.body); setReplyTo(null); closeMsgMenu(); }}><Pencil size={13} /> Edit</button>}
+                            {msg.edited_at && <button onClick={() => { closeMsgMenu(); void showHistory(msg); }}>Edit history</button>}
                             {mine && <button onClick={async () => {
                               if (msg.attachment_path) await supabase?.storage.from("chat-files").remove([msg.attachment_path]);
                               await supabase?.rpc("delete_chat_message", { msg: msg.id });
                               setMessages(prev => prev.filter(m => m.id !== msg.id));
-                              setMenuFor(null); setMsgMenuPos(null);
+                              closeMsgMenu();
                               if (me) void loadAll(me);
                             }}><Trash2 size={13} /> Delete</button>}
-                          </span>
-                          </>
+                          </AnchoredMenu>
                         )}
                       </div>
                     )}
