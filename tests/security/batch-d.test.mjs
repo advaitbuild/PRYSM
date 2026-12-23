@@ -29,3 +29,12 @@ test("api hardening: headers, fail-closed service role, rate limits", () => {
   assert.match(read("app/api/health/route.ts"), /requireConfirmedUser/);
   assert.match(read("app/api/google/callback/route.ts"), /timingSafeEqual/);
 });
+
+test("findable by exact email by default, until turned off", () => {
+  const sql = read("supabase/migrations/20261223_findable_default.sql");
+  assert.match(sql, /alter column findable set default true/);
+  assert.match(sql, /where not findable_chosen/); // own choice never overridden
+  assert.match(sql, /chat_profiles_mark_findable_chosen/);
+  assert.match(read("components/chat-view.tsx"), /findable: true/);
+  assert.match(read("components/chat-settings.tsx"), /On from the start/);
+});

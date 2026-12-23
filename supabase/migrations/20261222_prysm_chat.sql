@@ -8,7 +8,7 @@ create table if not exists public.chat_profiles (
   display_name text not null default 'PRYSM user',
   email_lower text,
   phone_e164 text,
-  findable boolean not null default false,
+  findable boolean not null default true,
   read_receipts boolean not null default true,
   quiet_enabled boolean not null default false,
   quiet_start time not null default '22:00',

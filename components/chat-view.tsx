@@ -262,6 +262,9 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         const insert = {
           user_id: user.id,
           display_name: accountName && accountName !== "Your space" ? accountName : "PRYSM user",
+          // Findable by exact email from the start, until they turn it off
+          // in Settings. Email itself is never shown to anyone.
+          findable: true,
         };
         const { data: created } = await supabase.from("chat_profiles").insert(insert).select("*").single();
         setMyProfile((created as ChatProfile) || null);
@@ -456,7 +459,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     if (!supabase || !findQuery.trim()) return;
     setFound(null); setFindMsg("");
     const { data, error } = await supabase.rpc("find_chat_user", { query: findQuery.trim() });
-    if (error || !data?.length) { setFindMsg("No one found. They may not be on PRYSM, or may have chosen not to be findable."); return; }
+    if (error || !data?.length) { setFindMsg("No one found. They may not be on PRYSM, or may have turned off being findable."); return; }
     setFound(data[0]);
   }
 
@@ -820,7 +823,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                 <button type="button" className="primary-button" onClick={() => void findPerson()}>Find</button>
               </span>
             </label>
-            <small className="chat-privacy-note">Exact match only, and only people who chose to be findable. Their email and number are never shown.</small>
+            <small className="chat-privacy-note">Exact match only. People are findable this way unless they turned it off in Settings. Their email and number are never shown.</small>
             {findMsg && <p className="chat-find-msg">{findMsg}</p>}
             {found && (
               <div className="chat-found">

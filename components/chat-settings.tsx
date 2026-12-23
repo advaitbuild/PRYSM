@@ -23,7 +23,7 @@ export function ChatSettings() {
         setProfile(data as ChatProfile);
       } else {
         const { data: created } = await supabase.from("chat_profiles").insert({
-          user_id: user.id, display_name: "PRYSM user",
+          user_id: user.id, display_name: "PRYSM user", findable: true,
         }).select("*").single();
         if (created) setProfile(created as ChatProfile);
       }
@@ -67,8 +67,8 @@ export function ChatSettings() {
     <section className="settings-card" style={{ marginTop: 14 }}>
       <div className="settings-icon"><MessageCircle size={19} /></div>
       <b>Chat</b>
-      <p>Maximum privacy, by default. Change only what you want.</p>
-      {toggle("Let people find me", "By exact email or phone only. Off means nobody can find you this way.",
+      <p>Private by design. Change only what you want.</p>
+      {toggle("Let people find me", "On from the start, by exact email or phone only. Turn it off and nobody can find you this way.",
         profile.findable, v => void save({ findable: v }))}
       {toggle("Read receipts", "When off, others see delivered — never seen.",
         profile.read_receipts, v => void save({ read_receipts: v }))}
