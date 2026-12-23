@@ -67,6 +67,8 @@ function encodeMime(to: string, subject: string, body: string, threadId?: string
 export async function GET(request: NextRequest) {
   const user = await requireConfirmedUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = rateLimited(user.id, "google-data-read", 120);
+  if (limited) return limited;
   const params = request.nextUrl.searchParams;
   const service = q(params.get("service"), "", 20);
   const action = q(params.get("action"), "list", 30);
@@ -147,6 +149,8 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const user = await requireConfirmedUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = rateLimited(user.id, "google-data-write", 60);
+  if (limited) return limited;
   try {
     const contentLength = Number(request.headers.get("content-length") ?? 0);
     if (contentLength > 128 * 1024) {

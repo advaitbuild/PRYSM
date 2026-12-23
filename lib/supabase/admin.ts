@@ -14,5 +14,9 @@ export async function googleConnectionsClient() {
   if (url && serviceKey) {
     return createSupabaseClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   }
+  if (process.env.NODE_ENV === "production") {
+    // Fail closed: never touch token rows through a browser session.
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured.");
+  }
   return createClient();
 }

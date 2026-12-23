@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { googleConnectionsClient } from "@/lib/supabase/admin";
@@ -26,7 +27,10 @@ export async function GET(request: NextRequest) {
   const storedState = request.cookies.get("prysm_google_oauth_state")?.value ?? "";
   const [expectedState, service] = storedState.split(":");
   const connectAll = service === "all";
-  if (!code || !returnedState || !expectedState || returnedState !== expectedState || (!connectAll && !isGoogleService(service ?? null))) {
+  const stateOk = Boolean(returnedState && expectedState
+    && returnedState.length === expectedState.length
+    && timingSafeEqual(Buffer.from(returnedState), Buffer.from(expectedState)));
+  if (!code || !stateOk || (!connectAll && !isGoogleService(service ?? null))) {
     return fail("oauth_state_invalid");
   }
 

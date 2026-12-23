@@ -1,7 +1,6 @@
 export type ChatProfile = {
   user_id: string; display_name: string; findable: boolean; read_receipts: boolean;
   quiet_enabled: boolean; quiet_start: string; quiet_end: string;
-  email_lower?: string | null; phone_e164?: string | null;
 };
 export type ChatConversation = { id: string; kind: "direct" | "group"; title: string | null; last_message_at: string; created_by: string };
 export type ChatMember = {

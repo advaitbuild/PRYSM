@@ -21,14 +21,18 @@ export function ChatSettings() {
       if (error) return;
       if (data) {
         setProfile(data as ChatProfile);
-        setPhone((data as ChatProfile).phone_e164 || "");
       } else {
         const { data: created } = await supabase.from("chat_profiles").insert({
           user_id: user.id, display_name: "PRYSM user",
-          email_lower: user.email ? user.email.toLowerCase() : null,
         }).select("*").single();
         if (created) setProfile(created as ChatProfile);
       }
+      // Email/phone live in the private own-only chat_contacts table;
+      // the server forces the email from the auth account.
+      const { data: contact } = await supabase.from("chat_contacts")
+        .select("phone_e164").eq("user_id", user.id).maybeSingle();
+      if (contact) setPhone(contact.phone_e164 || "");
+      else await supabase.from("chat_contacts").insert({ user_id: user.id });
       setReady(true);
     })();
   }, [supabase]);
@@ -83,7 +87,12 @@ export function ChatSettings() {
           <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 …"
             aria-label="Your phone number" inputMode="tel" />
           <button type="button" className="outline-button"
-            onClick={() => void save({ phone_e164: phone.trim() ? normalizePhone(phone) : null })}>Save</button>
+            onClick={async () => {
+              if (!supabase || !profile) return;
+              const { error } = await supabase.from("chat_contacts")
+                .upsert({ user_id: profile.user_id, phone_e164: phone.trim() ? normalizePhone(phone) : null });
+              setNote(error ? "Could not save. Please try again." : "Saved.");
+            }}>Save</button>
         </span>
         <small>Only used so people who already know it can find you, and only while “Let people find me” is on. It is never shown.</small>
       </label>

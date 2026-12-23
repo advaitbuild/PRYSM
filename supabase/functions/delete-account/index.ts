@@ -125,6 +125,16 @@ Deno.serve(async (request) => {
       if (error) throw new Error("Private document files could not be removed.");
     }
 
+    // Chat attachments live under <conversation>/<user>/... (older files
+    // directly under <conversation>/). Remove everything this user sent.
+    const chatBucket = "chat-files";
+    const chatRoots = await collectUserFiles(admin, chatBucket, "");
+    const ownChatFiles = chatRoots.filter((path) => path.split("/")[1] === user.id);
+    for (let index = 0; index < ownChatFiles.length; index += 100) {
+      const { error } = await admin.storage.from(chatBucket).remove(ownChatFiles.slice(index, index + 100));
+      if (error) throw new Error("Chat files could not be removed.");
+    }
+
     const ownedTables = [
       ["workspace_backups", "user_id"],
       ["workspace_state", "user_id"],

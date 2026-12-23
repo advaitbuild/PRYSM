@@ -174,7 +174,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
       setReactions((rx || []) as ChatReaction[]);
       const withFiles = msgs.filter(m => m.attachment_path && !m.deleted_at);
       for (const m of withFiles) {
-        const { data: signed } = await supabase.storage.from("chat-files").createSignedUrl(m.attachment_path!, 3600);
+        const { data: signed } = await supabase.storage.from("chat-files").createSignedUrl(m.attachment_path!, 600);
         if (signed?.signedUrl) setAttachmentUrls(prev => ({ ...prev, [m.id]: signed.signedUrl }));
       }
     } else setReactions([]);
@@ -200,16 +200,15 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         const insert = {
           user_id: user.id,
           display_name: accountName && accountName !== "Your space" ? accountName : "PRYSM user",
-          email_lower: user.email ? user.email.toLowerCase() : null,
         };
         const { data: created } = await supabase.from("chat_profiles").insert(insert).select("*").single();
         setMyProfile((created as ChatProfile) || null);
       } else {
         setMyProfile(profile as ChatProfile);
-        if (!profile.email_lower && user.email) {
-          await supabase.from("chat_profiles").update({ email_lower: user.email.toLowerCase() }).eq("user_id", user.id);
-        }
       }
+      // Private contact row (email is forced server-side from auth).
+      await supabase.from("chat_contacts").upsert(
+        { user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
       await loadAll(user.id);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -341,7 +340,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   async function sendFile(file: File) {
     if (!supabase || !activeId) return;
     if (file.size > 10 * 1024 * 1024) { notify("Files up to 10 MB, please."); return; }
-    const path = `${activeId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\- ]/g, "")}`;
+    const path = `${activeId}/${me}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\- ]/g, "")}`;
     const { error } = await supabase.storage.from("chat-files").upload(path, file);
     if (error) { notify("File could not be sent."); return; }
     await send(draft.trim(), { path, name: file.name, type: file.type, size: file.size });

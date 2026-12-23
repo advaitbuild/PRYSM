@@ -12,7 +12,7 @@ export async function middleware(request: NextRequest) {
     // with strict-dynamic ignore the host allowlist.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://www.youtube.com${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
+    "img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com https://*.supabase.co",
     "font-src 'self' data:",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.youtube.com https://www.youtube-nocookie.com https://geocoding-api.open-meteo.com https://api.bigdatacloud.net https://photon.komoot.io https://nominatim.openstreetmap.org${isDev ? " ws: http://localhost:*" : ""}`,
     "frame-src blob: https://www.youtube-nocookie.com https://www.youtube.com",
@@ -33,6 +33,8 @@ export async function middleware(request: NextRequest) {
   const nextRequest = { headers: requestHeaders };
   const withCsp = (response: NextResponse) => {
     response.headers.set("Content-Security-Policy", csp);
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     response.headers.set("Reporting-Endpoints", `csp-endpoint="${new URL("/api/csp-report", request.url).toString()}"`);
     return response;
   };
