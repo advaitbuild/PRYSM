@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import ConstellationAuth, { type ConstellationPhase } from "@/components/constellation-auth";
 
 export default function LoginPage() {
@@ -120,25 +123,25 @@ export default function LoginPage() {
         <div className="auth-brand">PRYSM</div>
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
-        <form className="auth-form" onSubmit={submit}>
-          {mode === "signup" && <label>Your name <span className="auth-subtitle">(required)</span><input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" /></label>}
-          <label>Email address<input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-          {mode === "signup" && <label>Phone number <span className="auth-subtitle">(optional)</span><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>}
-          <label>Password<input required minLength={mode === "signup" ? 8 : 6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "signup" ? "At least 8 characters" : "Your password"} /></label>
-          <button className="auth-submit" disabled={busy}>{busy ? <><span className="auth-spinner" aria-hidden="true" />Please wait…</> : mode === "login" ? "Sign in" : "Create account"}</button>
+        <form className="mt-4 flex flex-col gap-3" onSubmit={submit}>
+          {mode === "signup" && <Label className="flex flex-col items-stretch gap-1.5"><span>Your name <span className="auth-subtitle">(required)</span></span><Input size="lg" required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" /></Label>}
+          <Label className="flex flex-col items-stretch gap-1.5">Email address<Input size="lg" required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></Label>
+          {mode === "signup" && <Label className="flex flex-col items-stretch gap-1.5"><span>Phone number <span className="auth-subtitle">(optional)</span></span><Input size="lg" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></Label>}
+          <Label className="flex flex-col items-stretch gap-1.5">Password<Input size="lg" required minLength={mode === "signup" ? 8 : 6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "signup" ? "At least 8 characters" : "Your password"} /></Label>
+          <Button type="submit" size="xl" className="mt-1 w-full" loading={busy}>{mode === "login" ? "Sign in" : "Create account"}</Button>
         </form>
         {message && <p role="status" className="auth-message">{message}</p>}
         <div className="auth-actions">
           {mode === "login" && <Link className="auth-action-link" href="/forgot-password">Forgot password?</Link>}
           <span>{mode === "login" ? "New to PRYSM?" : "Already have an account?"}</span>
-          <button type="button" className="auth-action-link" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); setPhone(""); }}>
+          <Button variant="link" size="xs" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setPassword(""); setPhone(""); }}>
             {mode === "login" ? "Create account" : "Sign in"}
-          </button>
+          </Button>
         </div>
         <div className="auth-divider auth-google-divider"><span>or</span></div>
-        <button type="button" className="auth-google auth-google-bottom" onClick={continueWithGoogle} disabled={busy}>
+        <Button variant="outline" size="xl" className="w-full" onClick={continueWithGoogle} disabled={busy}>
           <GoogleMark /> <span>{busy ? "Connecting…" : mode === "signup" ? "Sign up with Google" : "Continue with Google"}</span>
-        </button>
+        </Button>
         <p className="mt-5 text-center text-[13px] text-slate-500">By continuing, you agree to PRYSM’s <Link className="underline decoration-white/20 underline-offset-4 hover:text-white" href="/privacy">Privacy Policy</Link>.</p>
       </section>
     </main>
