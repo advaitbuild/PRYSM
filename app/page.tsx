@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { readCache, writeCache, clearAllCaches, setCacheUser } from "@/lib/swr-cache";
 import { SkeletonView, SkeletonShell, AnimatedNumber } from "@/components/premium-motion";
 import { createClient } from "@/lib/supabase/client";
+import { mergeWorkspace, stableStringify } from "@/lib/workspace-merge";
 import { WeatherHeader } from "@/components/weather-header";
 import { ChatErrorBoundary } from "@/components/chat-error-boundary";
 import { EmptyState, SwipeRow } from "@/components/premium-interactions";
@@ -216,6 +217,11 @@ export default function Dashboard() {
  const homeWidgetStyle=(id:string):React.CSSProperties=>({order:homeOrder.indexOf(id)+2,display:homeHidden.includes(id)?"none":undefined});
  useEffect(()=>{const sync=(event?:Event)=>{const t=readTheme();setThemeVariant(t.variant);setThemeMode(t.mode);if(event?.type===THEME_EVENT){const choice:ThemeChoice={variant:t.variant,mode:t.mode,chosenAt:Date.now()};setThemeChoice(choice);setThemeResolved(true);if(cloudUserIdRef.current)saveAccountTheme(cloudUserIdRef.current,choice);}};sync();window.addEventListener(THEME_EVENT,sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener(THEME_EVENT,sync);window.removeEventListener("storage",sync);};},[]);
  const accountMenuRef=useRef<HTMLDivElement|null>(null);const hydratedRef=useRef(false);
+ // Sync bookkeeping: latest local payload, last synced copy and its row version.
+ const latestRef=useRef<unknown>(null);
+ const syncRef=useRef<{base:unknown;version:string|null}>({base:null,version:null});
+ const saveQueueRef=useRef<Promise<void>>(Promise.resolve());
+ const accountRef=useRef({name:"",email:""});
 
  const applyPayload=(payload:unknown,accountId?:string)=>{
   const resolveTheme=(raw:unknown,existingAccount:boolean)=>{
@@ -254,16 +260,22 @@ export default function Dashboard() {
    if(!user){setCacheUser(null);clearAllCaches();window.location.replace("/login");return;}
    setCacheUser(user.id);
    // Instant paint from this user's verified cache while cloud loads.
-   try{const hit=readCache<{name:string;email:string;payload:unknown}>("workspace",Number.MAX_SAFE_INTEGER);if(hit){applyPayload(hit.value.payload,user.id);setAccountName(hit.value.name||"Your space");setAccountEmail(hit.value.email||"");setHydrated(true);hydratedRef.current=true;}}catch{}
+   try{const hit=hydratedRef.current?null:readCache<{name:string;email:string;payload:unknown;base?:unknown}>("workspace",Number.MAX_SAFE_INTEGER);if(hit){latestRef.current=hit.value.payload;syncRef.current={base:hit.value.base??hit.value.payload,version:null};applyPayload(hit.value.payload,user.id);setAccountName(hit.value.name||"Your space");setAccountEmail(hit.value.email||"");setHydrated(true);hydratedRef.current=true;}}catch{}
    setAccountEmail(user.email??user.phone??"");
    const profileName=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim():"";
    if(!profileName){window.location.replace("/complete-profile");return;}
    setAccountName(profileName);
-   const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload").eq("user_id",user.id).maybeSingle();
+   const {data:cloud,error:cloudError}=await supabase.from("workspace_state").select("payload,updated_at").eq("user_id",user.id).maybeSingle();
    if(!alive)return;
    if(cloudError){if(!hydratedRef.current)setAuthError("Your cloud workspace could not be loaded. Your data has not been changed. Please refresh or sign in again.");else showNotice("Could not refresh from the cloud. Showing your last saved workspace.");return;}
-   applyPayload(cloud?.payload??null,user.id);
-   writeCache("workspace",{name:profileName,email:user.email??"",payload:cloud?.payload??null});
+   // Keep edits made offline, or while this load was in flight.
+   const remote=cloud?.payload??null;
+   const next=hydratedRef.current&&remote?mergeWorkspace(syncRef.current.base,latestRef.current,remote):remote;
+   syncRef.current={base:remote,version:cloud?.updated_at??null};
+   latestRef.current=next;
+   accountRef.current={name:profileName,email:user.email??""};
+   applyPayload(next,user.id);
+   writeCache("workspace",{...accountRef.current,payload:next,base:remote});
    cloudUserIdRef.current=user.id;setCloudUserId(user.id);
    setHydrated(true);hydratedRef.current=true;
    // Payment methods load lazily behind first paint; they only feed Finance forms.
@@ -271,6 +283,8 @@ export default function Dashboard() {
    const idle=(window as unknown as {requestIdleCallback?:(cb:()=>void,opts?:{timeout:number})=>void}).requestIdleCallback;if(idle)idle(()=>{void loadMethods();},{timeout:2500});else window.setTimeout(()=>{void loadMethods();},600);
   };
   void loadWorkspace().catch(()=>{if(alive)setAuthError("PRYSM could not verify your account. Please sign in again.");});
+  const retry=()=>{if(!cloudUserIdRef.current)void loadWorkspace().catch(()=>undefined);};
+  window.addEventListener("online",retry);
   const {data:listener}=supabase.auth.onAuthStateChange((event)=>{
    if(event==="SIGNED_OUT"){
     setHydrated(false);setCloudUserId(null);setAccountEmail("");setAccountName("Your space");setWaterTargetMl(3000);setWaterEntries([]);setPaymentMethods([]);
@@ -279,23 +293,52 @@ export default function Dashboard() {
     window.location.replace("/login");
    }
   });
-  return()=>{alive=false;listener.subscription.unsubscribe();};
+  return()=>{alive=false;window.removeEventListener("online",retry);listener.subscription.unsubscribe();};
  },[showNotice]);
+ const pushWorkspace=async(userId:string)=>{
+  const payload=latestRef.current;
+  const {base,version}=syncRef.current;
+  if(version&&stableStringify(payload)===stableStringify(base)){setSyncState("saved");return;}
+  const supabase=createClient();
+  const row={user_id:userId,payload,updated_at:new Date().toISOString()};
+  // Only write over the version we last saw; otherwise merge first.
+  const {data,error}=version
+   ?await supabase.from("workspace_state").update(row).eq("user_id",userId).eq("updated_at",version).select("updated_at")
+   :await supabase.from("workspace_state").insert(row).select("updated_at");
+  const fail=()=>{setSyncState("error");showNotice("Cloud sync failed. Your latest changes may not be saved; please check your connection and retry.");};
+  if(error&&error.code!=="23505"){fail();return;}
+  if(data?.length){
+   syncRef.current={base:payload,version:data[0].updated_at};
+   writeCache("workspace",{...accountRef.current,payload:latestRef.current,base:payload});
+   setSyncState("saved");return;
+  }
+  const {data:cloud,error:readError}=await supabase.from("workspace_state").select("payload,updated_at").eq("user_id",userId).maybeSingle();
+  if(readError){fail();return;}
+  if(!cloud){syncRef.current={base:null,version:null};fail();return;}
+  const merged=mergeWorkspace(syncRef.current.base,latestRef.current,cloud.payload);
+  syncRef.current={base:cloud.payload,version:cloud.updated_at};
+  latestRef.current=merged;
+  applyPayload(merged,userId);
+  showNotice("Updated with changes from another tab or device.");
+ };
  useEffect(()=>{
-  if(!hydrated||!cloudUserId)return;
+  if(!hydrated)return;
   const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,theme:themeChoice};
-  const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if(!url||!anon)return;
+  latestRef.current=payload;
+  accountRef.current={name:accountName,email:accountEmail};
+  writeCache("workspace",{...accountRef.current,payload,base:syncRef.current.base});
+  if(!cloudUserId)return; // offline: kept locally, merged when the cloud is reachable
   setSyncState("saving");
-  writeCache("workspace",{name:accountName,email:accountEmail,payload});
-  const timer=window.setTimeout(()=>{
-   const supabase=createClient();
-   supabase.from("workspace_state").upsert({user_id:cloudUserId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"}).then(({error})=>{
-    if(error){setSyncState("error");showNotice("Cloud sync failed. Your latest changes may not be saved; please check your connection and retry.");}
-    else setSyncState("saved");
-   });
-  },700);
-  return()=>window.clearTimeout(timer);
+  let queued=false;
+  const save=()=>{
+   if(queued)return;queued=true;
+   saveQueueRef.current=saveQueueRef.current.then(()=>pushWorkspace(cloudUserId)).catch(()=>setSyncState("error"));
+  };
+  const timer=window.setTimeout(save,700);
+  // Don't lose the last edit when the tab is hidden or closed inside the debounce window.
+  const flush=()=>{if(document.visibilityState==="hidden")save();};
+  document.addEventListener("visibilitychange",flush);
+  return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",flush);};
  },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,themeChoice,hydrated,cloudUserId,accountName,accountEmail,showNotice]);
  useEffect(()=>{const handleOutside=(event:PointerEvent)=>{if(accountMenuRef.current&&!accountMenuRef.current.contains(event.target as Node))setAccountMenuOpen(false);};document.addEventListener("pointerdown",handleOutside);return()=>document.removeEventListener("pointerdown",handleOutside);},[]);
  useEffect(()=>{

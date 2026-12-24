@@ -107,15 +107,24 @@ Deno.serve(async (request) => {
     return json({ error: "Too many attempts. Wait a few minutes and try again." }, 429);
   }
   // Re-authentication: a stolen session alone cannot delete the account.
-  if (typeof body.password !== "string" || !body.password || !user.email) {
+  // Google-only accounts have no password: require a sign-in from the last 10 minutes.
+  const hasPassword = (user.identities ?? []).some((identity) => identity.provider === "email");
+  if (!hasPassword) {
+    const signedInAt = Date.parse(user.last_sign_in_at ?? "");
+    if (!Number.isFinite(signedInAt) || Date.now() - signedInAt > 10 * 60 * 1000) {
+      return json({ error: "Sign out, sign in with Google again, then delete within 10 minutes. No data was deleted." }, 403);
+    }
+  } else if (typeof body.password !== "string" || !body.password || !user.email) {
     return json({ error: "Enter your password to confirm. No data was deleted." }, 400);
   }
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!anonKey) return json({ error: "Account deletion is not configured on the server." }, 503);
-  const verifier = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({ email: user.email, password: body.password });
-  if (verifyError || verified.user?.id !== user.id) {
-    return json({ error: "Password did not match. No data was deleted." }, 403);
+  if (hasPassword) {
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!anonKey) return json({ error: "Account deletion is not configured on the server." }, 503);
+    const verifier = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: verified, error: verifyError } = await verifier.auth.signInWithPassword({ email: user.email!, password: body.password as string });
+    if (verifyError || verified.user?.id !== user.id) {
+      return json({ error: "Password did not match. No data was deleted." }, 403);
+    }
   }
 
   try {

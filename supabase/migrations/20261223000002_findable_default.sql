@@ -7,8 +7,15 @@
 -- only, rate limited, and the email/number is never shown to anyone.
 
 -- Remember who has made their own choice, so defaults never override it.
-alter table public.chat_profiles
-  add column if not exists findable_chosen boolean not null default false;
+-- First run only: anyone already switched off made that choice themselves.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public'
+                 and table_name = 'chat_profiles' and column_name = 'findable_chosen') then
+    alter table public.chat_profiles add column findable_chosen boolean not null default false;
+    update public.chat_profiles set findable_chosen = true where not findable;
+  end if;
+end $$;
 
 -- New profiles start findable.
 alter table public.chat_profiles

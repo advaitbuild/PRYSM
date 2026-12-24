@@ -537,9 +537,17 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
 
   async function forwardTo(conv: string) {
     if (!supabase || !forwarding) return;
+    // Attachments must live in the target chat's folder, so copy the file first.
+    let attachmentPath = forwarding.attachment_path;
+    if (attachmentPath && !attachmentPath.startsWith(`${conv}/`)) {
+      const target = `${conv}/${crypto.randomUUID()}-${attachmentPath.split("/").pop()}`.slice(0, 512);
+      const { error: copyError } = await supabase.storage.from("chat-files").copy(attachmentPath, target);
+      if (copyError) { notify("Could not forward."); return; }
+      attachmentPath = target;
+    }
     const { error } = await supabase.rpc("send_chat_message", {
       conv, msg_body: forwarding.body, reply: null, is_forwarded: true,
-      att_path: forwarding.attachment_path, att_name: forwarding.attachment_name,
+      att_path: attachmentPath, att_name: forwarding.attachment_name,
       att_type: forwarding.attachment_type, att_size: forwarding.attachment_size,
     });
     if (error) { notify("Could not forward."); return; }
@@ -805,8 +813,10 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                             {mine && <button onClick={() => { setEditing(msg); setDraft(msg.body); setReplyTo(null); closeMsgMenu(); }}><Pencil size={13} /> Edit</button>}
                             {msg.edited_at && <button onClick={() => { closeMsgMenu(); void showHistory(msg); }}>Edit history</button>}
                             {mine && <button onClick={async () => {
+                              // Delete the message first so a failure never leaves a broken attachment.
+                              const result = await supabase?.rpc("delete_chat_message", { msg: msg.id });
+                              if (result?.error) { notify("Message could not be deleted."); closeMsgMenu(); return; }
                               if (msg.attachment_path) await supabase?.storage.from("chat-files").remove([msg.attachment_path]);
-                              await supabase?.rpc("delete_chat_message", { msg: msg.id });
                               setMessages(prev => prev.filter(m => m.id !== msg.id));
                               closeMsgMenu();
                               if (me) void loadAll(me);

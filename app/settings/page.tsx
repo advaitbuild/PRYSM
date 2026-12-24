@@ -27,6 +27,7 @@ export default function SettingsPage() {
  const [deleteOpen,setDeleteOpen]=useState(false);
  const [deleteName,setDeleteName]=useState("");
  const [deletePassword,setDeletePassword]=useState("");
+ const [hasPassword,setHasPassword]=useState(true);
  const [deleteConfirmed,setDeleteConfirmed]=useState(false);
  const [deleteBusy,setDeleteBusy]=useState(false);
  const [deleteMessage,setDeleteMessage]=useState("");
@@ -48,7 +49,7 @@ export default function SettingsPage() {
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
  async function deleteAccount(){
-  if(!userId||deleteName!==accountName||!deletePassword||!deleteConfirmed||deleteBusy)return;
+  if(!userId||deleteName!==accountName||(hasPassword&&!deletePassword)||!deleteConfirmed||deleteBusy)return;
   setDeleteBusy(true);setDeleteMessage("");setMessage("");
   try{
    const client=createClient();
@@ -82,7 +83,7 @@ export default function SettingsPage() {
   client.auth.getSession().then(async({data})=>{
    const user=data.session?.user;
    if(!user){window.location.href="/login";return;}
-   setUserId(user.id);
+   setUserId(user.id);setHasPassword(!user.identities?.length||user.identities.some((identity)=>identity.provider==="email"));
    const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name;
    setAccountName(typeof metadataName === "string" && metadataName.trim() ? metadataName.trim() : (user.email ?? "your account"));
    await Promise.all([loadMethods(user.id),loadAutoBackups(user.id)]);
@@ -265,10 +266,10 @@ export default function SettingsPage() {
    <div className="dialog-head"><div><div className="eyebrow">PERMANENT ACTION</div><h3 id="delete-account-title">Delete your account?</h3></div><button type="button" className="icon-quiet" aria-label="Close" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}><X size={18}/></button></div>
    <p>This permanently deletes your PRYSM account, workspace data, payment methods, cloud backups and private documents. This cannot be undone.</p>
    <label className="delete-account-name">Type your account name exactly: <strong>{accountName}</strong><input autoComplete="off" value={deleteName} onChange={event=>setDeleteName(event.target.value)} placeholder="Enter your account name"/></label>
-   <label className="delete-account-name">Confirm your password<input type="password" autoComplete="current-password" value={deletePassword} onChange={event=>setDeletePassword(event.target.value)} placeholder="Your password"/></label>
+   {hasPassword?<label className="delete-account-name">Confirm your password<input type="password" autoComplete="current-password" value={deletePassword} onChange={event=>setDeletePassword(event.target.value)} placeholder="Your password"/></label>:<p className="delete-account-message">You sign in with Google. If you signed in more than 10 minutes ago, sign out and sign in again first.</p>}
    {deleteMessage&&<p className="delete-account-message" role="alert">{deleteMessage}</p>}
    <label className="delete-account-check"><input type="checkbox" checked={deleteConfirmed} onChange={event=>setDeleteConfirmed(event.target.checked)}/> I understand that my account and associated data will be permanently deleted.</label>
-   <div className="dialog-actions"><button type="button" className="outline-button" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}>Cancel</button><button type="button" className="settings-delete-confirm" disabled={deleteBusy||deleteName!==accountName||!deletePassword||!deleteConfirmed} onClick={()=>void deleteAccount()}>{deleteBusy?"Deleting account…":"Delete permanently"}</button></div>
+   <div className="dialog-actions"><button type="button" className="outline-button" disabled={deleteBusy} onClick={()=>setDeleteOpen(false)}>Cancel</button><button type="button" className="settings-delete-confirm" disabled={deleteBusy||deleteName!==accountName||(hasPassword&&!deletePassword)||!deleteConfirmed} onClick={()=>void deleteAccount()}>{deleteBusy?"Deleting account…":"Delete permanently"}</button></div>
   </section>
  </div>}
  </main>

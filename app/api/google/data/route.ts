@@ -10,6 +10,12 @@ export const dynamic = "force-dynamic";
 
 type Tokens = { access_token: string; refresh_token: string; expires_at?: number; scope?: string; token_type?: string };
 const API = "https://www.googleapis.com";
+// Sheets, Docs and People are served from their own hosts, not www.googleapis.com.
+const apiHost = (path: string) =>
+  path.startsWith("/v4/spreadsheets") ? "https://sheets.googleapis.com"
+  : path.startsWith("/v1/documents") ? "https://docs.googleapis.com"
+  : path.startsWith("/v1/people") ? "https://people.googleapis.com"
+  : API;
 
 class GoogleReconnectError extends Error {
   code = "google_reconnect_required";
@@ -81,7 +87,7 @@ async function googleFetch(session: GoogleSession, url: string, init: RequestIni
 }
 
 async function googleRequest(session: GoogleSession, path: string, init: RequestInit = {}) {
-  const response = await googleFetch(session, API + path, init);
+  const response = await googleFetch(session, apiHost(path) + path, init);
   const contentType = response.headers.get("content-type") ?? "";
   if (path.includes("alt=media") || path.includes("/export?")) {
     if (response.ok) {

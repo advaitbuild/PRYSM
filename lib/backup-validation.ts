@@ -252,14 +252,14 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
     typeof playlist.id === "string" && playlist.id.length > 0 && playlist.id.length <= 100 &&
     typeof playlist.name === "string" && playlist.name.trim().length > 0 && playlist.name.length <= 160 &&
     typeof playlist.sourcePlaylistId === "string" && /^[A-Za-z0-9_-]{13,80}$/.test(playlist.sourcePlaylistId) &&
-    Array.isArray(playlist.tracks) && playlist.tracks.length > 0 && playlist.tracks.length <= 200 &&
+    Array.isArray(playlist.tracks) && playlist.tracks.length > 0 && playlist.tracks.length <= 1000 &&
     playlist.tracks.every(isMusicTrack) &&
     (playlist.importedAt === undefined || (typeof playlist.importedAt === "string" && playlist.importedAt.length <= 40));
   if (!isRecord(music) ||
-    !Array.isArray(music.queue) || music.queue.length > 200 || !music.queue.every(isMusicTrack) ||
+    !Array.isArray(music.queue) || music.queue.length > 1000 || !music.queue.every(isMusicTrack) ||
     !Array.isArray(music.favourites) || music.favourites.length > 500 || !music.favourites.every(isMusicTrack) ||
     !(music.playlists === undefined ||
-      (Array.isArray(music.playlists) && music.playlists.length <= 50 && music.playlists.every(isImportedPlaylist))) ||
+      (Array.isArray(music.playlists) && music.playlists.length <= 100 && music.playlists.every(isImportedPlaylist))) ||
     !(music.lastTrack === null || music.lastTrack === undefined || isMusicTrack(music.lastTrack)) ||
     !(music.recentlyPlayed === undefined ||
       (Array.isArray(music.recentlyPlayed) && music.recentlyPlayed.length <= 50 &&

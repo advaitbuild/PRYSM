@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (p) => readFileSync(new URL("../../" + p, import.meta.url), "utf8");
 
 test("chat contact details live in own-only table, not profiles", () => {
-  const sql = read("supabase/migrations/20261223_security_tightening.sql");
+  const sql = read("supabase/migrations/20261223000001_security_tightening.sql");
   assert.match(sql, /create table if not exists public\.chat_contacts/);
   assert.match(sql, /drop column email_lower/);
   assert.match(sql, /chat_contacts_force_email/);
@@ -31,7 +31,7 @@ test("api hardening: headers, fail-closed service role, rate limits", () => {
 });
 
 test("findable by exact email by default, until turned off", () => {
-  const sql = read("supabase/migrations/20261223_findable_default.sql");
+  const sql = read("supabase/migrations/20261223000002_findable_default.sql");
   assert.match(sql, /alter column findable set default true/);
   assert.match(sql, /where not findable_chosen/); // own choice never overridden
   assert.match(sql, /chat_profiles_mark_findable_chosen/);

@@ -1,0 +1,36 @@
+/* PRYSM refinement layer. Presentation only; loaded last so it can be removed in one line. */
+html[data-variant]{--r-card:14px;--hairline:color-mix(in srgb,var(--line) 62%,transparent);
+  --lift:0 1px 2px rgb(30 22 10/.04),0 8px 24px -16px rgb(30 22 10/.16)}
+html[data-variant][data-theme="dark"]{--lift:0 1px 2px rgb(0 0 0/.3),0 10px 28px -18px rgb(0 0 0/.6)}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{text-wrap:balance}
+
+/* Calmer, consistent cards */
+html[data-variant] :is(.surface,.metric-card,.google-home-card,.overview-quick-actions){
+  border-radius:var(--r-card);border-color:var(--hairline);box-shadow:var(--lift)}
+html[data-variant] .task-row{border-bottom-color:var(--hairline)}
+html[data-variant] .task-row:last-child{border-bottom-color:transparent}
+html[data-variant] .topbar{border-bottom-color:var(--hairline);backdrop-filter:saturate(1.4) blur(14px)}
+
+/* Quieter labels, clearer titles */
+html[data-variant] .eyebrow{font-size:11.5px;letter-spacing:.09em;opacity:.85}
+html[data-variant] :is(.welcome-line,.page-heading) h1{font-size:clamp(24px,2.4vw,30px);letter-spacing:-.022em}
+html[data-variant] :is(.surface-head,.section-title) h2{letter-spacing:-.015em}
+
+/* Quick-add sits in the page instead of covering the cards underneath */
+html[data-variant] .overview-quick-actions{position:static}
+
+/* Focus ring is a true circle */
+html[data-variant] .timer-ring{width:min(240px,70vw);height:auto;aspect-ratio:1;align-self:center;margin-inline:auto;flex:none;border-radius:50%}
+
+/* Visible keyboard focus everywhere */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:2px}
+
+/* Depth: quieter canvas, brighter cards */
+html[data-variant="ivory"][data-theme="light"]{--bg:#f6f4ef;--bg-gradient:linear-gradient(135deg,#f8f6f1,#f5f3ee 55%,#f3f1f3);
+  --panel:#fffefb;--surface:#fffefb;--surface-hover:#f1eee6;--line:#ded8cb}
+html[data-variant] :is(.surface,.metric-card){background:var(--surface)}
+html[data-variant] .metric-card strong{letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+html[data-variant] :is(.primary-button,.outline-button){font-weight:600;letter-spacing:.002em}
+html[data-variant] .page-content{max-width:1280px}
+@media(hover:hover){html[data-variant] :is(.surface,.metric-card):hover{border-color:var(--line)}}

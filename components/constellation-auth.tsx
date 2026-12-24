@@ -79,7 +79,7 @@ export default function ConstellationAuth({ phase }: { phase: ConstellationPhase
       canvas!.style.width = `${w}px`; canvas!.style.height = `${h}px`;
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const mobile = w < 640;
-      const letterCount = mobile ? 130 : 230;
+      const letterCount = mobile ? 420 : 800;
       const ambientCount = mobile ? 60 : 110;
       const targets = letterTargets(w, h, letterCount);
       stars = [];
@@ -87,7 +87,7 @@ export default function ConstellationAuth({ phase }: { phase: ConstellationPhase
         stars.push({
           x: Math.random() * w, y: Math.random() * h,
           vx: 0, vy: 0, tx: t.x, ty: t.y,
-          r: 1 + Math.random() * 1.5, hue: i % palette.length,
+          r: 0.9 + Math.random() * 0.9, hue: i % palette.length,
           tw: Math.random() * Math.PI * 2, letter: true,
         });
       });
@@ -138,7 +138,7 @@ export default function ConstellationAuth({ phase }: { phase: ConstellationPhase
           }
         }
         const twinkle = reduced ? 0.85 : 0.62 + 0.38 * Math.sin(t * 1.7 + s.tw);
-        ctx!.globalAlpha = (s.letter ? 0.35 + ease * 0.6 : 0.5) * twinkle;
+        ctx!.globalAlpha = (s.letter ? (0.35 + ease * 0.6) * (0.5 + twinkle * 0.5) : 0.5 * twinkle);
         ctx!.fillStyle = palette[s.hue];
         ctx!.beginPath();
         ctx!.arc(s.x, s.y, s.r, 0, Math.PI * 2);
