@@ -10,6 +10,7 @@ import {
   parseYouTubePlaylistLink, trackThumbnail,
   type ImportedPlaylist, type MusicState, type MusicTrack,
 } from "@/lib/music";
+import Image from "next/image";
 import { EmptyState, SwipeRow } from "@/components/premium-interactions";
 
 export type MusicCommand =
@@ -516,8 +517,7 @@ export function MusicPlayer({
   const trackRow = (track: MusicTrack, actions: React.ReactNode, queue?: MusicTrack[]) => (
     <div className={`music-track-row ${current?.videoId === track.videoId ? "is-current" : ""}`} key={track.videoId}>
       <button type="button" className="music-track-main" onClick={() => void playTrack(track, queue)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={trackThumbnail(track)} alt="" loading="lazy" />
+        <Image src={trackThumbnail(track)} alt="" width={52} height={32} sizes="52px" loading="lazy" />
         <span className="music-track-text">
           <b>{track.title}</b>
           <small>{track.channel}{track.durationSeconds ? ` · ${formatTrackTime(track.durationSeconds)}` : ""}</small>
@@ -684,8 +684,7 @@ export function MusicPlayer({
                     onClick={() => void playTrack(playlist.tracks[0], playlist.tracks)}
                     aria-label={`Play ${playlist.name}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={trackThumbnail(playlist.tracks[0])} alt="" loading="lazy" />
+                    <Image src={trackThumbnail(playlist.tracks[0])} alt="" width={64} height={40} sizes="64px" loading="lazy" />
                     <span><b>{playlist.name}</b><small>Imported · {playlist.tracks.length} tracks</small></span>
                     <Play size={16} />
                   </button>
@@ -749,8 +748,7 @@ export function MusicPlayer({
             )}
             {pendingImport && (
               <div className="music-import-pending" role="status">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={trackThumbnail(pendingImport.tracks[0])} alt="" loading="lazy" />
+                <Image src={trackThumbnail(pendingImport.tracks[0])} alt="" width={72} height={44} sizes="72px" loading="lazy" />
                 <span className="music-import-meta">
                   <b>{pendingImport.name}</b>
                   <small>

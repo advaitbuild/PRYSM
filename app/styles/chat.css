@@ -56,7 +56,7 @@
 .chat-bubble blockquote{margin:0 0 7px;padding:6px 9px;border-left:3px solid var(--accent);background:rgb(0 0 0/.05);border-radius:8px;font-size:13px;opacity:.85}
 .chat-forwarded{display:block;font-size:11px;opacity:.7;margin-bottom:3px}
 .chat-deleted{opacity:.65}
-.chat-photo{max-width:280px;width:100%;border-radius:14px;display:block;margin-bottom:6px}
+.chat-photo{max-width:280px;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:6px}
 .chat-file{display:flex;gap:7px;align-items:center;color:inherit;font-weight:600;margin-bottom:5px}
 .chat-meta{display:flex;gap:7px;align-items:center;justify-content:flex-end;font-size:11px;opacity:.72;margin-top:4px}
 .chat-meta span{display:inline-flex;gap:3px;align-items:center}

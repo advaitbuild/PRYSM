@@ -115,7 +115,7 @@ export function CalendarView({
         const collected: GoogleEvent[] = [];
         let pageToken = "";
         for (let page = 0; page < 4; page++) {
-          const params = new URLSearchParams({ service: "calendar", action: "list", from, to });
+          const params = new URLSearchParams({ service: "calendar", action: "list", from, to, maxResults: "250" });
           if (pageToken) params.set("pageToken", pageToken);
           const response = await fetch("/api/google/data?" + params.toString());
           if (!response.ok) throw new Error("unavailable");

@@ -44,10 +44,11 @@ const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 export const isVideoId = (value: unknown): value is string =>
   typeof value === "string" && VIDEO_ID.test(value);
 
+// Always the 320x180 YouTube thumbnail: it is the largest size any PRYSM
+// surface displays, and a fixed host lets next/image serve AVIF/WebP at the
+// exact displayed size instead of shipping the full-size JPEG.
 export const trackThumbnail = (track: MusicTrack): string =>
-  track.thumbnail && track.thumbnail.startsWith("https://")
-    ? track.thumbnail
-    : `https://i.ytimg.com/vi/${track.videoId}/hqdefault.jpg`;
+  `https://i.ytimg.com/vi/${track.videoId}/mqdefault.jpg`;
 
 function sanitizeTrack(value: unknown): MusicTrack | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;

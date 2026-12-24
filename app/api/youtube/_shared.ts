@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
 import { requireConfirmedUser, rateLimited as guardRateLimited } from "@/lib/security/api-guard";
 
 // Shared helpers for the YouTube search + playlist-import routes.
@@ -50,25 +51,50 @@ type VideoItem = {
   status?: { embeddable?: boolean; privacyStatus?: string };
 };
 
-/** Durations + embeddable flags for up to 200 video ids (batched by 50). */
-export async function videoDetails(ids: string[], apiKey: string) {
-  const details = new Map<string, { durationSeconds?: number; embeddable: boolean }>();
-  for (let i = 0; i < ids.length; i += 50) {
-    const batch = ids.slice(i, i + 50);
+type VideoDetail = { durationSeconds?: number; embeddable: boolean };
+
+// Public, rarely-changing data (duration/embeddable for a video id), so
+// it is safe in the shared Next.js server cache — no user data, and the
+// API key is read inside so it never becomes part of a cache key.
+// 6h expiry: embeddable/privacy can change, and re-import picks it up then.
+const cachedVideoBatch = unstable_cache(
+  async (sortedIds: string[]): Promise<Array<[string, VideoDetail]>> => {
+    const apiKey = process.env.YOUTUBE_API_KEY ?? "";
     const result = await youtubeFetch<{ items?: VideoItem[] }>(
       "videos",
-      { part: "contentDetails,status", id: batch.join(",") },
+      { part: "contentDetails,status", id: sortedIds.join(",") },
       apiKey,
     );
-    if (!result.ok) continue;
+    // Throw so failures are never cached as "no details".
+    if (!result.ok) throw new Error(`youtube videos ${result.status}`);
+    const entries: Array<[string, VideoDetail]> = [];
     for (const video of result.payload.items ?? []) {
       if (video.id) {
-        details.set(video.id, {
+        entries.push([video.id, {
           durationSeconds: parseDuration(video.contentDetails?.duration),
           embeddable: video.status?.embeddable !== false && video.status?.privacyStatus !== "private",
-        });
+        }]);
       }
     }
+    return entries;
+  },
+  ["youtube-video-details"],
+  { revalidate: 6 * 60 * 60, tags: ["youtube-video-details"] },
+);
+
+/** Durations + embeddable flags for up to 200 video ids (batched by 50). */
+export async function videoDetails(ids: string[], apiKey: string) {
+  void apiKey; // key is read inside the cached fetcher (see above)
+  const details = new Map<string, VideoDetail>();
+  const unique = [...new Set(ids)];
+  const batches: string[][] = [];
+  for (let i = 0; i < unique.length; i += 50) batches.push(unique.slice(i, i + 50).sort());
+  // Each batch is already one id IN (...) call; run the batches in parallel
+  // instead of sequentially (a 1,000-track import was 20 serial calls).
+  const results = await Promise.all(batches.map(batch =>
+    cachedVideoBatch(batch).catch(() => [] as Array<[string, VideoDetail]>)));
+  for (const entries of results) {
+    for (const [id, detail] of entries) details.set(id, detail);
   }
   return details;
 }

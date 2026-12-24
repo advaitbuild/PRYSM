@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { normalizePhone, type ChatProfile } from "@/lib/chat";
+import { runOptimistic } from "@/lib/optimistic";
 
 export function ChatSettings() {
   const supabase = useMemo(() => { try { return createClient(); } catch { return null; } }, []);
@@ -39,10 +40,13 @@ export function ChatSettings() {
 
   async function save(patch: Partial<ChatProfile>) {
     if (!supabase || !profile) return;
-    const next = { ...profile, ...patch };
-    setProfile(next);
-    const { error } = await supabase.from("chat_profiles").update(patch).eq("user_id", profile.user_id);
-    setNote(error ? "Could not save. Please try again." : "Saved.");
+    const previous = profile;
+    const ok = await runOptimistic({
+      apply: () => setProfile({ ...previous, ...patch }),
+      request: () => supabase.from("chat_profiles").update(patch).eq("user_id", previous.user_id),
+      rollback: () => setProfile(previous),
+    });
+    setNote(ok ? "Saved." : "Could not save. Please try again.");
   }
 
   if (!ready || !profile) {

@@ -6,7 +6,8 @@ const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "
 
 test("google auth failure force-refreshes once and never leaks the raw Google error", () => {
   const route = read("app/api/google/data/route.ts");
-  assert.match(route, /authFailure && attempt === 0/);
+  assert.match(route, /response\.status === 401 && attempt === 0/);
+  assert.match(route, /session\.tokens = await refreshTokens/);
   assert.match(route, /google_reconnect_required/);
   assert.doesNotMatch(route, /throw new Error\(message/);
   assert.doesNotMatch(route, /invalid authentication credentials/i);

@@ -41,11 +41,16 @@ async function collectUserFiles(
       sortBy: { column: "name", order: "asc" },
     });
     if (error) throw new Error("Could not inspect private document storage.");
+    const folders: string[] = [];
     for (const item of data ?? []) {
       const path = prefix ? prefix + "/" + item.name : item.name;
-      if (item.id === null) files.push(...await collectUserFiles(admin, bucket, path));
+      if (item.id === null) folders.push(path);
       else files.push(path);
     }
+    // Subfolders are independent list calls — walk them in parallel
+    // instead of one sequential recursion per folder.
+    const nested = await Promise.all(folders.map((folder) => collectUserFiles(admin, bucket, folder)));
+    for (const group of nested) files.push(...group);
     if (!data || data.length < 100) break;
     offset += 100;
   }
@@ -120,20 +125,20 @@ Deno.serve(async (request) => {
 
     const bucket = "prysm-private-documents";
     const files = await collectUserFiles(admin, bucket, user.id);
-    for (let index = 0; index < files.length; index += 100) {
-      const { error } = await admin.storage.from(bucket).remove(files.slice(index, index + 100));
-      if (error) throw new Error("Private document files could not be removed.");
-    }
+    const fileChunks: string[][] = [];
+    for (let index = 0; index < files.length; index += 100) fileChunks.push(files.slice(index, index + 100));
+    const fileResults = await Promise.all(fileChunks.map((chunk) => admin.storage.from(bucket).remove(chunk)));
+    if (fileResults.some(({ error }) => error)) throw new Error("Private document files could not be removed.");
 
     // Chat attachments live under <conversation>/<user>/... (older files
     // directly under <conversation>/). Remove everything this user sent.
     const chatBucket = "chat-files";
     const chatRoots = await collectUserFiles(admin, chatBucket, "");
     const ownChatFiles = chatRoots.filter((path) => path.split("/")[1] === user.id);
-    for (let index = 0; index < ownChatFiles.length; index += 100) {
-      const { error } = await admin.storage.from(chatBucket).remove(ownChatFiles.slice(index, index + 100));
-      if (error) throw new Error("Chat files could not be removed.");
-    }
+    const chatChunks: string[][] = [];
+    for (let index = 0; index < ownChatFiles.length; index += 100) chatChunks.push(ownChatFiles.slice(index, index + 100));
+    const chatResults = await Promise.all(chatChunks.map((chunk) => admin.storage.from(chatBucket).remove(chunk)));
+    if (chatResults.some(({ error }) => error)) throw new Error("Chat files could not be removed.");
 
     const ownedTables = [
       ["workspace_backups", "user_id"],
@@ -147,10 +152,11 @@ Deno.serve(async (request) => {
       ["projects", "owner_id"],
       ["workspaces", "owner_id"],
     ] as const;
-    for (const [table, column] of ownedTables) {
-      const { error } = await admin.from(table).delete().eq(column, user.id);
-      if (error) throw new Error("Some workspace data could not be removed.");
-    }
+    // Independent tables — delete in parallel, not 10 sequential calls.
+    const deleteResults = await Promise.all(
+      ownedTables.map(([table, column]) => admin.from(table).delete().eq(column, user.id)),
+    );
+    if (deleteResults.some(({ error }) => error)) throw new Error("Some workspace data could not be removed.");
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) throw new Error("The PRYSM sign-in account could not be deleted.");

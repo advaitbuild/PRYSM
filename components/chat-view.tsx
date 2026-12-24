@@ -8,6 +8,7 @@ import {
   Star, Trash2, Users, VolumeX, X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { runOptimistic } from "@/lib/optimistic";
 import {
   chatTime, isQuietNow, parseMarkdownLine,
   type ChatConversation, type ChatMember, type ChatMessage, type ChatProfile, type ChatReaction,
@@ -110,6 +111,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [members, setMembers] = useState<ChatMember[]>([]);
+  useEffect(() => { membersRef.current = members; }, [members]);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [lastMessages, setLastMessages] = useState<Record<string, ChatMessage>>({});
@@ -191,6 +193,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const activeIdRef = useRef<string | null>(null);
   activeIdRef.current = activeId;
   const profileRef = useRef<ChatProfile | null>(null);
+  const membersRef = useRef<ChatMember[]>([]);
   profileRef.current = myProfile;
 
   const nameOf = useCallback((id: string) => (id === me ? "You" : profiles[id] || "PRYSM user"), [me, profiles]);
@@ -204,32 +207,36 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
 
   const loadAll = useCallback(async (uid: string) => {
     if (!supabase) return;
-    const [convRes, memRes] = await Promise.all([
+    const [convRes, memRes, starRes, blockRes] = await Promise.all([
       supabase.from("chat_conversations").select("*").order("last_message_at", { ascending: false }),
       supabase.from("chat_members").select("*"),
+      supabase.from("chat_starred").select("message_id").eq("user_id", uid),
+      supabase.from("chat_blocks").select("blocked_id").eq("blocker_id", uid),
     ]);
     if (convRes.error || memRes.error) { setSetupNeeded(true); setLoading(false); return; }
     const convs = (convRes.data || []) as ChatConversation[];
     const mems = (memRes.data || []) as ChatMember[];
     setConversations(convs); setMembers(mems);
     const ids = [...new Set(mems.map(m => m.user_id))];
+    const [profileRes, lastRes] = await Promise.all([
+      ids.length
+        ? supabase.from("chat_profiles").select("user_id,display_name").in("user_id", ids)
+        : Promise.resolve({ data: [] as { user_id: string; display_name: string }[] }),
+      convs.length
+        ? supabase.from("chat_messages").select("*")
+            .in("conversation_id", convs.map(c => c.id)).is("deleted_at", null).order("created_at", { ascending: false }).limit(300)
+        : Promise.resolve({ data: [] as ChatMessage[] }),
+    ]);
     if (ids.length) {
-      const { data } = await supabase.from("chat_profiles").select("user_id,display_name").in("user_id", ids);
       const map: Record<string, string> = {};
-      (data || []).forEach((p: { user_id: string; display_name: string }) => { map[p.user_id] = p.display_name; });
+      (profileRes.data || []).forEach((p: { user_id: string; display_name: string }) => { map[p.user_id] = p.display_name; });
       setProfiles(map);
     }
     if (convs.length) {
-      const { data } = await supabase.from("chat_messages").select("*")
-        .in("conversation_id", convs.map(c => c.id)).is("deleted_at", null).order("created_at", { ascending: false }).limit(300);
       const last: Record<string, ChatMessage> = {};
-      ((data || []) as ChatMessage[]).forEach(m => { if (!last[m.conversation_id]) last[m.conversation_id] = m; });
+      ((lastRes.data || []) as ChatMessage[]).forEach(m => { if (!last[m.conversation_id]) last[m.conversation_id] = m; });
       setLastMessages(last);
     }
-    const [starRes, blockRes] = await Promise.all([
-      supabase.from("chat_starred").select("message_id").eq("user_id", uid),
-      supabase.from("chat_blocks").select("blocked_id").eq("blocker_id", uid),
-    ]);
     setStarred(new Set((starRes.data || []).map((r: { message_id: string }) => r.message_id)));
     setBlocked(new Set((blockRes.data || []).map((r: { blocked_id: string }) => r.blocked_id)));
     setLoading(false);
@@ -242,12 +249,26 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     const msgs = ((data || []) as ChatMessage[]).reverse();
     setMessages(msgs);
     if (msgs.length) {
-      const { data: rx } = await supabase.from("chat_reactions").select("*").in("message_id", msgs.map(m => m.id));
-      setReactions((rx || []) as ChatReaction[]);
       const withFiles = msgs.filter(m => m.attachment_path && !m.deleted_at);
-      for (const m of withFiles) {
-        const { data: signed } = await supabase.storage.from("chat-files").createSignedUrl(m.attachment_path!, 600);
-        if (signed?.signedUrl) setAttachmentUrls(prev => ({ ...prev, [m.id]: signed.signedUrl }));
+      // One batched signed-URL call for every attachment (was one sequential
+      // createSignedUrl per file), in parallel with the reactions query.
+      const [rxRes, signedRes] = await Promise.all([
+        supabase.from("chat_reactions").select("*").in("message_id", msgs.map(m => m.id)),
+        withFiles.length
+          ? supabase.storage.from("chat-files").createSignedUrls(withFiles.map(m => m.attachment_path!), 600)
+          : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
+      ]);
+      setReactions((rxRes.data || []) as ChatReaction[]);
+      if (signedRes.data?.length) {
+        const byPath = new Map(signedRes.data.filter(r => r.path && r.signedUrl).map(r => [r.path as string, r.signedUrl]));
+        setAttachmentUrls(prev => {
+          const next = { ...prev };
+          for (const m of withFiles) {
+            const url = byPath.get(m.attachment_path!);
+            if (url) next[m.id] = url;
+          }
+          return next;
+        });
       }
     } else setReactions([]);
   }, [supabase]);
@@ -255,9 +276,13 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   const markRead = useCallback(async (conv: string) => {
     if (!supabase || !me || profileRef.current?.read_receipts === false) return;
     const now = new Date().toISOString();
-    await supabase.from("chat_members").update({ last_read_at: now })
-      .eq("conversation_id", conv).eq("user_id", me);
-    setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, last_read_at: now } : m));
+    const previous = membersRef.current.find(m => m.conversation_id === conv && m.user_id === me)?.last_read_at;
+    await runOptimistic({
+      apply: () => setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, last_read_at: now } : m)),
+      request: () => supabase.from("chat_members").update({ last_read_at: now })
+        .eq("conversation_id", conv).eq("user_id", me),
+      rollback: () => setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, last_read_at: previous ?? null } : m)),
+    });
   }, [supabase, me]);
 
   useEffect(() => {
@@ -425,32 +450,49 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   async function toggleReaction(msg: ChatMessage, emoji: string) {
     if (!supabase || !me) return;
     const mine = reactions.some(r => r.message_id === msg.id && r.user_id === me && r.emoji === emoji);
-    if (mine) {
-      await supabase.from("chat_reactions").delete().eq("message_id", msg.id).eq("user_id", me).eq("emoji", emoji);
-      setReactions(prev => prev.filter(r => !(r.message_id === msg.id && r.user_id === me && r.emoji === emoji)));
-    } else {
-      await supabase.from("chat_reactions").insert({ message_id: msg.id, user_id: me, emoji });
-      setReactions(prev => [...prev, { message_id: msg.id, user_id: me, emoji }]);
-    }
     setMenuFor(null);
+    await runOptimistic({
+      apply: () => setReactions(prev => mine
+        ? prev.filter(r => !(r.message_id === msg.id && r.user_id === me && r.emoji === emoji))
+        : [...prev, { message_id: msg.id, user_id: me, emoji }]),
+      request: () => mine
+        ? supabase.from("chat_reactions").delete().eq("message_id", msg.id).eq("user_id", me).eq("emoji", emoji)
+        : supabase.from("chat_reactions").insert({ message_id: msg.id, user_id: me, emoji }),
+      rollback: () => setReactions(prev => mine
+        ? [...prev, { message_id: msg.id, user_id: me, emoji }]
+        : prev.filter(r => !(r.message_id === msg.id && r.user_id === me && r.emoji === emoji))),
+      onError: () => notify("Reaction could not be saved."),
+    });
   }
 
   async function toggleStar(msg: ChatMessage) {
     if (!supabase || !me) return;
-    if (starred.has(msg.id)) {
-      await supabase.from("chat_starred").delete().eq("message_id", msg.id).eq("user_id", me);
-      setStarred(prev => { const n = new Set(prev); n.delete(msg.id); return n; });
-    } else {
-      await supabase.from("chat_starred").insert({ message_id: msg.id, user_id: me });
-      setStarred(prev => new Set(prev).add(msg.id));
-    }
+    const wasStarred = starred.has(msg.id);
     setMenuFor(null);
+    await runOptimistic({
+      apply: () => setStarred(prev => { const n = new Set(prev); if (wasStarred) n.delete(msg.id); else n.add(msg.id); return n; }),
+      request: () => wasStarred
+        ? supabase.from("chat_starred").delete().eq("message_id", msg.id).eq("user_id", me)
+        : supabase.from("chat_starred").insert({ message_id: msg.id, user_id: me }),
+      rollback: () => setStarred(prev => { const n = new Set(prev); if (wasStarred) n.add(msg.id); else n.delete(msg.id); return n; }),
+      onError: () => notify("Star could not be saved."),
+    });
   }
 
   async function updateMyMember(conv: string, patch: Partial<ChatMember>) {
     if (!supabase || !me) return;
-    await supabase.from("chat_members").update(patch).eq("conversation_id", conv).eq("user_id", me);
-    setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, ...patch } : m));
+    const before = membersRef.current.find(m => m.conversation_id === conv && m.user_id === me);
+    const previous: Partial<ChatMember> = {};
+    for (const key of Object.keys(patch) as Array<keyof ChatMember>) {
+      (previous as Record<string, unknown>)[key] = before?.[key];
+    }
+    await runOptimistic({
+      apply: () => setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, ...patch } : m)),
+      request: () => supabase.from("chat_members").update(patch).eq("conversation_id", conv).eq("user_id", me),
+      rollback: () => setMembers(prev => prev.map(m => m.conversation_id === conv && m.user_id === me ? { ...m, ...previous } : m)),
+      // Draft saves stay silent; visible toggles report failure.
+      onError: "draft" in patch ? undefined : () => notify("That change could not be saved."),
+    });
   }
 
   async function deleteChat(conv: string) {
@@ -517,16 +559,17 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
     if (!supabase || !me || !active) return;
     const other = membersOf(active.id).find(m => m.user_id !== me);
     if (!other) return;
-    if (blocked.has(other.user_id)) {
-      await supabase.from("chat_blocks").delete().eq("blocker_id", me).eq("blocked_id", other.user_id);
-      setBlocked(prev => { const n = new Set(prev); n.delete(other.user_id); return n; });
-      notify("Unblocked.");
-    } else {
-      await supabase.from("chat_blocks").insert({ blocker_id: me, blocked_id: other.user_id });
-      setBlocked(prev => new Set(prev).add(other.user_id));
-      notify("Blocked. They can no longer message you.");
-    }
+    const wasBlocked = blocked.has(other.user_id);
     closeHeaderMenu();
+    const ok = await runOptimistic({
+      apply: () => setBlocked(prev => { const n = new Set(prev); if (wasBlocked) n.delete(other.user_id); else n.add(other.user_id); return n; }),
+      request: () => wasBlocked
+        ? supabase.from("chat_blocks").delete().eq("blocker_id", me).eq("blocked_id", other.user_id)
+        : supabase.from("chat_blocks").insert({ blocker_id: me, blocked_id: other.user_id }),
+      rollback: () => setBlocked(prev => { const n = new Set(prev); if (wasBlocked) n.add(other.user_id); else n.delete(other.user_id); return n; }),
+      onError: () => notify("That change could not be saved."),
+    });
+    if (ok) notify(wasBlocked ? "Unblocked." : "Blocked. They can no longer message you.");
   }
 
   function onDraftChange(value: string) {
@@ -716,7 +759,9 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                         <>
                           {msg.attachment_path && attachmentUrls[msg.id] && (
                             msg.attachment_type?.startsWith("image/")
-                              ? <a href={attachmentUrls[msg.id]} target="_blank" rel="noreferrer">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="chat-photo" src={attachmentUrls[msg.id]} alt={msg.attachment_name || "Photo"} /></a>
+                              ? <a href={attachmentUrls[msg.id]} target="_blank" rel="noreferrer">{/* Private signed URL: plain img keeps it out of the shared optimizer cache. */}
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img className="chat-photo" src={attachmentUrls[msg.id]} alt={msg.attachment_name || "Photo"} width={280} height={210} loading="lazy" decoding="async" /></a>
                               : <a className="chat-file" href={attachmentUrls[msg.id]} target="_blank" rel="noreferrer"><FileText size={16} /> {msg.attachment_name || "File"}</a>
                           )}
                           {msg.body ? <Markdown text={msg.body} /> : null}

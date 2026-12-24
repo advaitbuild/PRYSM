@@ -60,7 +60,16 @@ async function reverseArea(latitude: number, longitude: number): Promise<{ area?
   return {};
 }
 
+// Place names/coords barely change: cache per user on this device for
+// 30 days (swr-cache is user-scoped and wiped on sign-out, so a location
+// search never enters any shared cache). No in-app update path exists
+// for place data, so expiry is the invalidation.
+const PLACE_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 async function searchPlaces(query: string, signal: AbortSignal): Promise<PlaceSuggestion[]> {
+  const cacheKey = "place-search:" + query.trim().toLowerCase().replace(/\s+/g, " ");
+  const hit = readCache<PlaceSuggestion[]>(cacheKey, PLACE_CACHE_TTL_MS);
+  if (hit?.fresh && hit.value.length) return hit.value;
   // "Malviya Nagar, Jaipur" must work: Photon prefers no comma, and the
   // Open-Meteo index knows the area name alone. Try variants, merge, dedupe.
   const variants = [...new Set([
@@ -82,7 +91,7 @@ async function searchPlaces(query: string, signal: AbortSignal): Promise<PlaceSu
       if (response.ok) {
         const data = await response.json() as { features?: unknown };
         add(photonSuggestions(data.features));
-        if (merged.length >= 5) return merged.slice(0, 7);
+        if (merged.length >= 5) { const out = merged.slice(0, 7); writeCache(cacheKey, out); return out; }
       }
     } catch (error) {
       if ((error as Error)?.name === "AbortError") throw error;
@@ -102,7 +111,9 @@ async function searchPlaces(query: string, signal: AbortSignal): Promise<PlaceSu
     }
   }
   if (!merged.length) throw new Error("Location search unavailable");
-  return merged.slice(0, 7);
+  const out = merged.slice(0, 7);
+  writeCache(cacheKey, out);
+  return out;
 }
 
 export function WeatherHeader() {
