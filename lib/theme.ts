@@ -7,8 +7,8 @@ export type ThemeMode = "light" | "dark";
 export const THEME_MODE_KEY = "prysm-theme"; // legacy key: "light" | "dark"
 export const THEME_VARIANT_KEY = "prysm-theme-variant"; // "ivory" | "sage"
 export const THEME_CHOSEN_KEY = "prysm-theme-chosen"; // "1" once the user picks
+export const THEME_CHOSEN_AT_KEY = "prysm-theme-chosen-at"; // ms epoch of the last local pick
 export const THEME_EVENT = "prysm:theme-change";
-export const OPEN_CHOOSER_EVENT = "prysm:open-theme-chooser";
 
 export const THEME_VARIANTS: Array<{
   id: ThemeVariant;
@@ -34,13 +34,15 @@ export const THEME_VARIANTS: Array<{
   { id: "ocean", name: "Deep Ocean", tagline: "Teal depths with a soft horizon.", gradient: "linear-gradient(135deg,#dcefe9,#d7e8f2 55%,#e6e2f4)" },
 ];
 
-export function readTheme(): { variant: ThemeVariant; mode: ThemeMode; chosen: boolean } {
-  if (typeof window === "undefined") return { variant: "ivory", mode: "light", chosen: false };
+export function readTheme(): { variant: ThemeVariant; mode: ThemeMode; chosen: boolean; chosenAt: number } {
+  if (typeof window === "undefined") return { variant: "ivory", mode: "light", chosen: false, chosenAt: 0 };
   const stored = window.localStorage.getItem(THEME_VARIANT_KEY);
   const variant = isThemeVariant(stored) ? stored : "ivory";
   const mode = window.localStorage.getItem(THEME_MODE_KEY) === "dark" ? "dark" : "light";
   const chosen = window.localStorage.getItem(THEME_CHOSEN_KEY) === "1";
-  return { variant, mode, chosen };
+  const chosenAtRaw = Number(window.localStorage.getItem(THEME_CHOSEN_AT_KEY));
+  const chosenAt = Number.isFinite(chosenAtRaw) && chosenAtRaw > 0 ? chosenAtRaw : 0;
+  return { variant, mode, chosen, chosenAt };
 }
 
 export function applyTheme(variant: ThemeVariant, mode: ThemeMode) {
@@ -49,10 +51,13 @@ export function applyTheme(variant: ThemeVariant, mode: ThemeMode) {
   root.dataset.theme = mode;
 }
 
-export function saveTheme(variant: ThemeVariant, mode: ThemeMode, chosen = true) {
+export function saveTheme(variant: ThemeVariant, mode: ThemeMode, chosen = true, chosenAt = Date.now()) {
   window.localStorage.setItem(THEME_VARIANT_KEY, variant);
   window.localStorage.setItem(THEME_MODE_KEY, mode);
-  if (chosen) window.localStorage.setItem(THEME_CHOSEN_KEY, "1");
+  if (chosen) {
+    window.localStorage.setItem(THEME_CHOSEN_KEY, "1");
+    window.localStorage.setItem(THEME_CHOSEN_AT_KEY, String(chosenAt));
+  }
   applyTheme(variant, mode);
   window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: { variant, mode } }));
 }
@@ -69,6 +74,37 @@ export function sanitizeThemeChoice(value: unknown): ThemeChoice | null {
     mode: data.mode,
     chosenAt: typeof data.chosenAt === "number" && Number.isFinite(data.chosenAt) ? data.chosenAt : 0,
   };
+}
+
+/**
+ * Which theme wins on load. The newest explicit pick wins, wherever it was
+ * made: Settings (local keys), this account's local cache, or the synced
+ * workspace payload. Before this, the synced payload always won, so a theme
+ * picked in Settings was silently reverted on returning to the main app.
+ * A legacy local pick with no timestamp (made in Settings before timestamps
+ * existed) counts as the newest pick once, so it is honoured and stamped.
+ */
+export function resolveThemeChoice(
+  saved: ThemeChoice | null,
+  cached: ThemeChoice | null,
+  local: { variant: ThemeVariant; mode: ThemeMode; chosen: boolean; chosenAt: number },
+  existingAccount: boolean,
+  now = Date.now(),
+): ThemeChoice | null {
+  const synced = [saved, cached].filter((c): c is ThemeChoice => c !== null);
+  if (existingAccount && local.chosen && local.chosenAt === 0) {
+    const newest = synced.reduce<ThemeChoice | null>((a, b) => (a === null || b.chosenAt > a.chosenAt ? b : a), null);
+    if (!newest || newest.variant !== local.variant || newest.mode !== local.mode) {
+      return { variant: local.variant, mode: local.mode, chosenAt: now };
+    }
+    return newest;
+  }
+  const candidates = [...synced];
+  if (existingAccount && local.chosen) {
+    candidates.push({ variant: local.variant, mode: local.mode, chosenAt: local.chosenAt });
+  }
+  if (!candidates.length) return null;
+  return candidates.reduce((a, b) => (b.chosenAt >= a.chosenAt ? b : a));
 }
 
 const accountThemeKey = (userId: string) => `prysm-theme-account:${userId}`;

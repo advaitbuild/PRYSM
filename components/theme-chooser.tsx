@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Check, Moon, Sun, X } from "lucide-react";
 import {
-  OPEN_CHOOSER_EVENT,
   readTheme,
   saveTheme,
   THEME_VARIANTS,
@@ -14,7 +13,7 @@ import {
 /**
  * First-run theme introduction for a genuinely new account only. The
  * account's saved choice (workspace sync) decides: once chosen, this never
- * auto-opens again on that account. Reopen anytime via OPEN_CHOOSER_EVENT.
+ * auto-opens again on that account. Colour themes change in Settings only.
  */
 export function ThemeChooser({ firstName, accountChoice, resolved }: {
   firstName: string;
@@ -31,14 +30,6 @@ export function ThemeChooser({ firstName, accountChoice, resolved }: {
     setPreviewMode({ ivory: accountChoice?.mode ?? mode, sage: accountChoice?.mode ?? mode });
     if (resolved && !accountChoice) setOpen(true);
     if (accountChoice) setOpen(false);
-    const reopen = () => {
-      const latest = readTheme();
-      setCurrent(latest.variant);
-      setPreviewMode({ ivory: latest.mode, sage: latest.mode });
-      setOpen(true);
-    };
-    window.addEventListener(OPEN_CHOOSER_EVENT, reopen);
-    return () => window.removeEventListener(OPEN_CHOOSER_EVENT, reopen);
   }, [accountChoice, resolved]);
 
   if (!open) return null;

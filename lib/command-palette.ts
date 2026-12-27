@@ -24,7 +24,7 @@ export const COMMAND_HINTS = [
   "note plan for tomorrow",
   "water 250",
   "focus 25",
-  "theme sage · theme dark · theme switch",
+  "theme dark · theme light",
   "go finance",
   "music arijit singh",
   "music lofi · music import <link> · music stop",
@@ -183,19 +183,19 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
 
   // Theme
   if (head === "theme" || head === "themes") {
-    if (!tail) return { kind: "theme-chooser", label: "Choose your theme" };
+    if (!tail) return { kind: "theme-chooser", label: "Open theme settings" };
     if (["ivory", "editorial", "a"].includes(tailLower))
-      return { kind: "theme-variant", variant: "ivory", label: "Switch theme · Ivory Editorial" };
+      return { kind: "theme-variant", variant: "ivory", label: "Open theme settings" };
     if (["sage", "brass", "f"].includes(tailLower))
-      return { kind: "theme-variant", variant: "sage", label: "Switch theme · Sage & Brass" };
+      return { kind: "theme-variant", variant: "sage", label: "Open theme settings" };
     if (["dark", "night", "raat"].includes(tailLower))
       return { kind: "theme-mode", mode: "dark", label: "Switch to dark mode" };
     if (["light", "din", "day"].includes(tailLower))
       return { kind: "theme-mode", mode: "light", label: "Switch to light mode" };
     if (["badlo", "badal", "change", "toggle", "switch", "dusra", "doosra"].includes(tailLower))
-      return { kind: "theme-toggle-variant", label: "Switch theme · Ivory ↔ Sage & Brass" };
+      return { kind: "theme-toggle-variant", label: "Open theme settings" };
     if (["choose", "chooser", "pick"].includes(tailLower))
-      return { kind: "theme-chooser", label: "Choose your theme" };
+      return { kind: "theme-chooser", label: "Open theme settings" };
     return null;
   }
 

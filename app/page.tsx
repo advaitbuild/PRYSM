@@ -22,7 +22,7 @@ const MusicPlayer=dynamic(()=>import("@/components/music-player").then(m=>m.Musi
 import { EMPTY_MUSIC_STATE, sanitizeMusicState, type MusicState } from "@/lib/music";
 import { DEFAULT_HOME_ORDER, readHomeLayout } from "@/lib/home-layout";
 import { sanitizePeople, sortedByNextBirthday, daysUntilBirthday, nextBirthdayKey, birthdayLabel, type Person } from "@/lib/people";
-import { OPEN_CHOOSER_EVENT, readAccountTheme, readTheme, sanitizeThemeChoice, saveAccountTheme, saveTheme, THEME_EVENT, type ThemeChoice, type ThemeVariant } from "@/lib/theme";
+import { readAccountTheme, readTheme, resolveThemeChoice, sanitizeThemeChoice, saveAccountTheme, saveTheme, THEME_EVENT, type ThemeChoice, type ThemeVariant } from "@/lib/theme";
 import { addDaysToDateKey, advanceRecurringDate, type RecurringFrequency } from "@/lib/finance/recurring";
 import { buildExpensesCsv } from "@/lib/finance/csv";
 import type { FinanceAsset, SavingsGoal, FinanceSubscription, NetWorthSnapshot } from "@/components/finance-suite";
@@ -215,7 +215,7 @@ export default function Dashboard() {
  const [homeHidden,setHomeHidden]=useState<string[]>([]);
  useEffect(()=>{const layout=readHomeLayout();setHomeOrder(layout.order);setHomeHidden(layout.hidden);},[]);
  const homeWidgetStyle=(id:string):React.CSSProperties=>({order:homeOrder.indexOf(id)+2,display:homeHidden.includes(id)?"none":undefined});
- useEffect(()=>{const sync=(event?:Event)=>{const t=readTheme();setThemeVariant(t.variant);setThemeMode(t.mode);if(event?.type===THEME_EVENT){const choice:ThemeChoice={variant:t.variant,mode:t.mode,chosenAt:Date.now()};setThemeChoice(choice);setThemeResolved(true);if(cloudUserIdRef.current)saveAccountTheme(cloudUserIdRef.current,choice);}};sync();window.addEventListener(THEME_EVENT,sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener(THEME_EVENT,sync);window.removeEventListener("storage",sync);};},[]);
+ useEffect(()=>{const sync=(event?:Event)=>{const t=readTheme();setThemeVariant(t.variant);setThemeMode(t.mode);if(event?.type===THEME_EVENT){const choice:ThemeChoice={variant:t.variant,mode:t.mode,chosenAt:t.chosenAt||Date.now()};setThemeChoice(choice);setThemeResolved(true);if(cloudUserIdRef.current)saveAccountTheme(cloudUserIdRef.current,choice);}};sync();window.addEventListener(THEME_EVENT,sync);window.addEventListener("storage",sync);return()=>{window.removeEventListener(THEME_EVENT,sync);window.removeEventListener("storage",sync);};},[]);
  const accountMenuRef=useRef<HTMLDivElement|null>(null);const hydratedRef=useRef(false);
  // Sync bookkeeping: latest local payload, last synced copy and its row version.
  const latestRef=useRef<unknown>(null);
@@ -227,9 +227,8 @@ export default function Dashboard() {
   const resolveTheme=(raw:unknown,existingAccount:boolean)=>{
    const saved=sanitizeThemeChoice(raw);
    const cached=accountId?readAccountTheme(accountId):null;
-   const local=readTheme();
-   const choice=saved??cached??(existingAccount&&local.chosen?{variant:local.variant,mode:local.mode,chosenAt:Date.now()}:null);
-   if(choice){setThemeChoice(choice);saveTheme(choice.variant,choice.mode);if(accountId)saveAccountTheme(accountId,choice);}
+   const choice=resolveThemeChoice(saved,cached,readTheme(),existingAccount);
+   if(choice){setThemeChoice(choice);saveTheme(choice.variant,choice.mode,true,choice.chosenAt);if(accountId)saveAccountTheme(accountId,choice);}
    else setThemeChoice(null);
    setThemeResolved(true);
   };
@@ -526,17 +525,13 @@ export default function Dashboard() {
     setFocusMode("Focus");setFocusDurationMinutes(command.minutes);setFocusSeconds(command.minutes*60);setFocusRunning(true);navigateView("Focus");
     showNotice(command.minutes+" minute focus started. All the best, "+accountName.split(" ")[0]+"!");break;
    case "theme-variant":
-    saveTheme(command.variant,readTheme().mode);
-    showNotice("Theme changed");break;
+    window.location.href="/settings";break;
    case "theme-mode":
     saveTheme(readTheme().variant,command.mode);
     setNotice(command.mode==="dark"?"Dark mode on. 🌙":"Light mode on. ☀️");break;
-   case "theme-toggle-variant":{
-    const next=readTheme().variant==="ivory"?"sage":"ivory";
-    saveTheme(next,readTheme().mode);
-    showNotice("Theme changed · "+(next==="ivory"?"Ivory Editorial":"Sage & Brass"));break;}
+   case "theme-toggle-variant":
    case "theme-chooser":
-    window.dispatchEvent(new CustomEvent(OPEN_CHOOSER_EVENT));break;
+    window.location.href="/settings";break;
    case "navigate":
     if(command.view==="Google Connect"){window.location.href="/workspace";break;}
     go(command.view);break;

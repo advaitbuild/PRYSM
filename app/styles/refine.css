@@ -34,3 +34,23 @@ html[data-variant] .metric-card strong{letter-spacing:-.025em;font-variant-numer
 html[data-variant] :is(.primary-button,.outline-button){font-weight:600;letter-spacing:.002em}
 html[data-variant] .page-content{max-width:1280px}
 @media(hover:hover){html[data-variant] :is(.surface,.metric-card):hover{border-color:var(--line)}}
+
+/* Settings is part of the same app: same gradient canvas as the workspace,
+   and room for the same floating sidebar dock on desktop. */
+html[data-variant] .settings-shell{background:var(--bg-gradient,var(--bg));background-attachment:fixed}
+@media(min-width:761px){
+  html[data-variant] .settings-shell{padding-left:96px}
+}
+@media(max-width:760px){
+  /* Route pages: keep content clear of the fixed navigation trigger. */
+  html[data-variant] .settings-shell{padding-top:66px}
+  /* Full sidebar must show every item on phone, Settings included. */
+  html[data-variant] .sidebar.sidebar-dock{height:auto!important;max-height:calc(100dvh - 24px)!important}
+  html[data-variant] .sidebar-dock nav{max-height:calc(100dvh - 96px)!important}
+  /* Theme head: toggle gets its own row instead of squeezing the copy. */
+  html[data-variant] .theme-settings .settings-card-head{flex-wrap:wrap}
+  html[data-variant] .theme-settings .theme-mode-toggle{margin-left:49px}
+}
+@media(max-width:560px){
+  html[data-variant] .theme-settings .settings-card-head>div:nth-child(2){flex:1 1 calc(100% - 49px)}
+}
