@@ -54,3 +54,14 @@ html[data-variant] .settings-shell{background:var(--bg-gradient,var(--bg));backg
 @media(max-width:560px){
   html[data-variant] .theme-settings .settings-card-head>div:nth-child(2){flex:1 1 calc(100% - 49px)}
 }
+
+/* Sidebar: hover must never look like the selected section. The old hover
+   wash (--surface-hover) sits almost on top of the selected wash
+   (--accent-soft) in the Sage theme, so two items read as selected.
+   Hover is now a faint tint; only the selected item carries the full
+   accent wash. !important matches the legacy hover rule it replaces. */
+html[data-variant] .sidebar-dock .nav-link:hover:not(.selected){
+  background:color-mix(in srgb,var(--surface-hover) 42%,transparent)!important;color:var(--text)!important}
+html[data-variant] .sidebar-dock .nav-link.selected,
+html[data-variant] .sidebar-dock .nav-link.selected:hover{
+  background:var(--accent-soft);color:var(--accent-strong);font-weight:600}
