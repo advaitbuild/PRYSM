@@ -9,6 +9,7 @@ import ThemeManager from "@/components/ThemeManager";
 import RouteSidebar from "@/components/route-sidebar";
 import Spotlight from "@/components/spotlight";
 import KeyboardInset from "@/components/keyboard-inset";
+import PremiumSystem from "@/components/premium-system";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -44,6 +45,7 @@ export default async function RootLayout({
         <ThemeManager />
         <Spotlight />
         <KeyboardInset />
+        <PremiumSystem />
         <PWARegister />
         <RouteSidebar />
         {children}

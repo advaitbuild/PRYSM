@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, useRef, useState, type ReactNode, type TouchEvent } from "react";
-import { Check, Sparkles, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
+import { haptic } from "@/lib/premium";
 
 /** Elegant empty state: one calm line, optional single action. */
 export const EmptyState = memo(function EmptyState({
@@ -17,9 +18,11 @@ export const EmptyState = memo(function EmptyState({
 }) {
   return (
     <div className="empty-state premium-empty" role="status">
-      <span className="premium-empty-mark" aria-hidden="true">
-        <Sparkles size={16} />
-      </span>
+      <svg className="fine-line-art" viewBox="0 0 92 64" aria-hidden="true">
+        <path d="M8 52 C 26 52, 30 18, 46 18 C 62 18, 66 52, 84 52" />
+        <circle cx="46" cy="14" r="4" />
+        <path d="M18 58 H74" />
+      </svg>
       {title ? <h4>{title}</h4> : null}
       <p>{text}</p>
       {actionLabel && onAction ? (
@@ -57,13 +60,7 @@ export function SwipeRow({
   const start = useRef<{ x: number; y: number; active: boolean; locked: boolean } | null>(null);
   const THRESHOLD = 72;
 
-  const buzz = () => {
-    try {
-      navigator.vibrate?.(12);
-    } catch {
-      /* haptics optional */
-    }
-  };
+  const buzz = () => haptic("settle");
 
   const onTouchStart = (event: TouchEvent) => {
     const touch = event.touches[0];
@@ -119,7 +116,7 @@ export function SwipeRow({
         className="swipe-row-content"
         style={{
           transform: `translateX(${dx}px)`,
-          transition: settling ? "transform .28s cubic-bezier(.22,1,.36,1)" : "none",
+          transition: settling ? "transform 360ms cubic-bezier(.22,1.12,.36,1)" : "none",
         }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}

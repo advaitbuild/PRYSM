@@ -118,6 +118,7 @@ export default function LoginPage() {
       <ConstellationAuth phase={phase} />
       <section key={shakeKey} className={`auth-card constellation-card${phase === "error" ? " is-shaking" : ""}${phase === "success" ? " is-success" : ""}`}>
         <div className="auth-brand">PRYSM</div>
+        <div className="prysm-monogram" aria-hidden="true">P</div>
         <h1>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h1>
         <p className="auth-subtitle">Your personal workspace for everything that matters.</p>
         <form className="auth-form" onSubmit={submit}>
