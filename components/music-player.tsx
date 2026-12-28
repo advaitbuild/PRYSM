@@ -548,7 +548,7 @@ export function MusicPlayer({
           <small>{track.channel}{track.durationSeconds ? ` · ${formatTrackTime(track.durationSeconds)}` : ""}</small>
         </span>
         {current?.videoId === track.videoId && playing
-          ? <Pause size={16} aria-hidden="true" />
+          ? <span className="eq-bars" aria-hidden="true"><i /><i /><i /><i /></span>
           : <Play size={16} aria-hidden="true" />}
       </button>
       <span className="music-track-actions">{actions}</span>
