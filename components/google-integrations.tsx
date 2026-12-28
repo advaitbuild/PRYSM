@@ -79,7 +79,7 @@ export default function GoogleIntegrations() {
         {allConnected ? "All services connected" : connectedCount ? "Connect remaining services" : "Connect all services"}
       </button>
       <button className="google-manage-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-        Manage services <ChevronDown size={15} className={expanded ? "is-rotated" : ""}/>
+        Manage services <ChevronDown size={16} className={expanded ? "is-rotated" : ""}/>
       </button>
     </div>
     {expanded && <div className="google-service-list">

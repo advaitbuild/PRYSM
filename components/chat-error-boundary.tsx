@@ -24,7 +24,7 @@ export class ChatErrorBoundary extends Component<
     if (this.state.failed) {
       return (
         <section className="surface chat-setup" role="alert">
-          <MessageCircle size={28} />
+          <MessageCircle size={20} />
           <h3>Chat hit a snag</h3>
           <p>Your conversations are safe. Try again, and if it keeps happening, reload the page.</p>
           <span style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>

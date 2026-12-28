@@ -328,7 +328,7 @@ export function CalendarView({
           <p>Tasks, deadlines and Google Calendar events — all in one calendar.</p>
         </div>
         <button className="primary-button" onClick={() => openEventForm(selectedDate)}>
-          <CalendarPlus size={15} /> Add event
+          <CalendarPlus size={16} /> Add event
         </button>
       </div>
 
@@ -452,7 +452,7 @@ export function CalendarView({
                 {selected.tasks.map((task) => (
                   <button type="button" className={`calendar-allday-chip chip-task ${task.done ? "done" : ""}`} key={"at-" + task.id}
                     onClick={() => onToggleTask(task.id)} aria-label={(task.done ? "Reopen " : "Complete ") + task.title}>
-                    {task.done ? <CheckCircle2 size={13} /> : <Circle size={13} />} {task.title}
+                    {task.done ? <CheckCircle2 size={14} /> : <Circle size={14} />} {task.title}
                   </button>
                 ))}
                 {selected.projects.map((project) => (
@@ -483,8 +483,8 @@ export function CalendarView({
                           <span className="calendar-hour-block-actions">
                             {createdIds.has(event.id) && (
                               <>
-                                <button type="button" onClick={() => openEventEditor(event)} aria-label="Edit event"><Pencil size={13} /></button>
-                                <button type="button" onClick={() => deleteEvent(event)} aria-label="Delete event"><Trash2 size={13} /></button>
+                                <button type="button" onClick={() => openEventEditor(event)} aria-label="Edit event"><Pencil size={14} /></button>
+                                <button type="button" onClick={() => deleteEvent(event)} aria-label="Delete event"><Trash2 size={14} /></button>
                               </>
                             )}
                             {event.htmlLink && <a href={event.htmlLink} target="_blank" rel="noreferrer">Open</a>}
@@ -521,7 +521,7 @@ export function CalendarView({
 
         {selected.birthdays.map((person) => (
           <div className="calendar-agenda-row" key={"b-" + person.id}>
-            <div className="agenda-birthday-mark"><Cake size={15} /></div>
+            <div className="agenda-birthday-mark"><Cake size={16} /></div>
             <div className="agenda-event">
               <b>🎂 {person.name}&rsquo;s birthday{turningAge(person, selectedDate) ? ` · turns ${turningAge(person, selectedDate)}` : ""}</b>
               <small>All day{person.relation ? ` · ${person.relation}` : ""}</small>
@@ -544,7 +544,7 @@ export function CalendarView({
 
         {selected.projects.map((project) => (
           <div className="calendar-agenda-row" key={"p-" + project.id}>
-            <div className="agenda-project-mark"><FolderKanban size={15} /></div>
+            <div className="agenda-project-mark"><FolderKanban size={16} /></div>
             <div className="agenda-event">
               <b>{project.name}</b>
               <small>Project deadline · {project.category}</small>

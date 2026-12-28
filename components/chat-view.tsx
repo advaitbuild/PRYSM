@@ -596,7 +596,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
   if (setupNeeded) {
     return (
       <section className="surface chat-setup">
-        <MessageCircle size={28} />
+        <MessageCircle size={20} />
         <h3>Chat is almost ready</h3>
         <p>One small setup step is left on the server. Once it is done, your conversations will appear here.</p>
       </section>
@@ -614,7 +614,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
           <h3>Chat</h3>
           <button className="icon-quiet" aria-label="New chat" onClick={() => setNewOpen(true)}><Plus size={18} /></button>
         </div>
-        <label className="chat-search"><Search size={15} />
+        <label className="chat-search"><Search size={16} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search chats" aria-label="Search chats" />
         </label>
         <div className="chat-filters" role="tablist" aria-label="Chat filter">
@@ -628,7 +628,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         <div className="chat-rows">
           {filter === "all" && conversations.some(c => myMember(c.id)?.archived) && (
             <button className="chat-archived-row" onClick={() => setFilter("archived")}>
-              <span className="chat-archived-icon"><Archive size={17} /></span>
+              <span className="chat-archived-icon"><Archive size={16} /></span>
               <span className="chat-archived-label">Archived</span>
               <span className="chat-archived-count">{conversations.filter(c => myMember(c.id)?.archived).length}</span>
             </button>
@@ -636,7 +636,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
           {filter === "starred" ? (
             starredMessages.length ? starredMessages.map(m => (
               <button key={m.id} className="chat-row" onClick={() => setActiveId(m.conversation_id)}>
-                <span className="chat-avatar"><Star size={15} /></span>
+                <span className="chat-avatar"><Star size={16} /></span>
                 <span className="chat-row-main"><b>{nameOf(m.sender_id)}</b><small>{m.body || m.attachment_name || "Attachment"}</small></span>
                 <time>{chatTime(m.created_at)}</time>
               </button>
@@ -649,8 +649,8 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                   <span className="chat-avatar">{conv.kind === "group" ? <Users size={16} /> : titleOf(conv).slice(0, 1).toUpperCase()}</span>
                   <span className="chat-row-main">
                     <b><span className="chat-row-name">{titleOf(conv)}</span>
-                      {mine?.pinned ? <span className="chat-state-chip" title="Pinned"><Pin size={11} /> Pinned</span> : null}
-                      {mine?.muted ? <span className="chat-state-chip" title="Muted"><VolumeX size={11} /> Muted</span> : null}
+                      {mine?.pinned ? <span className="chat-state-chip" title="Pinned"><Pin size={14} /> Pinned</span> : null}
+                      {mine?.muted ? <span className="chat-state-chip" title="Muted"><VolumeX size={14} /> Muted</span> : null}
                     </b>
                     <small>{mine?.draft ? <em>Draft: {mine.draft}</em>
                       : last ? (last.body || last.attachment_name || "Attachment")
@@ -709,7 +709,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
       <section className="chat-thread surface">
         {!active ? (
           <div className="chat-thread-empty">
-            <MessageCircle size={30} />
+            <MessageCircle size={20} />
             <h3>Your people, quietly</h3>
             <p>Pick a conversation, or start a new one. No exploring, no suggestions — just the people you choose.</p>
           </div>
@@ -779,9 +779,9 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                         {chatTime(msg.created_at)}
                         {msg.edited_at && !msg.deleted_at ? <button className="chat-edited" onClick={() => void showHistory(msg)}>edited</button> : null}
                         {mine && !msg.deleted_at ? (seenState(msg) === "seen"
-                          ? <span className="chat-seen"><CheckCheck size={13} /> Seen</span>
-                          : <span><Check size={13} /> Delivered</span>) : null}
-                        {starred.has(msg.id) ? <Star size={11} /> : null}
+                          ? <span className="chat-seen"><CheckCheck size={14} /> Seen</span>
+                          : <span><Check size={14} /> Delivered</span>) : null}
+                        {starred.has(msg.id) ? <Star size={14} /> : null}
                       </span>
                       {grouped.length > 0 && (
                         <span className="chat-reactions">
@@ -794,9 +794,9 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                     {!msg.deleted_at && (
                       <div className="chat-msg-actions">
                         <button aria-label="React" aria-haspopup="menu" aria-expanded={menuFor === msg.id} onClick={e => toggleMsgMenu(e, msg.id)}>☺</button>
-                        <button aria-label="Reply" onClick={() => { setReplyTo(msg); setEditing(null); }}><CornerUpLeft size={13} /></button>
+                        <button aria-label="Reply" onClick={() => { setReplyTo(msg); setEditing(null); }}><CornerUpLeft size={14} /></button>
                         <button aria-label="More message options" aria-haspopup="menu" aria-expanded={menuFor === msg.id + "-more"}
-                          onClick={e => toggleMsgMenu(e, msg.id + "-more")}><MoreHorizontal size={13} /></button>
+                          onClick={e => toggleMsgMenu(e, msg.id + "-more")}><MoreHorizontal size={14} /></button>
                         {menuFor === msg.id && msgMenuAnchor && (
                           <AnchoredMenu anchor={msgMenuAnchor} align={mine ? "right" : "left"} above
                             onClose={closeMsgMenu} className="chat-emoji-menu">
@@ -808,9 +808,9 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                         {menuFor === msg.id + "-more" && msgMenuAnchor && (
                           <AnchoredMenu anchor={msgMenuAnchor} align={mine ? "right" : "left"}
                             onClose={closeMsgMenu} className="chat-msg-menu">
-                            <button onClick={() => { closeMsgMenu(); void toggleStar(msg); }}><Star size={13} /> {starred.has(msg.id) ? "Unstar" : "Star"}</button>
-                            <button onClick={() => { setForwarding(msg); closeMsgMenu(); }}><Forward size={13} /> Forward</button>
-                            {mine && <button onClick={() => { setEditing(msg); setDraft(msg.body); setReplyTo(null); closeMsgMenu(); }}><Pencil size={13} /> Edit</button>}
+                            <button onClick={() => { closeMsgMenu(); void toggleStar(msg); }}><Star size={14} /> {starred.has(msg.id) ? "Unstar" : "Star"}</button>
+                            <button onClick={() => { setForwarding(msg); closeMsgMenu(); }}><Forward size={14} /> Forward</button>
+                            {mine && <button onClick={() => { setEditing(msg); setDraft(msg.body); setReplyTo(null); closeMsgMenu(); }}><Pencil size={14} /> Edit</button>}
                             {msg.edited_at && <button onClick={() => { closeMsgMenu(); void showHistory(msg); }}>Edit history</button>}
                             {mine && <button onClick={async () => {
                               // Delete the message first so a failure never leaves a broken attachment.
@@ -820,7 +820,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                               setMessages(prev => prev.filter(m => m.id !== msg.id));
                               closeMsgMenu();
                               if (me) void loadAll(me);
-                            }}><Trash2 size={13} /> Delete</button>}
+                            }}><Trash2 size={14} /> Delete</button>}
                           </AnchoredMenu>
                         )}
                       </div>
@@ -847,7 +847,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                     placeholder="Search emoji groups — smileys, food, travel…"
                     aria-label="Search emoji groups"
                     onKeyDown={e => { if (e.key === "Escape") setEmojiOpen(false); }} />
-                  <button type="button" aria-label="Close emoji picker" onClick={() => setEmojiOpen(false)}><X size={15} /></button>
+                  <button type="button" aria-label="Close emoji picker" onClick={() => setEmojiOpen(false)}><X size={16} /></button>
                 </div>
                 <div className="chat-emoji-scroll">
                   {EMOJI_GROUPS.filter(g => !emojiQuery.trim() || g.label.toLowerCase().includes(emojiQuery.trim().toLowerCase())).map(g => (
@@ -871,7 +871,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
               <button type="button" className="icon-quiet" aria-label="Emoji" aria-expanded={emojiOpen}
                 onClick={() => setEmojiOpen(v => !v)}><span className="chat-emoji-btn">☺</span></button>
               <button type="button" className="icon-quiet" aria-label="Attach photo or file" onClick={() => fileRef.current?.click()}>
-                <Plus size={19} />
+                <Plus size={18} />
               </button>
               <input ref={fileRef} type="file" hidden aria-label="Choose a photo or file"
                 onChange={e => { const f = e.target.files?.[0]; if (f) void sendFile(f); e.target.value = ""; }} />
@@ -879,7 +879,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
                 onChange={e => onDraftChange(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} />
               <button type="submit" className="chat-send" aria-label="Send message" disabled={sending || !draft.trim()}>
-                <Send size={17} />
+                <Send size={16} />
               </button>
             </form>
           </>
@@ -890,7 +890,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setNewOpen(false); }}>
           <div className="dialog chat-dialog" role="dialog" aria-modal="true" aria-label="New chat">
             <div className="dialog-head"><h3>New chat</h3>
-              <button className="icon-quiet" aria-label="Close" onClick={() => setNewOpen(false)}><X size={17} /></button></div>
+              <button className="icon-quiet" aria-label="Close" onClick={() => setNewOpen(false)}><X size={16} /></button></div>
             {friends.length > 0 && (
               <>
                 <label>Your friends
@@ -952,11 +952,11 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setForwarding(null); }}>
           <div className="dialog chat-dialog" role="dialog" aria-modal="true" aria-label="Forward message">
             <div className="dialog-head"><h3>Forward to</h3>
-              <button className="icon-quiet" aria-label="Close" onClick={() => setForwarding(null)}><X size={17} /></button></div>
+              <button className="icon-quiet" aria-label="Close" onClick={() => setForwarding(null)}><X size={16} /></button></div>
             <div className="chat-pick-list">
               {conversations.filter(c => !myMember(c.id)?.archived).map(c => (
                 <button key={c.id} onClick={() => void forwardTo(c.id)}>
-                  <span className="chat-avatar">{c.kind === "group" ? <Users size={15} /> : titleOf(c).slice(0, 1).toUpperCase()}</span>
+                  <span className="chat-avatar">{c.kind === "group" ? <Users size={16} /> : titleOf(c).slice(0, 1).toUpperCase()}</span>
                   {titleOf(c)}
                 </button>
               ))}
@@ -969,7 +969,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
         <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setHistory(null); }}>
           <div className="dialog chat-dialog" role="dialog" aria-modal="true" aria-label="Edit history">
             <div className="dialog-head"><h3>Edit history</h3>
-              <button className="icon-quiet" aria-label="Close" onClick={() => setHistory(null)}><X size={17} /></button></div>
+              <button className="icon-quiet" aria-label="Close" onClick={() => setHistory(null)}><X size={16} /></button></div>
             {history.edits.map((e, i) => (
               <p key={i} className="chat-history-row"><small>{chatTime(e.edited_at)}</small>{e.body}</p>
             ))}

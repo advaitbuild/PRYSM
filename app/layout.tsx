@@ -8,6 +8,7 @@ import PWARegister from "./pwa-register";
 import ThemeManager from "@/components/ThemeManager";
 import RouteSidebar from "@/components/route-sidebar";
 import Spotlight from "@/components/spotlight";
+import KeyboardInset from "@/components/keyboard-inset";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -42,6 +43,7 @@ export default async function RootLayout({
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
         <ThemeManager />
         <Spotlight />
+        <KeyboardInset />
         <PWARegister />
         <RouteSidebar />
         {children}

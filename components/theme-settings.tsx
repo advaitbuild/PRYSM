@@ -30,7 +30,7 @@ export function ThemeSettings() {
   return (
     <section className="settings-card theme-settings">
       <div className="settings-card-head">
-        <div className="settings-icon"><Palette size={19} /></div>
+        <div className="settings-icon"><Palette size={18} /></div>
         <div>
           <b>Theme</b>
           <p>Soft colour gradients for the whole app. Light and dark stay in your account menu.</p>

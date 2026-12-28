@@ -523,8 +523,8 @@ export function MusicPlayer({
           <small>{track.channel}{track.durationSeconds ? ` · ${formatTrackTime(track.durationSeconds)}` : ""}</small>
         </span>
         {current?.videoId === track.videoId && playing
-          ? <Pause size={15} aria-hidden="true" />
-          : <Play size={15} aria-hidden="true" />}
+          ? <Pause size={16} aria-hidden="true" />
+          : <Play size={16} aria-hidden="true" />}
       </button>
       <span className="music-track-actions">{actions}</span>
     </div>
@@ -562,7 +562,7 @@ export function MusicPlayer({
                 void runSearch(chosen ?? searchQuery, false);
               }}
             >
-              <Search size={17} />
+              <Search size={16} />
               <span className="music-search-wrap">
                 <input
                   value={searchQuery}
@@ -606,7 +606,7 @@ export function MusicPlayer({
                           void runSearch(suggestion, false);
                         }}
                       >
-                        <Search size={13} /> {suggestion}
+                        <Search size={14} /> {suggestion}
                       </button>
                     ))}
                   </span>
@@ -629,8 +629,8 @@ export function MusicPlayer({
                 <div className="eyebrow">SEARCH RESULTS</div>
                 {results.map((track) => trackRow(track, (
                   <>
-                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
+                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={16} /></button>
+                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={16} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                   </>
                 )))}
               </div>
@@ -649,11 +649,11 @@ export function MusicPlayer({
                 ? <EmptyState title="Queue is empty" text="Play a playlist or add songs from search."/>
                 : <div className="music-scroll-list">{music.queue.map((track, index) => <SwipeRow key={track.videoId + index} onSwipeLeft={() => { setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) })); notify("Removed from queue.", () => setMusic((p) => ({ ...p, queue: [...p.queue.slice(0, index), track, ...p.queue.slice(index)] }))); }} leftLabel="Remove">{trackRow(track, (
                   <>
-                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
+                    <button type="button" aria-label={isFavourite(track) ? "Unlike song" : "Like song"} aria-pressed={isFavourite(track)} className={isFavourite(track) ? "is-favourite" : ""} onClick={() => toggleFavourite(track)}><Heart size={16} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                     <button
                       type="button" aria-label="Remove from queue"
                       onClick={() => { setMusic((p) => ({ ...p, queue: p.queue.filter((_, i) => i !== index) })); notify("Removed from queue.", () => setMusic((p) => ({ ...p, queue: [...p.queue.slice(0, index), track, ...p.queue.slice(index)] }))); }}
-                    ><Trash2 size={15} /></button>
+                    ><Trash2 size={16} /></button>
                   </>
                 ))}</SwipeRow>)}</div>}
             </section>
@@ -665,8 +665,8 @@ export function MusicPlayer({
                 ? <EmptyState title="No liked songs yet" text="Tap the heart on any song."/>
                 : <div className="music-scroll-list">{music.favourites.map((track) => <SwipeRow key={track.videoId} onSwipeLeft={() => toggleFavourite(track)} leftLabel="Unlike">{trackRow(track, (
                   <>
-                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={15} /></button>
-                    <button type="button" aria-label="Unlike song" aria-pressed={true} className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={15} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
+                    <button type="button" aria-label="Add to queue" onClick={() => addToQueue(track)}><Plus size={16} /></button>
+                    <button type="button" aria-label="Unlike song" aria-pressed={true} className="is-favourite" onClick={() => toggleFavourite(track)}><Heart size={16} fill={isFavourite(track) ? "currentColor" : "none"} /></button>
                   </>
                 ))}</SwipeRow>)}</div>}
             </section>
@@ -727,7 +727,7 @@ export function MusicPlayer({
               className="music-link-form music-import-form"
               onSubmit={(e) => { e.preventDefault(); void runImport(importInput); }}
             >
-              <Download size={15} />
+              <Download size={16} />
               <input
                 value={importInput}
                 onChange={(e) => setImportInput(e.target.value)}
@@ -768,7 +768,7 @@ export function MusicPlayer({
                     <Heart size={14} /> Liked Songs
                   </button>
                   <button className="music-mini-icon" type="button" aria-label="Cancel import" onClick={() => setPendingImport(null)}>
-                    <X size={15} />
+                    <X size={16} />
                   </button>
                 </span>
               </div>
@@ -801,13 +801,13 @@ export function MusicPlayer({
               aria-label={isFavourite(current) ? "Unlike this song" : "Like this song"}
               aria-pressed={isFavourite(current)}
               onClick={() => toggleFavourite(current)}
-            ><Heart size={17} fill={isFavourite(current) ? "currentColor" : "none"} /></button>
+            ><Heart size={16} fill={isFavourite(current) ? "currentColor" : "none"} /></button>
             <div className="music-mini-controls">
-              <button type="button" aria-label="Previous track" onClick={playPrevious}><SkipBack size={17} /></button>
+              <button type="button" aria-label="Previous track" onClick={playPrevious}><SkipBack size={16} /></button>
               <button type="button" className="music-mini-play" aria-label={playing ? "Pause" : "Play"} onClick={togglePlay}>
                 {playing ? <Pause size={18} /> : <Play size={18} />}
               </button>
-              <button type="button" aria-label="Next track" onClick={() => void playNext()}><SkipForward size={17} /></button>
+              <button type="button" aria-label="Next track" onClick={() => void playNext()}><SkipForward size={16} /></button>
             </div>
             <div className="music-mini-progress">
               <small>{formatTrackTime(progress)}</small>
@@ -823,7 +823,7 @@ export function MusicPlayer({
               <small>{duration ? formatTrackTime(duration) : "–:––"}</small>
             </div>
             <label className="music-mini-volume">
-              <Volume2 size={15} />
+              <Volume2 size={16} />
               <input
                 type="range" min={0} max={100} value={music.volume} aria-label="Volume"
                 onChange={(e) => {

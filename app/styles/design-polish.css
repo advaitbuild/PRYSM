@@ -1,0 +1,87 @@
+/* Design polish — audit gaps batch (approved sample 2026-12-29).
+   One spacing scale, one radius scale, press feedback everywhere,
+   flatter home containers, keyboard-aware fixed bars/composer.
+   Customiser picks stay named tokens and are never overridden here:
+   card padding 18px (--card-pad), card radius 18, button 24,
+   input 23, pill 21, sidebar 194px, topbar 62px. */
+:root{
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-7:32px;
+  --card-pad:18px;
+  --radius-sm:10px;--radius-md:14px;--radius-lg:18px;
+  --keyboard-inset:0px;
+}
+
+/* ---- Press feedback: every tappable thing answers the finger ---- */
+button,[role="button"],a[class],.nav-link,.chat-row,.note-row,.task-row,
+.mobile-bottom-bar button,.sidebar button,input[type="checkbox"],input[type="radio"]{
+  -webkit-tap-highlight-color:transparent;
+}
+button:not(:disabled),[role="button"],.nav-link,.chat-row,.note-row{
+  transition:transform .12s ease,opacity .12s ease,background-color .18s ease,color .18s ease;
+}
+button:not(:disabled):not(.chat-menu-backdrop):active,[role="button"]:active,.nav-link:active,
+.chat-row:active,.note-row:active,.mobile-bottom-bar button:active{
+  transform:scale(.97);opacity:.82;
+}
+/* Rows that are full-width list items press softer so text stays calm. */
+.chat-row:active,.note-row:active,.task-row:active{transform:scale(.995)}
+@media (prefers-reduced-motion:reduce){
+  button:not(:disabled),[role="button"],.nav-link,.chat-row,.note-row{transition:none}
+  button:not(:disabled):not(.chat-menu-backdrop):active,[role="button"]:active,.nav-link:active,
+  .chat-row:active,.note-row:active,.mobile-bottom-bar button:active{transform:none}
+}
+
+/* ---- Fewer containers on Home: hierarchy from space + hairlines ---- */
+/* Metric tiles sit directly on the canvas: no card-in-card box. */
+.metrics-grid .metric-card{
+  background:transparent;border:0;box-shadow:none;
+  padding:var(--sp-2) var(--sp-3);
+}
+.metrics-grid .metric-card+.metric-card{border-left:1px solid var(--line)}
+/* Needs-you / Google home rows: flat rows split by hairlines. */
+.needs-you-list .needs-you-row,.google-home-card-list .google-home-row{
+  background:transparent;border:0;border-radius:0;box-shadow:none;
+  padding:var(--sp-2) 0;
+}
+.needs-you-list .needs-you-row+.needs-you-row,
+.google-home-card-list .google-home-row+.google-home-row{
+  border-top:1px solid var(--line);
+}
+/* Inner rows inside surfaces lose their own box; the surface is the box. */
+.surface .note-row,.surface .task-row,.surface .reminder-row{
+  background:transparent;box-shadow:none;
+}
+.surface .note-row+.note-row{border-top:1px solid var(--line)}
+
+/* ---- Keyboard awareness: fixed bars and composer lift above it ---- */
+/* --keyboard-inset is set from visualViewport in components/keyboard-inset.tsx */
+.mobile-bottom-bar{
+  bottom:calc(var(--mobile-nav-gap,12px) + env(safe-area-inset-bottom,0px) + var(--keyboard-inset));
+  transition:bottom .18s ease;
+}
+.music-miniplayer{
+  bottom:calc(14px + env(safe-area-inset-bottom,0px) + var(--keyboard-inset));
+  transition:bottom .18s ease;
+}
+.toast{
+  bottom:calc(22px + env(safe-area-inset-bottom,0px) + var(--keyboard-inset));
+}
+.overview-quick-actions{
+  bottom:calc(14px + env(safe-area-inset-bottom,0px) + var(--keyboard-inset));
+}
+/* Chat: shrink the thread by the keyboard height so the composer
+   stays visible and reachable instead of hiding behind the keyboard. */
+.chat-thread{
+  max-height:calc(100dvh - 110px - var(--keyboard-inset));
+}
+html[data-music-playing="true"] .toast{
+  bottom:calc(112px + env(safe-area-inset-bottom,0px) + var(--keyboard-inset));
+}
+@media (max-width:760px){
+  .music-miniplayer{bottom:calc(10px + env(safe-area-inset-bottom,0px) + var(--keyboard-inset))}
+  .chat-thread{max-height:calc(100dvh - var(--keyboard-inset))}
+  .chat-composer{padding-bottom:calc(var(--sp-3) + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-motion:reduce){
+  .mobile-bottom-bar,.music-miniplayer{transition:none}
+}

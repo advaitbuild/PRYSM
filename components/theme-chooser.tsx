@@ -97,7 +97,7 @@ export function ThemeChooser({ firstName, accountChoice, resolved }: {
                       aria-label="Preview light"
                       onClick={() => setPreviewMode((p) => ({ ...p, [variant.id]: "light" }))}
                     >
-                      <Sun size={13} />
+                      <Sun size={14} />
                     </button>
                     <button
                       type="button"
@@ -105,7 +105,7 @@ export function ThemeChooser({ firstName, accountChoice, resolved }: {
                       aria-label="Preview dark"
                       onClick={() => setPreviewMode((p) => ({ ...p, [variant.id]: "dark" }))}
                     >
-                      <Moon size={13} />
+                      <Moon size={14} />
                     </button>
                   </div>
                 </div>

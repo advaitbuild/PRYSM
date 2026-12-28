@@ -316,7 +316,7 @@ export function WeatherHeader() {
       </button>
       <button className="weather-search-trigger" type="button" onClick={() => { setOpen(value => !value); setMessage(""); }}
         aria-label={open ? "Close weather location" : "Change weather location"} aria-expanded={open}>
-        {open ? <X size={15}/> : <Search size={15}/>}
+        {open ? <X size={16}/> : <Search size={16}/>}
       </button>
       {open && <div className="weather-popover">
         <div className="weather-popover-title">
@@ -365,10 +365,10 @@ export function WeatherHeader() {
         </div>}
         <div className="weather-actions">
           <button type="button" className="weather-location-action" onClick={() => requestMyLocation()} disabled={busy}>
-            <LocateFixed size={13}/> Use my location
+            <LocateFixed size={14}/> Use my location
           </button>
           {place && <button type="button" className="weather-location-action" onClick={() => void loadWeather(place, true)} disabled={busy}>
-            <RefreshCw size={13}/> Refresh
+            <RefreshCw size={14}/> Refresh
           </button>}
           {weather && place && <small className="weather-updated">
             Updated {new Date(weather.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}

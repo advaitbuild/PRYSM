@@ -53,7 +53,7 @@ export function ChatSettings() {
     return (
       <section className="settings-card chat-settings-card">
         <div className="chat-settings-head">
-          <div className="settings-icon"><MessageCircle size={19} /></div>
+          <div className="settings-icon"><MessageCircle size={18} /></div>
           <div><b>Chat privacy</b>
           <p>Chat privacy and quiet hours will appear here once Chat setup is complete.</p></div>
         </div>
@@ -72,7 +72,7 @@ export function ChatSettings() {
   return (
     <section className="settings-card chat-settings-card">
       <div className="chat-settings-head">
-        <div className="settings-icon"><MessageCircle size={19} /></div>
+        <div className="settings-icon"><MessageCircle size={18} /></div>
         <div><b>Chat privacy</b>
         <p>Private by design. Change only what you want — everything saves instantly.</p></div>
       </div>

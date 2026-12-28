@@ -38,7 +38,7 @@ export default function RouteSidebar() {
   if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/auth") || pathname.startsWith("/complete-profile") || pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password") || pathname.startsWith("/offline") || pathname.startsWith("/privacy")) return null;
   return (
     <>
-      <button className="mobile-trigger route-mobile-trigger" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={19} /></button>
+      <button className="mobile-trigger route-mobile-trigger" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={18} /></button>
       {mobileOpen && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar sidebar-dock ${mobileOpen ? "sidebar-open" : ""} ${suppressed ? "sidebar-suppressed" : ""}`} aria-label="Main navigation" onMouseLeave={() => setSuppressed(false)}>
         <div className="brand" aria-label="PRYSM"><span className="brand-short" aria-hidden="true">P</span><span className="brand-wordmark">PRYSM</span></div>
@@ -46,7 +46,7 @@ export default function RouteSidebar() {
           const active = (href === "/settings" && pathname.startsWith("/settings"))
             || (href === "/workspace" && pathname.startsWith("/workspace"));
           return <Link key={label} href={href} className={`nav-link ${active ? "selected" : ""}`} aria-label={label} title={label} aria-current={active ? "page" : undefined} onClick={(e) => { setSuppressed(true); setMobileOpen(false); e.currentTarget.blur(); }}>
-            <Icon size={17} /><span>{label}</span>
+            <Icon size={16} /><span>{label}</span>
           </Link>;
         })}</nav>
       </aside>

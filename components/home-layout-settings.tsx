@@ -40,7 +40,7 @@ export function HomeLayoutSettings() {
   return (
     <section className="settings-card home-layout-settings">
       <div className="settings-payment-title">
-        <div className="settings-icon"><LayoutDashboard size={19} /></div>
+        <div className="settings-icon"><LayoutDashboard size={18} /></div>
         <div>
           <b>Home layout</b>
           <p>Customize home — show, hide and reorder the Overview widgets. Changes apply when you go back to the workspace.</p>
