@@ -4,6 +4,7 @@ import { decryptGoogleTokens, encryptGoogleTokens } from "@/lib/google-oauth";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { requireConfirmedUser, rateLimited } from "@/lib/security/api-guard";
 import { buildGmailBatchBody, GMAIL_BATCH_BOUNDARY, parseGmailBatchResponse } from "@/lib/gmail-batch";
+import { withCircuitBreaker, CircuitOpenError } from "@/lib/circuit-breaker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,13 +71,16 @@ async function googleFetch(session: GoogleSession, url: string, init: RequestIni
   for (let attempt = 0; attempt < 2; attempt++) {
     let response: Response;
     try {
-      response = await fetch(url, {
+      response = await withCircuitBreaker("google", "Google", () => fetch(url, {
         ...init,
         headers: { Authorization: "Bearer " + session.tokens.access_token, ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
-      });
-    } catch { throw new Error("Google could not be reached. Try again in a moment."); }
+      }), { isFailure: (r: Response) => r.status >= 500 });
+    } catch (error) {
+      if (error instanceof CircuitOpenError) throw error;
+      throw new Error("Google could not be reached. Try again in a moment.");
+    }
     if (response.status === 401 && attempt === 0) {
       session.tokens = await refreshTokens(session.userId, session.tokens);
       continue;

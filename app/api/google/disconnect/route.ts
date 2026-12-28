@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
       const token = tokens.refresh_token ?? tokens.access_token;
       if (token) await fetch("https://oauth2.googleapis.com/revoke", {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ token }), cache: "no-store",
+        body: new URLSearchParams({ token }), cache: "no-store", signal: AbortSignal.timeout(8000),
       });
     } catch {
       // Always remove the local connection even if Google's revocation endpoint is unavailable.

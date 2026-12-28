@@ -28,7 +28,7 @@ export default function GoogleIntegrations() {
   async function refresh() {
     setLoading(true);
     try {
-      const response = await fetch("/api/google/status", { cache: "no-store" });
+      const response = await fetch("/api/google/status", { cache: "no-store", signal: AbortSignal.timeout(12000) });
       if (!response.ok) throw new Error("Google connection status could not be loaded.");
       setStatus(await response.json() as Status);
     } catch (error) {
@@ -49,7 +49,7 @@ export default function GoogleIntegrations() {
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch("/api/google/disconnect", { method: "POST" });
+      const response = await fetch("/api/google/disconnect", { method: "POST", signal: AbortSignal.timeout(12000) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Google could not be disconnected.");
       await refresh();

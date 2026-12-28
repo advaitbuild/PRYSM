@@ -89,7 +89,7 @@ export function swrFetch<T>(
   const hit = readCache<T>(key, ttlMs);
   if (hit) onData(hit.value, { fromCache: true, stale: !hit.fresh });
   if (hit?.fresh) return () => { cancelled = true; };
-  fetch(url, { cache: "no-store", ...init })
+  fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000), ...init })
     .then(async (response) => {
       if (!response.ok) throw new Error(`Request failed (${response.status})`);
       return (await response.json()) as T;

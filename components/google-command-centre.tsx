@@ -119,7 +119,7 @@ export default function GoogleCommandCentre() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/google/status", { cache: "no-store" })
+    fetch("/api/google/status", { cache: "no-store", signal: AbortSignal.timeout(12000) })
       .then(response => response.ok ? response.json() : null)
       .then(data => { if (!cancelled && data) setConnection({ connected: Boolean(data.connected), email: data.email ?? null, services: data.services ?? [] }); })
       .catch(() => { /* status is decorative here; module views surface real errors */ });
@@ -136,7 +136,7 @@ export default function GoogleCommandCentre() {
   }, []);
   const api = useCallback(async (params: Record<string, string>) => {
     const search = new URLSearchParams(params);
-    const response = await fetch("/api/google/data?" + search.toString(), { cache: "no-store" });
+    const response = await fetch("/api/google/data?" + search.toString(), { cache: "no-store", signal: AbortSignal.timeout(12000) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(data.error ?? "Google Workspace request failed."), { code: data.code });
     return data;
@@ -228,7 +228,7 @@ export default function GoogleCommandCentre() {
   }, [items, loading, pendingItemId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function post(payload: Item) {
-    const response = await fetch("/api/google/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const response = await fetch("/api/google/data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20000) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(data.error ?? "Google action failed."), { code: data.code });
     return data;

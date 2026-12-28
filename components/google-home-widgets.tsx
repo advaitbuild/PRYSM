@@ -79,7 +79,7 @@ export function GoogleHomeWidgets({ onOpenWorkspace, overdueTasks = [], onComple
   };
 
   const request = useCallback(async (url: string, init?: RequestInit) => {
-    const response = await fetch(url, { cache: "no-store", ...init });
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000), ...init });
     const data = await response.json().catch(() => null);
     if (!response.ok || data === null) throw new Error(data?.error ?? "Google Workspace could not be reached.");
     return data;

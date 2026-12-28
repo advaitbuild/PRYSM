@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { requireConfirmedUser, rateLimited as guardRateLimited } from "@/lib/security/api-guard";
+import { withCircuitBreaker, CircuitOpenError } from "@/lib/circuit-breaker";
 
 // Shared helpers for the YouTube search + playlist-import routes.
 // The API key stays server-side (YOUTUBE_API_KEY env var, set in
@@ -36,11 +37,18 @@ export function parseDuration(iso: string | undefined): number | undefined {
 
 export async function youtubeFetch<T>(path: string, params: Record<string, string>, apiKey: string) {
   const searchParams = new URLSearchParams({ ...params, key: apiKey });
-  const response = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${searchParams}`, {
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-  });
+  let response: Response;
+  try {
+    response = await withCircuitBreaker("youtube", "YouTube", () =>
+      fetch(`https://www.googleapis.com/youtube/v3/${path}?${searchParams}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      }), { isFailure: (r: Response) => r.status >= 500 });
+  } catch (error) {
+    if (error instanceof CircuitOpenError) return { ok: false as const, status: 503, payload: null };
+    throw error;
+  }
   if (!response.ok) return { ok: false as const, status: response.status, payload: null };
   return { ok: true as const, status: response.status, payload: (await response.json()) as T };
 }

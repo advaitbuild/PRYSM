@@ -77,7 +77,7 @@ export default function SettingsPage() {
   setMethods((data??[]) as PaymentMethod[]);
  }
  useEffect(()=>{
-  fetch("/api/health").then(r=>r.json()).then(setStatus).catch(()=>undefined);
+  fetch("/api/health", { signal: AbortSignal.timeout(8000) }).then(r=>r.json()).then(setStatus).catch(()=>undefined);
   if(!supabaseUrl||!supabaseKey){setMessage("Supabase is not configured.");setLoading(false);return;}
   const client=createClient();
   client.auth.getSession().then(async({data})=>{

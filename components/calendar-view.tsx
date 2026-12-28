@@ -117,7 +117,7 @@ export function CalendarView({
         for (let page = 0; page < 4; page++) {
           const params = new URLSearchParams({ service: "calendar", action: "list", from, to, maxResults: "250" });
           if (pageToken) params.set("pageToken", pageToken);
-          const response = await fetch("/api/google/data?" + params.toString());
+          const response = await fetch("/api/google/data?" + params.toString(), { signal: AbortSignal.timeout(15000) });
           if (!response.ok) throw new Error("unavailable");
           const data = await response.json();
           collected.push(...((data.items ?? []) as GoogleEvent[]));
@@ -215,7 +215,7 @@ export function CalendarView({
     setSavingEvent(true);
     try {
       const response = await fetch("/api/google/data", {
-        method: "POST",
+        method: "POST", signal: AbortSignal.timeout(20000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           service: "calendar",
@@ -249,7 +249,7 @@ export function CalendarView({
   const deleteEvent = async (event: GoogleEvent) => {
     try {
       const response = await fetch("/api/google/data", {
-        method: "POST",
+        method: "POST", signal: AbortSignal.timeout(20000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ service: "calendar", action: "delete", id: event.id }),
       });
@@ -260,7 +260,7 @@ export function CalendarView({
         void (async () => {
           try {
             const restore = await fetch("/api/google/data", {
-              method: "POST",
+              method: "POST", signal: AbortSignal.timeout(20000),
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 service: "calendar",

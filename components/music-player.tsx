@@ -302,7 +302,7 @@ export function MusicPlayer({
     if (!q) return;
     setSearching(true);
     try {
-      const response = await fetch(`/api/youtube/search?q=${encodeURIComponent(q)}`);
+      const response = await fetch(`/api/youtube/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(15000) });
       const payload = await response.json().catch(() => ({})) as {
         configured?: boolean; results?: MusicTrack[]; error?: string;
       };
@@ -332,7 +332,7 @@ export function MusicPlayer({
     const local = localSearchSuggestions(q, musicRef.current);
     setSuggestions(local);
     const id = window.setTimeout(() => {
-      void fetch(`/api/youtube/suggest?q=${encodeURIComponent(q)}`)
+      void fetch(`/api/youtube/suggest?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000) })
         .then((response) => response.json())
         .then((payload: { suggestions?: string[] }) => {
           const remote = Array.isArray(payload.suggestions) ? payload.suggestions : [];
@@ -352,8 +352,9 @@ export function MusicPlayer({
     setImporting(true);
     setPendingImport(null);
     try {
-      const response = await fetch(`/api/youtube/playlist?list=${encodeURIComponent(playlistId)}`);
-      const payload = await response.json().catch(() => ({})) as {
+      // Background queue first: create a job, poll its status. If the
+      // queue is unavailable (501), fall back to the direct import.
+      type ImportPayload = {
         configured?: boolean;
         playlist?: { name: string; sourcePlaylistId: string; tracks: MusicTrack[] };
         skipped?: number;
@@ -361,6 +362,30 @@ export function MusicPlayer({
         totalCount?: number;
         error?: string;
       };
+      let response: Response | null = null;
+      let payload: ImportPayload | null = null;
+      try {
+        const jobResponse = await fetch("/api/jobs", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "playlist-import", playlistId }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (jobResponse.status === 202) {
+          const { jobId } = await jobResponse.json() as { jobId: string };
+          for (let attempt = 0; attempt < 45; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+            const statusResponse = await fetch(`/api/jobs?id=${encodeURIComponent(jobId)}`, { signal: AbortSignal.timeout(10000) });
+            if (!statusResponse.ok) break;
+            const job = await statusResponse.json() as { status: string; result?: ImportPayload; error?: string };
+            if (job.status === "done") { payload = job.result ?? {}; response = new Response(null, { status: 200 }); break; }
+            if (job.status === "failed") { payload = job.result ?? { error: job.error }; response = new Response(null, { status: 502 }); break; }
+          }
+        }
+      } catch { /* queue unreachable: direct import below */ }
+      if (!response || !payload) {
+        response = await fetch(`/api/youtube/playlist?list=${encodeURIComponent(playlistId)}`, { signal: AbortSignal.timeout(60000) });
+        payload = await response.json().catch(() => ({})) as ImportPayload;
+      }
       if (response.status === 501 || payload.configured === false) {
         setImportConfigured(false);
         notify("Playlist import needs the free YouTube API key — the same key used for search.");

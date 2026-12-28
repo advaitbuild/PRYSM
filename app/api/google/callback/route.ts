@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
         code, client_id: clientId, client_secret: clientSecret,
         redirect_uri: redirectUri, grant_type: "authorization_code",
       }),
-      cache: "no-store",
+      cache: "no-store", signal: AbortSignal.timeout(8000),
     });
     const tokenResult = await tokenResponse.json() as GoogleTokenSet & { error?: string };
     if (!tokenResponse.ok || !tokenResult.access_token) throw new Error("Google token exchange failed.");
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
     if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Disconnect PRYSM from your Google Account security settings and try again.");
 
     const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
-      headers: { Authorization: "Bearer " + tokens.access_token }, cache: "no-store",
+      headers: { Authorization: "Bearer " + tokens.access_token }, cache: "no-store", signal: AbortSignal.timeout(8000),
     });
     const profile = profileResponse.ok ? await profileResponse.json() as { email?: string } : {};
     const scopes = [...new Set(String(tokens.scope ?? "").split(" ").filter(Boolean))];

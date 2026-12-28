@@ -21,7 +21,7 @@ const CACHE_FRESH_MS = 5 * 60 * 1000;
 async function reverseArea(latitude: number, longitude: number): Promise<{ area?: string; city?: string; state?: string }> {
   try {
     const params = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), localityLanguage: "en" });
-    const response = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?" + params.toString(), { cache: "no-store" });
+    const response = await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?" + params.toString(), { cache: "no-store", signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const data = await response.json() as {
         locality?: string; city?: string; principalSubdivision?: string;
@@ -37,7 +37,7 @@ async function reverseArea(latitude: number, longitude: number): Promise<{ area?
   } catch { /* fall through */ }
   try {
     const params = new URLSearchParams({ lat: String(latitude), lon: String(longitude), limit: "1", lang: "en" });
-    const response = await fetch("https://photon.komoot.io/reverse?" + params.toString(), { cache: "no-store" });
+    const response = await fetch("https://photon.komoot.io/reverse?" + params.toString(), { cache: "no-store", signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const data = await response.json() as { features?: unknown };
       const match = photonSuggestions(data.features)[0];
@@ -48,7 +48,7 @@ async function reverseArea(latitude: number, longitude: number): Promise<{ area?
     const params = new URLSearchParams({
       lat: String(latitude), lon: String(longitude), format: "jsonv2", zoom: "14", addressdetails: "1",
     });
-    const response = await fetch("https://nominatim.openstreetmap.org/reverse?" + params.toString(), { cache: "no-store" });
+    const response = await fetch("https://nominatim.openstreetmap.org/reverse?" + params.toString(), { cache: "no-store", signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const data = await response.json() as { address?: Record<string, string> };
       const address = data.address ?? {};
@@ -144,7 +144,7 @@ export function WeatherHeader() {
     setBusy(true);
     try {
       const params = new URLSearchParams({ latitude: String(next.latitude), longitude: String(next.longitude) });
-      const response = await fetch("/api/weather?" + params.toString(), { cache: "no-store" });
+      const response = await fetch("/api/weather?" + params.toString(), { cache: "no-store", signal: AbortSignal.timeout(12000) });
       if (!response.ok) throw new Error("Weather service unavailable");
       const data = await response.json() as Partial<WeatherReading>;
       if (typeof data.temperature !== "number" || !Number.isFinite(data.temperature)) throw new Error("Temperature unavailable");
