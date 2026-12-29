@@ -121,7 +121,7 @@ export function AuthPanel({ mode, onClose }: { mode: "login" | "signup"; onClose
         <form className="auth-form opening-auth-form" onSubmit={submit}>
           {mode === "signup" && <label>Your name<input required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" /></label>}
           <label>Email address<input required type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></label>
-          {mode === "signup" && <label>Phone number <span>(optional)</span><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>}
+          {mode === "signup" && <label><span className="opening-auth-label">Phone number · optional</span><input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" /></label>}
           <label>Password<input required minLength={mode === "signup" ? 8 : 6} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "signup" ? "At least 8 characters" : "Your password"} /></label>
           <button className="auth-submit opening-auth-submit" disabled={busy}>{busy ? <><span className="auth-spinner" aria-hidden="true" />Please wait…</> : mode === "login" ? "Sign in" : "Create account"}</button>
         </form>

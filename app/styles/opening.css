@@ -141,3 +141,23 @@ html[data-variant] .opening .opening-features h2{font-size:clamp(34px,4.4vw,54px
   .opening-feature-grid{grid-template-columns:1fr;gap:44px}
   .opening-feature-grid article{max-width:none;padding-top:22px}
 }
+
+/* Roomier auth panel, shifted right, labels never wrap (2026-12-29) */
+.opening-hero-grid.is-auth-open{grid-template-columns:minmax(0,1.2fr) minmax(380px,464px);gap:clamp(32px,4.5vw,72px);max-width:1680px}
+.opening-auth{justify-self:end;width:100%;padding:34px 34px 28px;border-radius:28px}
+.opening-auth-form{gap:16px}
+.opening-auth-form label{gap:8px;white-space:nowrap}
+.opening-auth-label{white-space:nowrap}
+[data-theme="dark"] html[data-variant] .opening .opening-auth h2,
+html[data-variant] .opening .opening-auth h2{margin-bottom:24px}
+.opening-auth .auth-divider{margin:20px 0}
+.opening-auth-legal{margin-top:18px}
+@media (max-width:900px){
+  .opening-hero-grid.is-auth-open{grid-template-columns:minmax(0,1fr)}
+  .opening-auth{justify-self:center;width:min(464px,100%)}
+}
+@media (max-width:640px){
+  .opening-auth{padding:28px 24px 24px;border-radius:24px}
+  html[data-variant] .opening .opening-auth h2{font-size:21px;white-space:nowrap;margin-right:40px}
+  .opening-auth-form{gap:14px}
+}
