@@ -1,0 +1,42 @@
+/* Palette + Flavours themes. Same soft-gradient pattern as Signature:
+   one gradient canvas, calm paper surfaces, one accent, brass note.
+   Theme change crossfades the whole app (transform/opacity-safe). */
+html[data-variant] body,html[data-variant] .app-shell,html[data-variant] .settings-shell,
+html[data-variant] .surface,html[data-variant] .sidebar,html[data-variant] .topbar{
+  transition:background-color var(--dur-slow,360ms) ease,border-color var(--dur-slow,360ms) ease,color var(--dur-med,240ms) ease;
+}
+@media (prefers-reduced-motion:reduce){
+  html[data-variant] body,html[data-variant] .app-shell,html[data-variant] .settings-shell,
+  html[data-variant] .surface,html[data-variant] .sidebar,html[data-variant] .topbar{transition:none}
+}
+
+/* Powder Dawn — #8DBFF0, #E6E6FA, #F5B895 */
+html[data-variant="powder"]{color-scheme:light;--bg:#e8eef8;--bg-gradient:linear-gradient(135deg,#cfe4fb,#e6e6fa 55%,#fbe3d3);--paper:#fdfdff;--panel:#fdfdff;--surface:#fdfdff;--surface-hover:#e4ebf7;--line:#c9d6ec;--text:#24314a;--muted:#5d6d8a;--accent:#c96f45;--violet:#c96f45;--accent-soft:#fbe3d3;--accent-strong:#a85430;--brass:#c07a4a;--shadow:0 10px 32px rgba(90,120,180,.08)}
+html[data-variant="powder"][data-theme="dark"]{color-scheme:dark;--bg:#16202e;--bg-gradient:linear-gradient(135deg,#1b2a3d,#1c1e33 55%,#2e211c);--paper:#1f2a3a;--panel:#1f2a3a;--surface:#1f2a3a;--surface-hover:#29384c;--line:#36465e;--text:#eef2fb;--muted:#aebdd4;--accent:#f0b48f;--violet:#f0b48f;--accent-soft:#3a2c26;--accent-strong:#f6cdb2;--brass:#e0aa7e;--shadow:0 14px 40px rgba(0,0,0,.34)}
+/* Midnight Pearl — #0B3048, #F2F0E9, lime #B8F12F softened */
+html[data-variant="midnight"]{color-scheme:light;--bg:#eef0e9;--bg-gradient:linear-gradient(135deg,#e3edea,#f2f0e9 55%,#eef3d8);--paper:#fdfcf8;--panel:#fdfcf8;--surface:#fdfcf8;--surface-hover:#e6ece2;--line:#cbd8cc;--text:#14303f;--muted:#55707a;--accent:#6f8f2e;--violet:#6f8f2e;--accent-soft:#e8f0cf;--accent-strong:#4f6d1e;--brass:#8a9a3c;--shadow:0 10px 32px rgba(20,70,80,.08)}
+html[data-variant="midnight"][data-theme="dark"]{color-scheme:dark;--bg:#0b3048;--bg-gradient:linear-gradient(135deg,#0e3a56,#0b3048 55%,#12291f);--paper:#12394f;--panel:#12394f;--surface:#12394f;--surface-hover:#1a4763;--line:#27546e;--text:#f2f0e9;--muted:#b9cdd2;--accent:#c4e88a;--violet:#c4e88a;--accent-soft:#1d3d33;--accent-strong:#dcf2b0;--brass:#c9d98a;--shadow:0 14px 40px rgba(0,0,0,.38)}
+/* Graphite Sunshine — #1C1C20, #F2F4F1, #FFC328 as brass sunshine */
+html[data-variant="graphite"]{color-scheme:light;--bg:#eef1ee;--bg-gradient:linear-gradient(135deg,#e9edea,#f2f4f1 55%,#fdf3d7);--paper:#fdfefd;--panel:#fdfefd;--surface:#fdfefd;--surface-hover:#e7ebe6;--line:#d3d9d2;--text:#26262c;--muted:#666a66;--accent:#a87b12;--violet:#a87b12;--accent-soft:#fdf0cd;--accent-strong:#856008;--brass:#b8891a;--shadow:0 10px 32px rgba(60,60,50,.08)}
+html[data-variant="graphite"][data-theme="dark"]{color-scheme:dark;--bg:#1c1c20;--bg-gradient:linear-gradient(135deg,#232329,#1c1c20 55%,#2a2416);--paper:#26262c;--panel:#26262c;--surface:#26262c;--surface-hover:#32323a;--line:#3d3d45;--text:#f2f4f1;--muted:#b8bab4;--accent:#f2c94c;--violet:#f2c94c;--accent-soft:#3a321e;--accent-strong:#ffd970;--brass:#e8bc4a;--shadow:0 14px 40px rgba(0,0,0,.38)}
+/* Litchi Lime */
+html[data-variant="litchi"]{color-scheme:light;--bg:#f4f7e4;--bg-gradient:linear-gradient(135deg,#f2f7dc,#fbf8ec 55%,#fdeef0);--paper:#fffffa;--panel:#fffffa;--surface:#fffffa;--surface-hover:#edf2d8;--line:#dbe4ba;--text:#2e361e;--muted:#68744e;--accent:#7a9a3d;--violet:#7a9a3d;--accent-soft:#eaf2cf;--accent-strong:#59752a;--brass:#a08a44;--shadow:0 10px 32px rgba(110,130,60,.08)}
+html[data-variant="litchi"][data-theme="dark"]{color-scheme:dark;--bg:#181c12;--bg-gradient:linear-gradient(135deg,#20261a,#181c12 55%,#221a18);--paper:#22281a;--panel:#22281a;--surface:#22281a;--surface-hover:#2d3522;--line:#3d472c;--text:#f2f5e4;--muted:#bcc49e;--accent:#c2d98a;--violet:#c2d98a;--accent-soft:#303a20;--accent-strong:#dcebb2;--brass:#d3ba7a;--shadow:0 14px 40px rgba(0,0,0,.34)}
+/* Matcha Milk Tea */
+html[data-variant="matcha"]{color-scheme:light;--bg:#edf2e2;--bg-gradient:linear-gradient(135deg,#e6efdc,#f7f3e8 55%,#eef0e4);--paper:#fdfdf6;--panel:#fdfdf6;--surface:#fdfdf6;--surface-hover:#e4ecd6;--line:#ccd9b8;--text:#2c3822;--muted:#647354;--accent:#5f7f4a;--violet:#5f7f4a;--accent-soft:#e2edcf;--accent-strong:#456236;--brass:#9a8548;--shadow:0 10px 32px rgba(90,120,70,.08)}
+html[data-variant="matcha"][data-theme="dark"]{color-scheme:dark;--bg:#141a12;--bg-gradient:linear-gradient(135deg,#1c261a,#141a12 55%,#1a1c14);--paper:#1e281c;--panel:#1e281c;--surface:#1e281c;--surface-hover:#293626;--line:#39492f;--text:#eef3e2;--muted:#b2c09c;--accent:#aecb96;--violet:#aecb96;--accent-soft:#2a3a24;--accent-strong:#cfe4b8;--brass:#cbb877;--shadow:0 14px 40px rgba(0,0,0,.34)}
+/* Mango Lassi */
+html[data-variant="mango"]{color-scheme:light;--bg:#fdf3dc;--bg-gradient:linear-gradient(135deg,#fdeecd,#fff6e0 55%,#fde8d7);--paper:#fffdf6;--panel:#fffdf6;--surface:#fffdf6;--surface-hover:#fbeed2;--line:#f0dcb2;--text:#3d2c14;--muted:#82683e;--accent:#c07f1e;--violet:#c07f1e;--accent-soft:#fdeecb;--accent-strong:#96600e;--brass:#b8862e;--shadow:0 10px 32px rgba(180,130,40,.09)}
+html[data-variant="mango"][data-theme="dark"]{color-scheme:dark;--bg:#201708;--bg-gradient:linear-gradient(135deg,#2c1f0e,#201708 55%,#2a1a10);--paper:#2e2110;--panel:#2e2110;--surface:#2e2110;--surface-hover:#3d2d16;--line:#54401e;--text:#fbf0d8;--muted:#d3b98c;--accent:#f0be6a;--violet:#f0be6a;--accent-soft:#423014;--accent-strong:#ffd98f;--brass:#e8b85e;--shadow:0 14px 40px rgba(0,0,0,.36)}
+/* Blueberry Smoothie */
+html[data-variant="blueberry"]{color-scheme:light;--bg:#eae8f6;--bg-gradient:linear-gradient(135deg,#e6e4f7,#f3e9f5 55%,#e2e8fb);--paper:#fdfcff;--panel:#fdfcff;--surface:#fdfcff;--surface-hover:#e6e2f4;--line:#cfc8e8;--text:#2e2a4a;--muted:#6a6494;--accent:#6a5fa8;--violet:#6a5fa8;--accent-soft:#e4def6;--accent-strong:#4f438a;--brass:#9a7aa8;--shadow:0 10px 32px rgba(100,90,170,.09)}
+html[data-variant="blueberry"][data-theme="dark"]{color-scheme:dark;--bg:#17142a;--bg-gradient:linear-gradient(135deg,#201a3a,#17142a 55%,#1a1e36);--paper:#221d3c;--panel:#221d3c;--surface:#221d3c;--surface-hover:#2e2750;--line:#3f3870;--text:#efecfb;--muted:#b8b2da;--accent:#b3a6e8;--violet:#b3a6e8;--accent-soft:#322a58;--accent-strong:#d2c8f6;--brass:#c9a8d8;--shadow:0 14px 40px rgba(0,0,0,.36)}
+/* Dark Hot Chocolate */
+html[data-variant="cocoa"]{color-scheme:light;--bg:#f5eadd;--bg-gradient:linear-gradient(135deg,#f3e7da,#faf3ea 55%,#efe0d2);--paper:#fffaf3;--panel:#fffaf3;--surface:#fffaf3;--surface-hover:#f1e2d0;--line:#e2cdb2;--text:#38241a;--muted:#7d5f4c;--accent:#8a5a3b;--violet:#8a5a3b;--accent-soft:#f3e2cf;--accent-strong:#6b4126;--brass:#a87a4a;--shadow:0 10px 32px rgba(130,85,50,.09)}
+html[data-variant="cocoa"][data-theme="dark"]{color-scheme:dark;--bg:#1d130d;--bg-gradient:linear-gradient(135deg,#2a1a12,#1d130d 55%,#241610);--paper:#2b1c13;--panel:#2b1c13;--surface:#2b1c13;--surface-hover:#3a2718;--line:#523824;--text:#f7ead9;--muted:#cdb096;--accent:#d9a877;--violet:#d9a877;--accent-soft:#42301e;--accent-strong:#ecc39b;--brass:#d9a860;--shadow:0 14px 40px rgba(0,0,0,.38)}
+
+/* Settings theme grid: grouped, clean at 14 themes, phone + desktop. */
+.theme-group-label{margin:20px 0 8px;font-size:var(--fs-xs,12px);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.theme-group-label:first-of-type{margin-top:4px}
+.theme-gradient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+@media (max-width:560px){.theme-gradient-grid{grid-template-columns:repeat(2,1fr);gap:10px}}

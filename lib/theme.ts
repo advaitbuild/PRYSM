@@ -1,5 +1,7 @@
-export type ThemeVariant = "ivory" | "sage" | "dawn" | "mist" | "rose" | "ocean";
-export const THEME_VARIANT_IDS: ThemeVariant[] = ["ivory", "sage", "dawn", "mist", "rose", "ocean"];
+export type ThemeVariant = "ivory" | "sage" | "dawn" | "mist" | "rose" | "ocean"
+  | "powder" | "midnight" | "graphite"
+  | "litchi" | "matcha" | "mango" | "blueberry" | "cocoa";
+export const THEME_VARIANT_IDS: ThemeVariant[] = ["ivory", "sage", "dawn", "mist", "rose", "ocean", "powder", "midnight", "graphite", "litchi", "matcha", "mango", "blueberry", "cocoa"];
 export const isThemeVariant = (v: unknown): v is ThemeVariant =>
   typeof v === "string" && (THEME_VARIANT_IDS as string[]).includes(v);
 export type ThemeMode = "light" | "dark";
@@ -10,28 +12,38 @@ export const THEME_CHOSEN_KEY = "prysm-theme-chosen"; // "1" once the user picks
 export const THEME_CHOSEN_AT_KEY = "prysm-theme-chosen-at"; // ms epoch of the last local pick
 export const THEME_EVENT = "prysm:theme-change";
 
+export type ThemeGroup = "Signature" | "Palette" | "Flavours";
 export const THEME_VARIANTS: Array<{
   id: ThemeVariant;
   name: string;
   tagline: string;
   gradient: string;
+  group: ThemeGroup;
 }> = [
   {
     id: "ivory",
     name: "Ivory Editorial",
     tagline: "Warm ivory, hairline rules, muted plum.",
-    gradient: "linear-gradient(135deg,#f7ecd2,#efe3f2)",
+    gradient: "linear-gradient(135deg,#f7ecd2,#efe3f2)", group: "Signature",
   },
   {
     id: "sage",
     name: "Ivory Sage & Brass",
     tagline: "Warm ivory, sage and brass, calm and botanical.",
-    gradient: "linear-gradient(135deg,#eef2dc,#e2ecd2)",
+    gradient: "linear-gradient(135deg,#eef2dc,#e2ecd2)", group: "Signature",
   },
-  { id: "dawn", name: "Soft Dawn", tagline: "Peach light melting into lavender.", gradient: "linear-gradient(135deg,#fde8d7,#f3ddf0 55%,#e3e4fb)" },
-  { id: "mist", name: "Morning Mist", tagline: "Pale blue, mint and quiet grey.", gradient: "linear-gradient(135deg,#e2eef7,#e6f3ec 55%,#eef0f4)" },
-  { id: "rose", name: "Rose Milk", tagline: "Blush pink softened with cream.", gradient: "linear-gradient(135deg,#fbe7e4,#f7e3ee 55%,#f3ead9)" },
-  { id: "ocean", name: "Deep Ocean", tagline: "Teal depths with a soft horizon.", gradient: "linear-gradient(135deg,#dcefe9,#d7e8f2 55%,#e6e2f4)" },
+  { id: "dawn", name: "Soft Dawn", tagline: "Peach light melting into lavender.", gradient: "linear-gradient(135deg,#fde8d7,#f3ddf0 55%,#e3e4fb)", group: "Signature" },
+  { id: "mist", name: "Morning Mist", tagline: "Pale blue, mint and quiet grey.", gradient: "linear-gradient(135deg,#e2eef7,#e6f3ec 55%,#eef0f4)", group: "Signature" },
+  { id: "rose", name: "Rose Milk", tagline: "Blush pink softened with cream.", gradient: "linear-gradient(135deg,#fbe7e4,#f7e3ee 55%,#f3ead9)", group: "Signature" },
+  { id: "ocean", name: "Deep Ocean", tagline: "Teal depths with a soft horizon.", gradient: "linear-gradient(135deg,#dcefe9,#d7e8f2 55%,#e6e2f4)", group: "Signature" },
+  { id: "powder", name: "Powder Dawn", tagline: "Powder blue, lavender white, warm peach.", gradient: "linear-gradient(135deg,#cfe4fb,#e6e6fa 55%,#fbe3d3)", group: "Palette" },
+  { id: "midnight", name: "Midnight Pearl", tagline: "Deep teal and pearl, softened lime.", gradient: "linear-gradient(135deg,#0b3048,#2c5a63 55%,#dfe8c8)", group: "Palette" },
+  { id: "graphite", name: "Graphite Sunshine", tagline: "Deep graphite, cloud white, brass sunshine.", gradient: "linear-gradient(135deg,#1c1c20,#3a3a40 55%,#f2c94c)", group: "Palette" },
+  { id: "litchi", name: "Litchi Lime", tagline: "Pale lime softened with cream.", gradient: "linear-gradient(135deg,#f2f7dc,#fbf8ec 55%,#fdeef0)", group: "Flavours" },
+  { id: "matcha", name: "Matcha Milk Tea", tagline: "Matcha green folded into pearl milk.", gradient: "linear-gradient(135deg,#e6efdc,#f7f3e8 55%,#eef0e4)", group: "Flavours" },
+  { id: "mango", name: "Mango Lassi", tagline: "Golden mango over cool cream.", gradient: "linear-gradient(135deg,#fdeecd,#fff6e0 55%,#fde8d7)", group: "Flavours" },
+  { id: "blueberry", name: "Blueberry Smoothie", tagline: "Berry lavender, blended soft.", gradient: "linear-gradient(135deg,#e6e4f7,#f3e9f5 55%,#e2e8fb)", group: "Flavours" },
+  { id: "cocoa", name: "Dark Hot Chocolate", tagline: "Deep cocoa warmed with cream.", gradient: "linear-gradient(135deg,#2a1a12,#4a2e1e 55%,#d9b48f)", group: "Flavours" },
 ];
 
 export function readTheme(): { variant: ThemeVariant; mode: ThemeMode; chosen: boolean; chosenAt: number } {

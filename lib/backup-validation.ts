@@ -280,7 +280,7 @@ export function validateWorkspaceBackup(value: unknown): BackupWorkspaceValidati
 
   const theme = value.theme ?? null;
   if (!(theme === null || (isRecord(theme) &&
-    ["ivory","sage","dawn","mist","rose","ocean"].includes(theme.variant as string) &&
+    ["ivory","sage","dawn","mist","rose","ocean","powder","midnight","graphite","litchi","matcha","mango","blueberry","cocoa"].includes(theme.variant as string) &&
     (theme.mode === "light" || theme.mode === "dark") &&
     (theme.chosenAt === undefined || (typeof theme.chosenAt === "number" && Number.isFinite(theme.chosenAt)))
   ))) return { ok: false, error: "The backup theme choice is invalid." };

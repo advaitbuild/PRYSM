@@ -44,8 +44,11 @@ export function ThemeSettings() {
             onClick={() => pick(variant, "dark")}><Moon size={14} /> Dark</button>
         </div>
       </div>
-      <div className="theme-gradient-grid" role="radiogroup" aria-label="Colour theme">
-        {THEME_VARIANTS.map(v => (
+      {(["Signature", "Palette", "Flavours"] as const).map(group => (
+        <div key={group}>
+          <div className="theme-group-label">{group}</div>
+          <div className="theme-gradient-grid" role="radiogroup" aria-label={`${group} colour themes`}>
+        {THEME_VARIANTS.filter(v => v.group === group).map(v => (
           <button key={v.id} type="button" role="radio" aria-checked={variant === v.id}
             className={`theme-gradient-card ${variant === v.id ? "is-active" : ""}`}
             onClick={() => pick(v.id, mode)}>
@@ -56,7 +59,9 @@ export function ThemeSettings() {
             <small>{v.tagline}</small>
           </button>
         ))}
-      </div>
+          </div>
+        </div>
+      ))}
     </section>
   );
 }
