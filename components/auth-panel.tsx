@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
-import ConstellationAuth, { type ConstellationPhase } from "@/components/constellation-auth";
 
 export function AuthPanel({ mode, onClose }: { mode: "login" | "signup"; onClose?: () => void }) {
   const [email, setEmail] = useState("");
@@ -12,7 +11,7 @@ export function AuthPanel({ mode, onClose }: { mode: "login" | "signup"; onClose
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [phase, setPhase] = useState<ConstellationPhase>("idle");
+  const [phase, setPhase] = useState<"idle" | "error" | "success">("idle");
   const [shakeKey, setShakeKey] = useState(0);
 
   function fail(text: string) {
@@ -114,7 +113,6 @@ export function AuthPanel({ mode, onClose }: { mode: "login" | "signup"; onClose
 
   return (
     <section id="signin" key={shakeKey} className={`opening-auth${phase === "error" ? " is-shaking" : ""}${phase === "success" ? " is-success" : ""}`} aria-label={mode === "login" ? "Sign in" : "Create account"}>
-      <div className="opening-auth-stars" aria-hidden="true"><ConstellationAuth phase={phase} /></div>
       <div className="opening-auth-inner">
         {onClose && <button type="button" className="opening-auth-close" onClick={onClose} aria-label="Close">×</button>}
         <h2>{mode === "login" ? "Welcome back." : "A clearer space starts here."}</h2>

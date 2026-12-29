@@ -697,7 +697,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
           }) : filter === "all" && conversations.some(c => myMember(c.id)?.archived) ? (
             <p className="chat-empty">Everything else is archived. Tap Archived above to see it.</p>
           ) : (
-            <p className="chat-empty">{filter === "archived" ? "Nothing archived." : "No conversations yet. Start one with the + above."}</p>
+            <p className="chat-empty">{filter === "archived" ? "Nothing archived." : "No conversations yet."}</p>
           )}
         </div>
       </aside>
@@ -711,7 +711,7 @@ export function ChatView({ accountName, notify }: { accountName: string; notify:
           <div className="chat-thread-empty">
             <MessageCircle size={20} />
             <h3>Your people, quietly</h3>
-            <p>Pick a conversation, or start a new one. No exploring, no suggestions — just the people you choose.</p>
+            <p>Pick a conversation to begin.</p>
           </div>
         ) : (
           <>

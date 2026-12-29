@@ -84,8 +84,6 @@ html[data-variant] .opening .opening-copy h1{font-size:clamp(48px,5.6vw,88px)}
 .opening-auth{position:relative;border-radius:26px;padding:26px 26px 22px;overflow:hidden;
   background:color-mix(in srgb,var(--paper) 72%,transparent);border:1px solid color-mix(in srgb,var(--line) 85%,transparent);
   box-shadow:0 30px 70px rgba(60,40,20,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.opening-auth-stars{position:absolute;inset:0;opacity:.30;pointer-events:none;transform:scale(.6);transform-origin:82% 0}
-.opening-auth-stars canvas{position:absolute;inset:0}
 .opening-auth-inner{position:relative;z-index:1}
 [data-theme="dark"] html[data-variant] .opening .opening-auth h2{font-size:26px;font-weight:300;letter-spacing:-.01em;margin:0 44px 18px 0}
 .opening-auth-form{display:grid;gap:12px}
@@ -160,4 +158,16 @@ html[data-variant] .opening .opening-auth h2{margin-bottom:24px}
   .opening-auth{padding:28px 24px 24px;border-radius:24px}
   html[data-variant] .opening .opening-auth h2{font-size:21px;white-space:nowrap;margin-right:40px}
   .opening-auth-form{gap:14px}
+}
+
+/* Constellation stays in the top band, never over the copy (2026-12-29) */
+.opening-constellation{z-index:0;height:min(38vh,340px);opacity:.6;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 52%,transparent 96%);
+  mask-image:linear-gradient(to bottom,#000 0,#000 52%,transparent 96%)}
+.opening-hero-grid{z-index:2}
+.opening-copy{position:relative;z-index:2}
+@media (max-width:640px){
+  .opening-constellation{height:148px;opacity:.5;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 38%,transparent 88%);
+    mask-image:linear-gradient(to bottom,#000 0,#000 38%,transparent 88%)}
 }

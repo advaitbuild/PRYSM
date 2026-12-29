@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { readCache, writeCache } from "@/lib/swr-cache";
 import {
   gpsPlace, isCoarseFix, openMeteoSuggestions, parseSavedPlace,
-  photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail, suggestionToPlace,
+  fallbackPlace, photonSuggestions, placeLabel, shortPlaceLabel, suggestionDetail, suggestionToPlace,
   type PlaceSuggestion, type WeatherPlace,
 } from "@/lib/weather-location";
 import { aqiCategory } from "@/lib/weather";
@@ -131,9 +131,9 @@ export function WeatherHeader() {
   const placeRef = useRef<WeatherPlace | null>(null);
   placeRef.current = place;
 
-  const loadWeather = useCallback(async (next: WeatherPlace, force = false) => {
+  const loadWeather = useCallback(async (next: WeatherPlace, force = false, persist = true) => {
     setPlace(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* optional */ }
+    if (persist) { try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* optional */ } }
     const cacheKey = "weather3:" + next.latitude.toFixed(4) + "," + next.longitude.toFixed(4);
     const hit = force ? null : readCache<WeatherState>(cacheKey, CACHE_FRESH_MS);
     if (hit) {
@@ -253,8 +253,11 @@ export function WeatherHeader() {
       return;
     }
     navigator.permissions?.query({ name: "geolocation" as PermissionName })
-      .then(status => { if (status.state === "granted") requestMyLocation(true); })
-      .catch(() => { /* wait for the user to choose */ });
+      .then(status => {
+        if (status.state === "granted") requestMyLocation(true);
+        else void loadWeather(fallbackPlace(), false, false);
+      })
+      .catch(() => { void loadWeather(fallbackPlace(), false, false); });
   }, [loadWeather, requestMyLocation, enrichLabel]);
 
   useEffect(() => {

@@ -279,3 +279,217 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
 }
 
 .page-content[data-view="Overview"] .water-quick-summary{flex:0 1 auto!important}
+
+/* Phone home organised (2026-12-29): normal left-aligned, compact.
+   Desktop untouched. */
+@media(max-width:760px){
+  html[data-variant] .page-content[data-view="Overview"]{
+    padding:14px 14px calc(var(--mobile-nav-h,64px) + 108px + env(safe-area-inset-bottom,0px))!important;gap:12px}
+  .page-content[data-view="Overview"] .welcome-line{
+    display:block;text-align:left;padding:2px 2px 0}
+  .page-content[data-view="Overview"] .welcome-line .eyebrow{
+    display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.14em;text-align:left}
+  .page-content[data-view="Overview"] .welcome-line h1{
+    font-size:22px!important;line-height:1.2;margin:4px 0 0!important;text-align:left}
+  .page-content[data-view="Overview"] .welcome-line h1 .greeting-name{font-size:32px!important}
+  .page-content[data-view="Overview"] .greeting-mark{display:none!important}
+  .page-content[data-view="Overview"] .day-summary{
+    margin-top:4px;font-size:13px;line-height:1.45;white-space:normal;text-align:left}
+  .page-content[data-view="Overview"] .surface{padding:14px;border-radius:18px}
+  .page-content[data-view="Overview"] .surface-head{margin-bottom:8px}
+  .page-content[data-view="Overview"] .surface-head h3{font-size:16px!important}
+  .page-content[data-view="Overview"] .weekly-letter{padding:14px}
+  .page-content[data-view="Overview"] .weekly-letter h3{font-size:17px!important}
+  .page-content[data-view="Overview"] .weekly-letter-seal{
+    width:36px;height:36px;aspect-ratio:1;flex:none;font-size:14px}
+  html[data-variant] .page-content[data-view="Overview"] .google-home{padding:14px;margin:0}
+  .page-content[data-view="Overview"] .google-home-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;margin-bottom:6px}
+  .page-content[data-view="Overview"] .google-home-title{gap:10px;min-width:0}
+  .page-content[data-view="Overview"] .google-home-symbol{width:32px;height:32px;flex:none}
+  .page-content[data-view="Overview"] .google-home-eyebrow{font-size:10px;letter-spacing:.14em}
+  .page-content[data-view="Overview"] .google-home-title h2{font-size:17px!important;margin:1px 0 0;white-space:nowrap}
+  .page-content[data-view="Overview"] .google-home-title p{font-size:12px;max-width:180px}
+  .page-content[data-view="Overview"] .google-home-actions{gap:6px;flex:none}
+  .page-content[data-view="Overview"] .google-home-status{display:none!important}
+  .page-content[data-view="Overview"] .google-home-refresh{width:32px;height:32px;padding:0}
+  .page-content[data-view="Overview"] .google-home-open{height:32px;padding:0 10px;font-size:12px;white-space:nowrap}
+  .page-content[data-view="Overview"] .google-home-card{padding:10px 0!important}
+  .page-content[data-view="Overview"] .google-home-card-head{margin-bottom:2px}
+  .page-content[data-view="Overview"] .google-home-card-head b{font-size:15px}
+  .page-content[data-view="Overview"] .google-home-card-head small{font-size:11.5px}
+  .page-content[data-view="Overview"] .google-home-card-list{max-height:132px}
+  .page-content[data-view="Overview"] .google-home-row,
+  .page-content[data-view="Overview"] .needs-you-row{padding:8px 0!important;gap:8px;align-items:center}
+  .page-content[data-view="Overview"] .google-home-row-main b,
+  .page-content[data-view="Overview"] .needs-you-main b{
+    font-size:13.5px!important;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .page-content[data-view="Overview"] .google-home-row-main small,
+  .page-content[data-view="Overview"] .needs-you-main small{
+    font-size:12px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .page-content[data-view="Overview"] .needs-you{margin-top:6px;padding-top:10px}
+  .page-content[data-view="Overview"] .needs-you-head{margin-bottom:2px}
+  .page-content[data-view="Overview"] .overview-top-grid>.metrics-grid{gap:10px!important}
+  .page-content[data-view="Overview"] .overview-top-grid>.metrics-grid>.metric-card{
+    min-height:0!important;padding:14px!important}
+  .page-content[data-view="Overview"] .overview-top-grid>.water-quick-widget{padding:14px!important;gap:10px!important}
+}
+
+/* Phone Calendar / Chat / weather pill simplified (2026-12-29) */
+@media(max-width:760px){
+  .page-content[data-view="Calendar"]{
+    padding-bottom:calc(var(--mobile-nav-h,64px) + 108px + env(safe-area-inset-bottom,0px))!important}
+  .calendar-head h3{font-size:24px!important}
+  .calendar-grid-apple .calendar-day{min-height:44px!important;padding:2px!important;gap:2px}
+  .calendar-date-num{width:28px!important;height:28px!important;font-size:15px!important}
+  .calendar-week-strip{display:none!important}
+  .calendar-agenda{padding:14px!important;margin-top:10px}
+  .calendar-agenda .surface-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .calendar-agenda .surface-head .eyebrow{display:none!important}
+  .calendar-agenda .surface-head h3{
+    font-size:16px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+  .calendar-agenda-actions{display:flex;gap:6px;flex:none}
+  .calendar-agenda-actions .text-action{
+    height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;
+    font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+  .calendar-hour-row{min-height:40px}
+  .chat-empty{
+    text-align:center;white-space:nowrap;font-size:13.5px;
+    padding:18px 12px calc(var(--mobile-nav-h,64px) + 24px)}
+  .chat-thread-empty{padding:24px 16px;gap:6px}
+  .chat-thread-empty h3{font-size:17px}
+  .chat-thread-empty p{white-space:nowrap;font-size:13.5px;margin:0}
+  .weather-header{padding:5px 10px!important;min-height:40px!important}
+  .weather-summary{gap:6px!important}
+  .weather-summary strong{font-size:15px!important}
+  html[data-variant] .weather-summary span{
+    display:block!important;max-width:72px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;font-size:12.5px;font-weight:600}
+  .weather-aqi-chip{font-size:11px!important;padding:2px 7px!important}
+}
+
+/* Phone avatar menu + notifications sheet above everything (2026-12-29).
+   Root cause: phone topbar overflow:hidden clipped the account menu,
+   and the overlay z-index sat below the floating bottom bar. */
+@media(max-width:760px){
+  .topbar{overflow:visible!important;z-index:80!important}
+  .account-wrap{position:relative;z-index:81}
+  .account-menu{
+    position:fixed!important;top:64px!important;right:12px!important;left:auto!important;
+    width:min(262px,calc(100vw - 24px))!important;z-index:95!important;
+    max-height:calc(100dvh - 84px);overflow:auto}
+  .overlay.notification-overlay{
+    z-index:90!important;align-items:center!important;justify-items:center;
+    padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px))!important}
+  .overlay.notification-overlay .notification-dialog{
+    width:100%!important;max-width:520px!important;border-radius:22px!important;
+    max-height:calc(100dvh - 64px)!important;overflow:hidden!important;
+    display:flex;flex-direction:column;padding:16px 16px 0!important}
+  .notification-dialog .notification-items{overflow-y:auto;min-height:0;padding-bottom:8px}
+  .notification-dialog-footer{
+    position:sticky;bottom:0;flex:none;gap:8px;
+    padding:12px 0 calc(14px + env(safe-area-inset-bottom,0px))!important;
+    background:var(--panel)}
+  .notification-dialog-footer button{flex:1;min-height:42px}
+}
+
+/* Google Connect phone compact (2026-12-29): clear of the fixed
+   hamburger, service cards two-up and small. */
+@media(max-width:760px){
+  .google-command-centre{padding:68px 14px 20px!important}
+  .google-command-centre .gcc-picker-wrap{padding:4px 0 20px!important;place-items:start center}
+  .google-command-centre .gcc-picker-eyebrow{gap:10px}
+  .google-command-centre .gcc-picker-eyebrow:before,
+  .google-command-centre .gcc-picker-eyebrow:after{width:24px}
+  .google-command-centre .gcc-picker h1{font-size:28px!important;margin-top:10px}
+  .google-command-centre .gcc-picker-sub{margin-top:8px;font-size:13.5px;line-height:1.55}
+  .google-command-centre .gcc-picker-status{margin-top:14px;padding:6px 12px}
+  .google-command-centre .gcc-app-picker{
+    display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .google-command-centre .gcc-app-card{
+    min-width:0!important;max-width:none!important;padding:16px 10px 14px!important;border-radius:16px}
+  .google-command-centre .gcc-app-icon{width:40px;height:40px}
+  .google-command-centre .gcc-app-card strong{margin-top:10px;font-size:15px}
+  .google-command-centre .gcc-app-card small{margin-top:3px;font-size:11.5px;line-height:1.45}
+  .google-command-centre .gcc-app-state{margin-top:10px;padding-top:10px}
+}
+
+/* Theme picker phone: elegant list rows, not a paint catalogue (2026-12-29) */
+@media(max-width:760px){
+  .settings-shell{padding-top:68px!important}
+  .settings-shell .theme-settings{padding:16px 14px}
+  .settings-shell .theme-gradient-grid{
+    grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:14px}
+  .settings-shell .theme-gradient-card{
+    display:flex!important;align-items:center;gap:10px;text-align:left;
+    min-height:50px!important;padding:10px 12px!important;border-radius:14px}
+  .settings-shell .theme-gradient-swatch{
+    width:22px;height:22px;flex:none;border-radius:50%!important;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 80%,transparent)}
+  .settings-shell .theme-gradient-swatch svg{display:none}
+  .settings-shell .theme-gradient-card b{
+    font-size:13px!important;font-weight:600;line-height:1.25;
+    white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  .settings-shell .theme-gradient-card.is-active::after{
+    content:"✓";margin-left:auto;flex:none;color:var(--accent-strong);
+    font-size:15px;font-weight:700}
+  .theme-premium-rows .premium-setting-row{
+    flex-direction:row!important;align-items:center!important;
+    justify-content:space-between!important;padding:10px 0!important}
+  .theme-premium-rows .premium-monogram-row{gap:8px;padding:8px 0 2px}
+  .theme-premium-rows .prysm-monogram{width:24px;height:24px;font-size:12px}
+}
+@media(max-width:760px){
+  .weather-header{padding:5px 8px!important}
+  .weather-summary strong{font-size:14px!important}
+  html[data-variant] .weather-summary span{max-width:54px;font-size:12px}
+  .weather-aqi-chip{flex:none;white-space:nowrap}
+  .page-content[data-view="Overview"] .google-home-head{gap:8px}
+  .page-content[data-view="Overview"] .google-home-title p{display:none}
+  .page-content[data-view="Overview"] .google-home-title h2{font-size:16px!important}
+  .page-content[data-view="Overview"] .google-home-refresh{display:none!important}
+  .page-content[data-view="Overview"] .google-home-eyebrow{font-size:9.5px;white-space:nowrap}
+}
+@media(max-width:760px){
+  .topbar{grid-template-columns:34px auto auto minmax(0,1fr) auto!important}
+  .weather-header{width:max-content;max-width:196px}
+  .mobile-wordmark{justify-self:start;padding-left:2px}
+}
+@media(max-width:760px){
+  .calendar-agenda .surface-head{flex-wrap:wrap}
+  .calendar-agenda .surface-head>div:first-child{min-width:0;flex:1 1 100%}
+  .calendar-agenda .surface-head h3{font-size:15px!important}
+  .calendar-agenda-actions{flex:1 1 100%}
+  .calendar-agenda-actions .text-action{flex:1;justify-content:center}
+}
+
+/* Phone home further declutter (2026-12-29): PRYSM centred in the
+   space between weather and bell/avatar, slim letter/workspace rows,
+   fewer eyebrows, quick-add only at the end of home content. */
+@media(max-width:760px){
+  .topbar{grid-template-columns:34px auto minmax(0,1fr) auto!important}
+  .topbar>.mobile-wordmark{
+    grid-column:3!important;justify-self:center!important;
+    text-align:center;padding-left:0}
+  .topbar>.top-tools{grid-column:4!important}
+  html[data-variant] .page-content[data-view="Overview"]{
+    gap:10px;padding-bottom:calc(var(--mobile-nav-h,64px) + 36px + env(safe-area-inset-bottom,0px))!important}
+  .page-content[data-view="Overview"] .surface-head .eyebrow,
+  .page-content[data-view="Overview"] .google-home-eyebrow,
+  .page-content[data-view="Overview"] .weekly-letter .eyebrow{display:none!important}
+  .page-content[data-view="Overview"] .weekly-letter{padding:12px 14px!important}
+  .page-content[data-view="Overview"] .weekly-letter h3{font-size:15px!important;margin:0!important}
+  .page-content[data-view="Overview"] .weekly-letter small{display:none!important}
+  .page-content[data-view="Overview"] .weekly-letter-seal{width:32px;height:32px;font-size:13px}
+  html[data-variant] .page-content[data-view="Overview"] .google-home{padding:12px 14px!important}
+  .page-content[data-view="Overview"] .google-home-symbol{display:none!important}
+  .page-content[data-view="Overview"] .google-home-title h2{font-size:15px!important}
+  .page-content[data-view="Overview"] .google-home-card{padding:8px 0!important}
+  .page-content[data-view="Overview"] .google-home-card-list{max-height:96px}
+  .page-content[data-view="Overview"] .surface-head h3{font-size:15px!important}
+  .page-content[data-view="Overview"] .overview-quick-actions{
+    position:static!important;left:auto;right:auto;bottom:auto!important;
+    margin:2px 0 0!important;padding:10px!important;border-radius:18px!important;
+    background:var(--panel)!important;box-shadow:none!important}
+}

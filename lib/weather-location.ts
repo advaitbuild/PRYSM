@@ -221,3 +221,13 @@ export function openMeteoSuggestions(results: unknown): PlaceSuggestion[] {
 export function isCoarseFix(accuracyMetres: number | null | undefined): boolean {
   return typeof accuracyMetres === "number" && Number.isFinite(accuracyMetres) && accuracyMetres > 10_000;
 }
+
+/** Shown only while location permission is pending/denied and nothing is
+ *  saved, so the pill always carries temperature + AQI + area instead of
+ *  "Set location". Never persisted; a granted GPS fix replaces it. */
+export function fallbackPlace(): WeatherPlace {
+  return {
+    version: 2, source: "gps", name: "Jaipur", city: "Jaipur",
+    state: "Rajasthan", latitude: 26.9124, longitude: 75.7873, savedAt: 0,
+  };
+}
