@@ -81,6 +81,7 @@ export default function GoogleIntegrations() {
       <button className="google-manage-toggle" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
         Manage services <ChevronDown size={16} className={expanded ? "is-rotated" : ""}/>
       </button>
+      {status.connected && <button className="outline-button" type="button" disabled={busy} onClick={() => void disconnect()}><Unplug size={14}/> {busy ? "Disconnecting…" : "Disconnect"}</button>}
     </div>
     {expanded && <div className="google-service-list">
       {services.map(service => {
@@ -94,7 +95,6 @@ export default function GoogleIntegrations() {
         </div>;
       })}
     </div>}
-    {status.connected && <div className="google-disconnect-row"><button className="outline-button" type="button" disabled={busy} onClick={() => void disconnect()}><Unplug size={14}/> {busy ? "Disconnecting…" : "Disconnect Google services"}</button></div>}
     {message && <p className="settings-message" role="status">{message}</p>}
   </section>;
 }

@@ -162,3 +162,120 @@
 .restore-picker-row.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 
 .settings-shell .chat-setting-phone input{background:var(--surface-hover)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:var(--radius-input,14px);height:42px;padding:0 12px;font-size:16px}
+
+/* Spacing sweep (2026-12-29 screenshots): compact, no cavernous empty. */
+/* 1 Avatar menu tight */
+.account-menu{width:232px;padding:6px}
+.account-menu-user{gap:1px;padding:6px 8px 8px;margin-bottom:2px}
+.account-appearance{margin-top:2px;padding:6px 8px 2px;gap:6px}
+.account-mode-options{gap:6px}
+.account-mode-options button{padding:6px 4px}
+.account-menu>button{padding:7px 8px;gap:8px}
+/* 2 Topbar tight grouping */
+.top-tools{gap:8px!important}
+.global-search{width:220px}
+.top-add{padding:0 14px}
+.top-avatar{width:34px;height:34px}
+/* 3 Home metric + hydration: height to content, balanced */
+.overview-top-grid{grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr)!important;align-items:start!important}
+.overview-top-grid>.metrics-grid{grid-template-rows:auto auto!important;gap:10px!important}
+.overview-top-grid>.metrics-grid>.metric-card{min-height:0!important;padding:14px 16px!important;gap:2px}
+.overview-top-grid>.water-quick-widget{height:auto!important;padding:16px!important;gap:12px!important}
+.overview-top-grid .water-quick-summary{gap:8px!important}
+.overview-top-grid .water-quick-glass{width:52px!important;height:64px!important;flex-basis:64px!important}
+.overview-top-grid .water-quick-copy{gap:5px!important}
+@media(max-width:680px){
+  .overview-top-grid>.metrics-grid>.metric-card{min-height:0!important;padding:12px!important}
+  .overview-top-grid>.water-quick-widget{min-height:0!important}
+}
+/* 4 Theme card tighter */
+.settings-shell .theme-settings{padding:14px 16px}
+.theme-settings .settings-card-head{align-items:center}
+.theme-gradient-grid{gap:6px;margin-top:10px}
+.theme-gradient-card{min-height:42px;padding:6px 8px}
+.theme-premium-rows{margin-top:8px}
+.theme-premium-rows .premium-setting-row{padding:6px 0}
+.theme-premium-rows .premium-monogram-row{padding:2px 0 0}
+/* 6 Google actions one aligned row, disconnect inline */
+.settings-shell .google-workspace-actions{align-items:center;gap:8px;flex-wrap:wrap}
+.settings-shell .google-workspace-actions .primary-button,
+.settings-shell .google-workspace-actions .outline-button,
+.settings-shell .google-manage-toggle{height:38px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;font-size:13px;white-space:nowrap}
+.settings-shell .google-disconnect-row{display:contents}
+.settings-shell .google-manage-toggle{border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;font:inherit}
+@media(max-width:560px){
+  .settings-shell .google-workspace-actions .primary-button,
+  .settings-shell .google-workspace-actions .outline-button,
+  .settings-shell .google-manage-toggle{height:36px;padding:0 11px;font-size:12.5px}
+}
+/* 7 Backup: content centred only. Delete account keeps its original layout. */
+.settings-shell .backup-card{text-align:center}
+.settings-shell .backup-head{justify-content:center}
+.settings-shell .backup-actions{justify-content:center}
+@media(max-width:680px){
+  .overview-top-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* Home/front page deep spacing (2026-12-29): one rhythm everywhere.
+   Root cause of "weird": zoom compensation removed the content cap, so
+   on wide screens cards stretched cavernous while their content sat
+   top-left; gaps were 12/16/18/20 mixed and margins doubled the grid
+   gap. Now: capped centred column, 16px gap everywhere, no section
+   margins, metric content spread across the card, rows bottom-aligned. */
+html[data-variant] .page-content[data-view="Overview"]{
+  max-width:1280px!important;width:100%;margin-inline:auto;
+  padding:28px clamp(20px,3vw,40px) 36px;gap:16px;
+}
+.page-content[data-view="Overview"] .welcome-line{margin:0;padding:2px 2px 0;align-items:flex-end;gap:16px}
+.page-content[data-view="Overview"] .welcome-line h1{margin:6px 0 0}
+.page-content[data-view="Overview"] .welcome-line .day-summary{margin-top:6px}
+.page-content[data-view="Overview"] :is(.overview-top-grid,.overview-grid,.bottom-grid,.overview-life-grid){
+  gap:16px!important;margin:0!important;align-items:stretch!important;
+}
+.page-content[data-view="Overview"] .overview-top-grid{grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr)!important}
+.page-content[data-view="Overview"] :is(.overview-grid,.bottom-grid){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.page-content[data-view="Overview"] .overview-life-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.page-content[data-view="Overview"] .birthday-strip{margin:0}
+html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;padding:16px 18px}
+.page-content[data-view="Overview"] .weekly-letter{padding:18px 20px}
+/* Metrics: normal stacked dashboard card (icon, label, number, sub). */
+.page-content[data-view="Overview"] .overview-top-grid>.metrics-grid{
+  grid-template-rows:1fr 1fr!important;gap:16px!important;height:100%;
+}
+.page-content[data-view="Overview"] .overview-top-grid>.metrics-grid>.metric-card{
+  display:grid!important;align-content:start;gap:4px;
+  min-height:112px!important;padding:18px 20px!important;
+}
+/* Hydration: same total height as the 2x2, evenly distributed inside. */
+.page-content[data-view="Overview"] .overview-top-grid>.water-quick-widget{
+  height:100%!important;padding:20px!important;gap:18px!important;justify-content:center!important;
+}
+.page-content[data-view="Overview"] .water-quick-glass{width:56px!important;height:72px!important;flex-basis:72px!important}
+.page-content[data-view="Overview"] .water-quick-actions .outline-button{height:38px}
+/* Surfaces: same padding, head rhythm, footer pinned to card bottom. */
+.page-content[data-view="Overview"] .surface{padding:20px;display:flex;flex-direction:column}
+.page-content[data-view="Overview"] .surface-head{margin-bottom:12px;align-items:flex-start}
+.page-content[data-view="Overview"] .view-all{margin-top:auto;padding-top:14px;align-self:flex-start}
+.page-content[data-view="Overview"] :is(.task-row,.schedule-row,.note-row,.project-mini,.habit-home-row){padding-block:10px}
+.page-content[data-view="Overview"] .overview-quick-actions{padding:14px 18px;gap:10px;margin:0}
+@media(max-width:1000px){
+  .page-content[data-view="Overview"] .overview-life-grid{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  .page-content[data-view="Overview"] :is(.overview-grid,.bottom-grid){grid-template-columns:minmax(0,1fr)}
+  .page-content[data-view="Overview"] .overview-top-grid{grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr)!important}
+}
+@media(max-width:680px){
+  html[data-variant] .page-content[data-view="Overview"]{padding:16px 14px 28px;gap:12px}
+  .page-content[data-view="Overview"] :is(.overview-top-grid,.overview-grid,.bottom-grid,.overview-life-grid){gap:12px!important}
+  .page-content[data-view="Overview"] .overview-top-grid{grid-template-columns:minmax(0,1fr)!important}
+  .page-content[data-view="Overview"] .overview-top-grid>.metrics-grid{gap:12px!important;grid-template-rows:auto auto!important}
+  .page-content[data-view="Overview"] .overview-top-grid>.metrics-grid>.metric-card{
+  display:grid!important;align-content:start;gap:4px;
+  min-height:112px!important;padding:18px 20px!important;
+}
+    .page-content[data-view="Overview"] .overview-top-grid>.water-quick-widget{min-height:0!important}
+  .page-content[data-view="Overview"] .surface{padding:16px}
+}
+
+.page-content[data-view="Overview"] .water-quick-summary{flex:0 1 auto!important}
