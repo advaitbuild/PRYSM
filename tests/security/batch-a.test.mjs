@@ -44,7 +44,7 @@ test("weather route requires a signed-in user", () => {
 });
 
 test("signup password minimum is 8, login unchanged", () => {
-  assert.match(source("app/login/page.tsx"), /minLength=\{mode === "signup" \? 8 : 6\}/);
+  assert.match(source("components/auth-panel.tsx"), /minLength=\{mode === "signup" \? 8 : 6\}/);
 });
 
 test("vault opener is severed and regexes are single-escaped", () => {

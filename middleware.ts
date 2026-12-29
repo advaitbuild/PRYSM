@@ -71,7 +71,7 @@ export async function middleware(request: NextRequest) {
   const isProtected = pathname.startsWith("/settings") || pathname.startsWith("/workspace");
 
   if (isProtected && !userId) {
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/", request.url);
     loginUrl.searchParams.set("next", pathname);
     const redirect = NextResponse.redirect(loginUrl);
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));

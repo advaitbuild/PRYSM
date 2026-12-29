@@ -1,17 +1,47 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, ListTodo, MessageCircle, Wallet } from "lucide-react";
+import { AuthPanel } from "@/components/auth-panel";
 
 /** Opening page for logged-out visitors at the root.
- *  Approved sample proportions: wide floating glass nav spanning the
- *  hero, eyebrow, very large thin headline with "quiet" bold, hero ends
- *  clean with scroll indicator only, constellation
- *  lines across the top. Short Features, Begin, small footer.
- *  No themes section, no big privacy/terms sections. */
+ *  Floating glass header stays while scrolling; sign-in / create
+ *  account lives in the hero's right side — no separate login page,
+ *  no repeated Get started buttons. */
 export function OpeningPage() {
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [panelOpen, setPanelOpen] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "signup") setMode("signup");
+    if (window.location.hash === "#signin" || params.has("mode") || params.has("error") || params.has("account") || params.has("next")) {
+      setPanelOpen(true);
+    }
+  }, []);
+  useEffect(() => {
+    if (!panelOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPanelOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [panelOpen]);
+  const goToPanel = (next: "login" | "signup") => {
+    setMode(next);
+    setPanelOpen(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   return (
     <main className="opening">
+      <nav className="opening-nav" aria-label="Opening">
+        <div className="opening-nav-links">
+          <a href="#features">Features</a>
+        </div>
+        <span className="opening-wordmark" aria-label="PRYSM">PRYSM</span>
+        <div className="opening-nav-actions">
+          <button type="button" className="opening-signin" onClick={() => goToPanel("login")}>Sign in</button>
+          <button type="button" className="opening-start" onClick={() => goToPanel("signup")}>Get started <ArrowUpRight size={15} /></button>
+        </div>
+      </nav>
       <section className="opening-hero">
         <svg className="opening-constellation" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
           <polyline points="90,150 250,250 360,160 560,300 720,120 900,210 1080,90 1240,190 1380,300" fill="none" />
@@ -20,24 +50,13 @@ export function OpeningPage() {
           <circle cx="1080" cy="90" r="3" /><circle cx="1240" cy="190" r="2.5" /><circle cx="1380" cy="300" r="3" />
           <circle cx="480" cy="90" r="1.8" /><circle cx="980" cy="320" r="1.8" /><circle cx="160" cy="340" r="1.8" />
         </svg>
-        <nav className="opening-nav" aria-label="Opening">
-          <div className="opening-nav-links">
-            <a href="#features">Features</a>
+        <div className={`opening-hero-grid${panelOpen ? " is-auth-open" : ""}`}>
+          <div className="opening-copy">
+            <p className="opening-eyebrow">A PERSONAL COMMAND CENTRE</p>
+            <h1>Your whole day,<br />in one <strong>quiet</strong> place.</h1>
+            <p className="opening-support">Tasks, calendar, mail, music, money and chat — gathered into a single calm workspace that stays in step across web and phone.</p>
           </div>
-          <span className="opening-wordmark" aria-label="PRYSM">PRYSM</span>
-          <div className="opening-nav-actions">
-            <Link className="opening-signin" href="/login">Sign in</Link>
-            <Link className="opening-start" href="/login?mode=signup">Get started <ArrowUpRight size={15} /></Link>
-          </div>
-        </nav>
-        <div className="opening-copy">
-          <p className="opening-eyebrow">A PERSONAL COMMAND CENTRE</p>
-          <h1>Your whole day,<br />in one <strong>quiet</strong> place.</h1>
-          <p className="opening-support">Tasks, calendar, mail, music, money and chat — gathered into a single calm workspace that stays in step across web and phone.</p>
-          <div className="opening-cta">
-            <Link className="opening-btn" href="/login?mode=signup">Get started <ArrowUpRight size={16} /></Link>
-            <a className="opening-btn opening-btn-ghost" href="#features">See how it works</a>
-          </div>
+          {panelOpen && <AuthPanel mode={mode} onClose={() => setPanelOpen(false)} />}
         </div>
         <a className="opening-scroll" href="#features" aria-label="Scroll to features"><i /></a>
       </section>
@@ -45,16 +64,11 @@ export function OpeningPage() {
       <section className="opening-features" id="features">
         <h2>Everything, quietly together.</h2>
         <div className="opening-feature-grid">
-          <article><ListTodo size={18} /><b>Tasks &amp; focus</b><p>Your day at a glance, with a calm place to get it done.</p></article>
-          <article><CalendarDays size={18} /><b>Calendar &amp; weather</b><p>Your schedule and your exact area, side by side.</p></article>
-          <article><Wallet size={18} /><b>Money, clearly</b><p>Expenses and goals without the noise.</p></article>
-          <article><MessageCircle size={18} /><b>Private chat</b><p>Only people who already know you can find you. No exploring, no suggestions.</p></article>
+          <article><ListTodo size={20} /><b>Tasks &amp; focus</b><p>Your day, calmly in hand.</p></article>
+          <article><CalendarDays size={20} /><b>Calendar &amp; weather</b><p>Schedule and weather, side by side.</p></article>
+          <article><Wallet size={20} /><b>Money, clearly</b><p>Expenses and goals, without noise.</p></article>
+          <article><MessageCircle size={20} /><b>Private chat</b><p>Only people who know you.</p></article>
         </div>
-      </section>
-
-      <section className="opening-begin">
-        <h2>Begin quietly.</h2>
-        <Link className="opening-btn" href="/login?mode=signup">Get started <ArrowUpRight size={16} /></Link>
       </section>
 
       <footer className="opening-footer">
