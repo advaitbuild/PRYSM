@@ -6,6 +6,7 @@ import { readCache, writeCache, clearAllCaches, setCacheUser } from "@/lib/swr-c
 import { SkeletonView, SkeletonShell, AnimatedNumber } from "@/components/premium-motion";
 import { createClient } from "@/lib/supabase/client";
 import { mergeWorkspace, stableStringify } from "@/lib/workspace-merge";
+import { changedAreas, deviceKind, formatSyncTime, presenceLine, type DeviceKind, type PresenceEntry } from "@/lib/sync-status";
 import { WeatherHeader } from "@/components/weather-header";
 import { ChatErrorBoundary } from "@/components/chat-error-boundary";
 import { EmptyState, SwipeRow } from "@/components/premium-interactions";
@@ -145,7 +146,25 @@ export default function Dashboard() {
   window.addEventListener("popstate",onPopState);
   return()=>window.removeEventListener("popstate",onPopState);
  },[]);
- const [notice,setNotice]=useState("");const [noticeUndo,setNoticeUndo]=useState<null|(()=>void)>(null);const [syncState,setSyncState]=useState<"idle"|"saving"|"saved"|"error">("idle");const noticeTimer=useRef<number>(0);const showNotice=useCallback((msg:string,undo?:()=>void)=>{setNotice(msg);setNoticeUndo(undo?()=>undo:null);window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(()=>{showNotice("");setNoticeUndo(null);},undo?6500:4000);},[]);
+ const [notice,setNotice]=useState("");const [noticeUndo,setNoticeUndo]=useState<null|(()=>void)>(null);const [syncState,setSyncState]=useState<"idle"|"saving"|"saved"|"error">("idle");
+ const [lastSyncedAt,setLastSyncedAt]=useState<number|null>(null);
+ const [isOnline,setIsOnline]=useState(true);
+ const [pendingAreas,setPendingAreas]=useState<string[]>([]);
+ const [presence,setPresence]=useState<PresenceEntry[]>([]);
+ const [selfDevice,setSelfDevice]=useState<DeviceKind>("Web");
+ const deviceRef=useRef<DeviceKind>("Web");
+ const syncChannelRef=useRef<ReturnType<ReturnType<typeof createClient>["channel"]>|null>(null);
+ const suppressPingUntilRef=useRef(0);
+ const nowPlayingRef=useRef<string|undefined>(undefined);
+ const pendingAreasRef=useRef<string[]>([]);
+ useEffect(()=>{pendingAreasRef.current=pendingAreas;},[pendingAreas]);
+ useEffect(()=>{const d=deviceKind(navigator.userAgent,navigator.maxTouchPoints,window.innerWidth);deviceRef.current=d;setSelfDevice(d);setIsOnline(navigator.onLine);
+  const on=()=>setIsOnline(true);const off=()=>setIsOnline(false);
+  window.addEventListener("online",on);window.addEventListener("offline",off);
+  const music=(e:Event)=>{const detail=(e as CustomEvent<{playing:boolean;title?:string}>).detail;nowPlayingRef.current=detail?.playing?detail.title:undefined;
+   void syncChannelRef.current?.track({device:deviceRef.current,at:Date.now(),nowPlaying:nowPlayingRef.current});};
+  window.addEventListener("prysm-music",music);
+  return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);window.removeEventListener("prysm-music",music);};},[]);const noticeTimer=useRef<number>(0);const showNotice=useCallback((msg:string,undo?:()=>void)=>{setNotice(msg);setNoticeUndo(undo?()=>undo:null);window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(()=>{showNotice("");setNoticeUndo(null);},undo?6500:4000);},[]);
  const removeWithUndo=useCallback(<T extends {id:string}>(label:string,setter:(update:(items:T[])=>T[])=>void,item:T,index:number)=>{setter(prev=>prev.filter(x=>x.id!==item.id));showNotice(label+" deleted.",()=>setter(prev=>prev.some(x=>x.id===item.id)?prev:[...prev.slice(0,Math.max(0,Math.min(index,prev.length))),item,...prev.slice(Math.max(0,Math.min(index,prev.length)))]));},[showNotice]);
  const addWaterOptimistic=useCallback((amountMl:number)=>{const entry={id:crypto.randomUUID(),date:today(),amountMl,createdAt:new Date().toISOString()};setWaterEntries(p=>[entry,...p]);showNotice(amountMl+" ml water logged.",()=>setWaterEntries(p=>p.filter(e=>e.id!==entry.id)));},[showNotice]);
  const toggleHabitOptimistic=useCallback((habitId:string,title:string)=>{let wasDone=false;setHabits(p=>p.map(h=>{if(h.id!==habitId)return h;wasDone=h.completedDates.includes(today());return {...h,completedDates:wasDone?h.completedDates.filter(d=>d!==today()):[...h.completedDates,today()]};}));showNotice(wasDone?title+" unmarked for today.":title+" done for today.",()=>setHabits(p=>p.map(h=>h.id===habitId?{...h,completedDates:wasDone?[...h.completedDates,today()]:h.completedDates.filter(d=>d!==today())}:h)));},[showNotice]);
@@ -278,7 +297,7 @@ export default function Dashboard() {
    accountRef.current={name:profileName,email:user.email??""};
    applyPayload(next,user.id);
    writeCache("workspace",{...accountRef.current,payload:next,base:remote});
-   cloudUserIdRef.current=user.id;setCloudUserId(user.id);
+   cloudUserIdRef.current=user.id;setCloudUserId(user.id);if(cloud)setLastSyncedAt(Date.parse(cloud.updated_at)||Date.now());
    setHydrated(true);hydratedRef.current=true;
    // Payment methods load lazily behind first paint; they only feed Finance forms.
    const loadMethods=async()=>{const {data:methods,error:methodsError}=await supabase.from("payment_methods").select("id,kind,name,bank_name,linked_account_id,last4,active").eq("owner_id",user.id).order("created_at",{ascending:true});if(!alive)return;if(methodsError){showNotice("Payment methods could not load. Run the PRYSM payment methods database migration in Supabase.");}else setPaymentMethods((methods??[]).map((m: {id:string;kind:PaymentMethod['kind'];name:string;bank_name:string|null;linked_account_id:string|null;last4:string|null;active:boolean})=>({id:m.id,kind:m.kind,name:m.name,bankName:m.bank_name??undefined,linkedAccountId:m.linked_account_id??undefined,last4:m.last4??undefined,active:m.active})));};
@@ -312,7 +331,9 @@ export default function Dashboard() {
   if(data?.length){
    syncRef.current={base:payload,version:data[0].updated_at};
    writeCache("workspace",{...accountRef.current,payload:latestRef.current,base:payload});
-   setSyncState("saved");return;
+   setSyncState("saved");setLastSyncedAt(Date.now());setPendingAreas([]);
+   if(Date.now()>suppressPingUntilRef.current)void syncChannelRef.current?.send({type:"broadcast",event:"workspace-changed",payload:{device:deviceRef.current,version:data[0].updated_at}});
+   return;
   }
   const {data:cloud,error:readError}=await supabase.from("workspace_state").select("payload,updated_at").eq("user_id",userId).maybeSingle();
   if(readError){fail();return;}
@@ -321,12 +342,13 @@ export default function Dashboard() {
   syncRef.current={base:cloud.payload,version:cloud.updated_at};
   latestRef.current=merged;
   applyPayload(merged,userId);
-  showNotice("Updated with changes from another tab or device.");
+  setLastSyncedAt(Date.now());showNotice("Updated with changes from another tab or device.");
  };
  useEffect(()=>{
   if(!hydrated)return;
   const payload={tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,theme:themeChoice};
   latestRef.current=payload;
+  setPendingAreas(changedAreas(syncRef.current.base,payload,stableStringify));
   accountRef.current={name:accountName,email:accountEmail};
   writeCache("workspace",{...accountRef.current,payload,base:syncRef.current.base});
   if(!cloudUserId)return; // offline: kept locally, merged when the cloud is reachable
@@ -342,6 +364,44 @@ export default function Dashboard() {
   document.addEventListener("visibilitychange",flush);
   return()=>{window.clearTimeout(timer);document.removeEventListener("visibilitychange",flush);};
  },[tasks,projects,notes,expenses,focusSessions,monthlyBudget,goals,habits,categoryBudgets,recurringExpenses,waterTargetMl,waterEntries,financeAssets,savingsGoals,financeSubscriptions,netWorthSnapshots,vaultDocuments,travelTrips,dismissedNotificationKeys,readNotificationKeys,people,music,themeChoice,hydrated,cloudUserId,accountName,accountEmail,showNotice]);
+ // Web + phone sync: own-device presence + instant pull on the other
+ // device's save ping, with a quiet poll/focus fallback. No mirrored
+ // scrolling; data only. Presence is own devices only, never other people.
+ useEffect(()=>{
+  if(!cloudUserId)return;
+  const supabase=createClient();
+  let alive=true;
+  const pull=async(fromDevice?:string)=>{
+   if(!navigator.onLine)return;
+   const {data:cloud,error}=await supabase.from("workspace_state").select("payload,updated_at").eq("user_id",cloudUserId).maybeSingle();
+   if(!alive||error||!cloud||cloud.updated_at===syncRef.current.version)return;
+   const merged=mergeWorkspace(syncRef.current.base,latestRef.current,cloud.payload);
+   syncRef.current={base:cloud.payload,version:cloud.updated_at};
+   latestRef.current=merged;
+   suppressPingUntilRef.current=Date.now()+4000;
+   applyPayload(merged,cloudUserId);
+   writeCache("workspace",{...accountRef.current,payload:merged,base:cloud.payload});
+   setSyncState("saved");setLastSyncedAt(Date.now());
+   if(fromDevice&&fromDevice!==deviceRef.current)showNotice(`Synced from your ${fromDevice.toLowerCase()}.`);
+  };
+  const channel=supabase.channel(`prysm-sync-${cloudUserId}`,{config:{presence:{key:deviceRef.current},broadcast:{self:false}}});
+  syncChannelRef.current=channel;
+  channel.on("broadcast",{event:"workspace-changed"},(msg)=>{const d=(msg.payload??{}) as {device?:string;version?:string};if(d.version&&d.version!==syncRef.current.version)void pull(d.device);});
+  channel.on("presence",{event:"sync"},()=>{
+   const state=channel.presenceState() as Record<string,PresenceEntry[]>;
+   setPresence(Object.values(state).flat().filter(e=>e&&typeof e.at==="number"));
+  });
+  channel.subscribe((status)=>{if(status==="SUBSCRIBED")void channel.track({device:deviceRef.current,at:Date.now(),nowPlaying:nowPlayingRef.current});});
+  const heartbeat=window.setInterval(()=>{void channel.track({device:deviceRef.current,at:Date.now(),nowPlaying:nowPlayingRef.current});},30000);
+  const poll=window.setInterval(()=>{if(document.visibilityState==="visible")void pull();},20000);
+  const onFocus=()=>{void pull();};
+  const onOnline=()=>{void pull().then(()=>{if(pendingAreasRef.current.length)showNotice("Back online. Your queued changes are syncing.");});};
+  window.addEventListener("focus",onFocus);
+  window.addEventListener("online",onOnline);
+  document.addEventListener("visibilitychange",onFocus);
+  return()=>{alive=false;window.clearInterval(heartbeat);window.clearInterval(poll);window.removeEventListener("focus",onFocus);window.removeEventListener("online",onOnline);document.removeEventListener("visibilitychange",onFocus);syncChannelRef.current=null;void supabase.removeChannel(channel);};
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[cloudUserId]);
  useEffect(()=>{const handleOutside=(event:PointerEvent)=>{if(accountMenuRef.current&&!accountMenuRef.current.contains(event.target as Node))setAccountMenuOpen(false);};document.addEventListener("pointerdown",handleOutside);return()=>document.removeEventListener("pointerdown",handleOutside);},[]);
  useEffect(()=>{
   const handler=(e:KeyboardEvent)=>{
@@ -575,7 +635,7 @@ export default function Dashboard() {
    <nav>{nav.map(item=><button key={item.name} aria-label={item.name} title={item.name} className={`nav-link ${view===item.name?"selected":""}`} onClick={e=>{setSidebarSuppressed(true);e.currentTarget.blur();if(item.external){window.location.href="/workspace";return;}go(item.name);setMobileOpen(false)}}><item.icon size={16}/><span>{item.name}</span>{item.badge&&<em>{item.badge}</em>}</button>)}</nav>
   </aside>
   <section className="main-area">
-   <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={18}/></button><span>Workspace</span><b>/</b><strong>{view}</strong>{syncState!=="idle"&&<span className={`sync-pill is-${syncState}`} role="status"><i/>{syncState==="saving"?"Saving":syncState==="saved"?"Saved":"Sync issue"}</span>}</div><div className="mobile-wordmark" aria-label="PRYSM">PRYSM</div><WeatherHeader/><div className="top-tools"><label className="global-search"><Search size={16}/><input value={query} onFocus={()=>setCommandOpen(true)} onChange={e=>{setQuery(e.target.value);setCommandOpen(true)}} placeholder="Search everything..."/><kbd>⌘ K</kbd></label><button className={`top-icon notification-trigger ${bellRinging?"is-ringing":""}`} onClick={()=>{setUpcomingNotificationsOpen(false);setNotificationsOpen(true);}} aria-label={`Open notifications${unreadNotificationCount?`, ${unreadNotificationCount} unread`:""}`} aria-haspopup="dialog"><Bell size={18}/>{unreadNotificationCount>0&&<span className="bell-count">{unreadNotificationCount>99?"99+":unreadNotificationCount}</span>}</button><button className="top-add" onClick={()=>{resetForm();setModal("task")}} aria-label="Add a task"><Plus size={16}/> Add</button><div className="account-wrap" ref={accountMenuRef}><button className="top-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded={accountMenuOpen} onClick={()=>setAccountMenuOpen(v=>!v)}>{accountName.slice(0,1).toUpperCase()}</button><div className={`account-menu ${accountMenuOpen?"account-menu-open":""}`}><div className="account-menu-user"><b>{accountName}</b><small>{accountEmail||"PRYSM account"}</small></div><div className="account-appearance"><div className="account-appearance-head"><span><Sun size={14}/> Appearance</span></div><div className="account-mode-options" role="radiogroup" aria-label="Light or dark"><button type="button" role="radio" aria-checked={themeMode==="light"} className={themeMode==="light"?"selected":""} onClick={event=>{if(themeMode!=="light")toggleTheme(event);}}><Sun size={14}/> Light</button><button type="button" role="radio" aria-checked={themeMode==="dark"} className={themeMode==="dark"?"selected":""} onClick={event=>{if(themeMode!=="dark")toggleTheme(event);}}><Moon size={14}/> Dark</button></div></div><button title="Settings" onClick={()=>{setAccountMenuOpen(false);window.location.href="/settings"}}><Settings2 size={16}/> Settings</button><button className="signout-action" onClick={async()=>{setAccountMenuOpen(false);const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(url&&key){const supabase=createClient();const {error}=await supabase.auth.signOut();if(error){showNotice("Sign out failed: "+error.message);return;}}setCacheUser(null);clearAllCaches();setHydrated(false);setCloudUserId(null);setAccountEmail("");setAccountName("Your space");setWaterTargetMl(3000);setWaterEntries([]);setPaymentMethods([]);setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);setDismissedNotificationKeys([]);setReadNotificationKeys([]);setPeople([]);setMusic(EMPTY_MUSIC_STATE);setMonthlyBudget(20000);setBudgetDraft("20000");window.location.href="/login";}}><LogOut size={16}/> Sign out</button></div></div></div></header>
+   <header className="topbar"><div className="crumbs"><button className="mobile-trigger" onClick={()=>setMobileOpen(true)}><Menu size={18}/></button><span>Workspace</span><b>/</b><strong>{view}</strong>{cloudUserId&&<span className={`sync-pill ${!isOnline?"is-offline":syncState==="error"?"is-error":syncState==="saving"||pendingAreas.length?"is-saving":"is-saved"}`} role="status" title={presenceLine(presence,selfDevice)}><i/>{!isOnline?`Offline${pendingAreas.length?` · ${pendingAreas.join(", ")} queued`:""}`:syncState==="error"?"Sync issue":syncState==="saving"||pendingAreas.length?"Syncing":`Synced${lastSyncedAt?` · ${formatSyncTime(lastSyncedAt)}`:""}`}</span>}</div><div className="mobile-wordmark" aria-label="PRYSM">PRYSM</div><WeatherHeader/><div className="top-tools"><label className="global-search"><Search size={16}/><input value={query} onFocus={()=>setCommandOpen(true)} onChange={e=>{setQuery(e.target.value);setCommandOpen(true)}} placeholder="Search everything..."/><kbd>⌘ K</kbd></label><button className={`top-icon notification-trigger ${bellRinging?"is-ringing":""}`} onClick={()=>{setUpcomingNotificationsOpen(false);setNotificationsOpen(true);}} aria-label={`Open notifications${unreadNotificationCount?`, ${unreadNotificationCount} unread`:""}`} aria-haspopup="dialog"><Bell size={18}/>{unreadNotificationCount>0&&<span className="bell-count">{unreadNotificationCount>99?"99+":unreadNotificationCount}</span>}</button><button className="top-add" onClick={()=>{resetForm();setModal("task")}} aria-label="Add a task"><Plus size={16}/> Add</button><div className="account-wrap" ref={accountMenuRef}><button className="top-avatar" aria-label="Account menu" aria-haspopup="true" aria-expanded={accountMenuOpen} onClick={()=>setAccountMenuOpen(v=>!v)}>{accountName.slice(0,1).toUpperCase()}</button><div className={`account-menu ${accountMenuOpen?"account-menu-open":""}`}><div className="account-menu-user"><b>{accountName}</b><small>{accountEmail||"PRYSM account"}</small><small className="sync-presence">{presenceLine(presence,selfDevice)}{lastSyncedAt?` · synced ${formatSyncTime(lastSyncedAt)}`:""}</small></div><div className="account-appearance"><div className="account-appearance-head"><span><Sun size={14}/> Appearance</span></div><div className="account-mode-options" role="radiogroup" aria-label="Light or dark"><button type="button" role="radio" aria-checked={themeMode==="light"} className={themeMode==="light"?"selected":""} onClick={event=>{if(themeMode!=="light")toggleTheme(event);}}><Sun size={14}/> Light</button><button type="button" role="radio" aria-checked={themeMode==="dark"} className={themeMode==="dark"?"selected":""} onClick={event=>{if(themeMode!=="dark")toggleTheme(event);}}><Moon size={14}/> Dark</button></div></div><button title="Settings" onClick={()=>{setAccountMenuOpen(false);window.location.href="/settings"}}><Settings2 size={16}/> Settings</button><button className="signout-action" onClick={async()=>{setAccountMenuOpen(false);const url=process.env.NEXT_PUBLIC_SUPABASE_URL;const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(url&&key){const supabase=createClient();const {error}=await supabase.auth.signOut();if(error){showNotice("Sign out failed: "+error.message);return;}}setCacheUser(null);clearAllCaches();setHydrated(false);setCloudUserId(null);setAccountEmail("");setAccountName("Your space");setWaterTargetMl(3000);setWaterEntries([]);setPaymentMethods([]);setTasks([]);setProjects([]);setNotes([]);setExpenses([]);setFocusSessions([]);setGoals([]);setHabits([]);setCategoryBudgets({});setRecurringExpenses([]);setFinanceAssets([]);setSavingsGoals([]);setFinanceSubscriptions([]);setNetWorthSnapshots([]);setVaultDocuments([]);setTravelTrips([]);setDismissedNotificationKeys([]);setReadNotificationKeys([]);setPeople([]);setMusic(EMPTY_MUSIC_STATE);setMonthlyBudget(20000);setBudgetDraft("20000");window.location.href="/login";}}><LogOut size={16}/> Sign out</button></div></div></div></header>
    <div key={view} data-view={view} className={`page-content page-view-enter ${view==="Calendar"?"calendar-page-content":""}`} >
     {view==="Overview"&&<>
      <div className="welcome-line overview-hero"><div><div className="eyebrow"><span className="pulse"/> {dateHeading.toUpperCase()}</div><h1>{greeting}, <span className="greeting-name">{accountName.split(" ")[0]}</span> <span className="greeting-mark">✳</span></h1><p className="muted day-summary">{daySummary}</p></div><button className="outline-button" onClick={()=>go("Calendar")}><CalendarDays size={16}/> Open calendar</button></div>

@@ -1,0 +1,29 @@
+/* Web + phone sync visibility + systematic parity polish.
+   Same hierarchy, spacing and motion tokens on both form factors;
+   transform/opacity only, nothing that forces layout per frame. */
+
+.sync-pill.is-offline{color:var(--muted)}
+.sync-pill.is-offline i{background:var(--brass)}
+.sync-presence{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-xs)}
+
+/* Phone: the sync pill stays, quiet and inside the top bar width. */
+@media (max-width:760px){
+  .sync-pill{
+    display:inline-flex!important;position:static;max-width:38vw;
+    overflow:hidden;text-overflow:ellipsis;padding:2px 8px;font-size:11px;
+  }
+  .crumbs{min-width:0}
+}
+
+/* Systematic smoothness, both devices. */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none}
+.page-content,.chat-thread,.chat-list,.notes-list,.sidebar-nav{
+  scroll-behavior:smooth;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@media (prefers-reduced-motion:reduce){
+  .page-content,.chat-thread,.chat-list,.notes-list,.sidebar-nav{scroll-behavior:auto}
+}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent,var(--brass));outline-offset:2px}

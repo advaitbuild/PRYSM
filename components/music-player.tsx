@@ -282,6 +282,11 @@ export function MusicPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
 
+  // Tell the shell what is playing so own-device presence can mirror it.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("prysm-music", { detail: { playing, title: current?.title } }));
+  }, [playing, current]);
+
   // Progress ticker
   useEffect(() => {
     if (!playing) return;
