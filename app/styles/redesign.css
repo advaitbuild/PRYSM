@@ -1,0 +1,63 @@
+/* Redesign — reference patterns (2026-12-29). Transform/opacity only. */
+/* 4. One list-row anatomy: leading glyph, title, meta, trailing, actions */
+.task-row,.note-row,.reminder-row,.notification-item,.chat-row,.expense-row,.settings-method-row{
+  min-height:56px;padding-block:12px;gap:12px;align-items:center}
+.task-row b,.note-row b,.reminder-copy b,.notification-item-copy b{line-height:1.35}
+.reminder-mark,.notification-item-icon,.settings-method-icon{flex:0 0 36px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+/* 5. Empty-state example chip */
+.premium-empty-example{margin-top:8px;border-radius:999px;padding:6px 14px;font-size:13px}
+/* 6. Phone bottom sheets */
+.sheet-handle{display:none}
+@media (max-width:760px){
+  .overlay{align-items:flex-end!important}
+  .overlay .dialog,.overlay .notification-dialog,.overlay .command-box{
+    width:100%!important;max-width:100%!important;border-radius:18px 18px 0 0!important;
+    max-height:92dvh;overflow:auto;animation:sheet-up 360ms cubic-bezier(.22,1.12,.36,1)}
+  .sheet-handle{display:grid;place-items:center;padding:10px 0 2px;cursor:grab;touch-action:none}
+  .sheet-handle i{width:40px;height:4px;border-radius:999px;background:var(--line,#ddd);display:block}
+}
+@keyframes sheet-up{from{transform:translateY(48px);opacity:.6}to{transform:none;opacity:1}}
+/* 7. Calm success check draw */
+.calm-check{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:var(--brass,#a8854f);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.calm-check circle{stroke-dasharray:63;stroke-dashoffset:63;animation:calm-draw 360ms ease forwards}
+.calm-check path{stroke-dasharray:14;stroke-dashoffset:14;animation:calm-draw 240ms ease 160ms forwards}
+@keyframes calm-draw{to{stroke-dashoffset:0}}
+.toast{display:flex;align-items:center;gap:10px}
+/* 1+8. First-run onboarding + checklist */
+.firstrun-onboarding,.firstrun-checklist{margin:16px 0;padding:20px;animation:firstrun-in 360ms cubic-bezier(.22,1,.36,1)}
+@keyframes firstrun-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.firstrun-onboarding h3{margin:8px 0 4px}.firstrun-onboarding p{margin:0;color:var(--muted,#777)}
+.firstrun-dots{display:flex;gap:6px;margin:16px 0}.firstrun-dots i{width:6px;height:6px;border-radius:999px;background:var(--line,#ddd);transition:transform 240ms ease,background 240ms ease}
+.firstrun-dots i.on{background:var(--accent,#7a8b6f);transform:scaleX(2.4)}
+.firstrun-actions{display:flex;justify-content:space-between;align-items:center}
+.firstrun-head{display:flex;align-items:center;gap:14px}.firstrun-head h3{margin:2px 0 0}
+.firstrun-head .icon-quiet{margin-left:auto}
+.firstrun-ring{width:40px;height:40px;transform:rotate(-90deg)}
+.firstrun-ring circle{fill:none;stroke-width:3}
+.firstrun-ring .ring-track{stroke:var(--line,#e5e2da)}
+.firstrun-ring .ring-value{stroke:var(--accent,#7a8b6f);stroke-linecap:round;transition:stroke-dasharray 360ms ease}
+.firstrun-steps{margin-top:8px}
+.firstrun-step{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line,#eee);min-height:56px}
+.firstrun-step-icon{flex:0 0 36px;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--surface-hover,#f6f4ef)}
+.firstrun-step.is-done .firstrun-step-icon{color:var(--accent,#7a8b6f)}
+.firstrun-step-copy{flex:1;min-width:0;display:grid}.firstrun-step-copy small{color:var(--muted,#777)}
+.firstrun-step.is-done .firstrun-step-copy b{color:var(--muted,#777)}
+/* 2. Command palette preview chip + groups */
+.command-preview{display:flex;align-items:center;gap:10px;margin:10px 14px 4px;padding:10px 14px;border:1px solid var(--line,#e7e4df);border-radius:14px;animation:firstrun-in 240ms ease}
+.command-preview b{font-size:14px}.command-preview small{color:var(--muted,#777)}
+.command-preview .command-preview-add{margin-left:auto}
+/* 3. Settings mini-index */
+.settings-index{position:sticky;top:12px;z-index:5;display:flex;gap:4px;flex-wrap:wrap;padding:8px;margin:0 0 14px;border:1px solid var(--line,#e7e4df);border-radius:14px;background:var(--panel,#fff)}
+.settings-index button{border:0;background:transparent;padding:6px 12px;border-radius:999px;font:inherit;font-size:13px;color:var(--muted,#777);cursor:pointer;transition:background 160ms ease,color 160ms ease}
+.settings-index button.is-active{background:var(--accent-soft,#eef1ea);color:var(--text,#292824);font-weight:600}
+.settings-anchor{scroll-margin-top:76px}
+/* 9. Notifications grouping */
+.notification-group-head{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#999);padding:12px 4px 4px}
+.notification-quiet-line{font-size:12px;color:var(--muted,#999);padding:0 4px 8px}
+/* 10. Restrained depth: sign-in parallax layers only */
+.constellation-depth{transition:transform 360ms cubic-bezier(.22,1,.36,1);will-change:transform}
+@media (prefers-reduced-motion:reduce){
+  .firstrun-onboarding,.firstrun-checklist,.command-preview,.overlay .dialog,.overlay .notification-dialog{animation:none}
+  .calm-check circle,.calm-check path{animation:none;stroke-dashoffset:0}
+  .constellation-depth{transition:none}
+}

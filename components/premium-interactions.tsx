@@ -10,11 +10,15 @@ export const EmptyState = memo(function EmptyState({
   text,
   actionLabel,
   onAction,
+  exampleLabel,
+  onExample,
 }: {
   title?: string;
   text: string;
   actionLabel?: string;
   onAction?: () => void;
+  exampleLabel?: string;
+  onExample?: () => void;
 }) {
   return (
     <div className="empty-state premium-empty" role="status">
@@ -28,6 +32,11 @@ export const EmptyState = memo(function EmptyState({
       {actionLabel && onAction ? (
         <button type="button" className="outline-button premium-empty-action" onClick={onAction}>
           {actionLabel}
+        </button>
+      ) : null}
+      {exampleLabel && onExample ? (
+        <button type="button" className="outline-button premium-empty-example" onClick={onExample}>
+          Try an example · {exampleLabel}
         </button>
       ) : null}
     </div>

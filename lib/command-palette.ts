@@ -3,7 +3,7 @@
 
 export type ParsedCommand =
   | { kind: "expense"; amount: number; note: string; label: string }
-  | { kind: "task"; title: string; dueOffsetDays: number | null; label: string }
+  | { kind: "task"; title: string; dueOffsetDays: number | null; dueTime?: string; label: string }
   | { kind: "note"; title: string; label: string }
   | { kind: "water"; amountMl: number; label: string }
   | { kind: "focus"; minutes: number; label: string }
@@ -238,5 +238,34 @@ export function parseCommand(rawInput: string): ParsedCommand | null {
     };
   }
 
+  // Natural language task: "kal 5 baje dealer ko call", "tomorrow 5pm dealer call"
+  {
+    let title = input;
+    let dueOffsetDays: number | null = null;
+    let dueWord = "";
+    for (const due of DUE_WORDS) for (const word of due.words) {
+      const pattern = new RegExp(`(^|\\s)${word.replace(/ /g, "\\s+")}(?=\\s|$)`, "i");
+      if (pattern.test(title)) { title = title.replace(pattern, " "); dueOffsetDays = due.offset; dueWord = due.label; break; }
+    }
+    let dueTime: string | undefined;
+    const timeMatch = title.match(/(\d{1,2})(?::(\d{2}))?\s*(baje|am|pm)\b/i);
+    if (timeMatch) {
+      let hour = Number(timeMatch[1]); const minute = Number(timeMatch[2] ?? 0);
+      const marker = timeMatch[3].toLowerCase();
+      if (marker === "pm" && hour < 12) hour += 12;
+      if (marker === "am" && hour === 12) hour = 0;
+      if (marker === "baje" && hour >= 1 && hour <= 7) hour += 12; // 5 baje = 5 PM in context
+      if (hour <= 23 && minute <= 59) dueTime = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+      title = title.replace(timeMatch[0], " ");
+    }
+    if (dueOffsetDays !== null || dueTime) {
+      title = title.replace(/\b(ko|mein|par|remind|reminder)\b/gi, " ").replace(/\s+/g, " ").trim();
+      if (title.length >= 2) {
+        const clean = title.charAt(0).toUpperCase() + title.slice(1);
+        const when = [dueWord ? dueWord.charAt(0).toUpperCase() + dueWord.slice(1) : "", dueTime ? new Date(`2000-01-01T${dueTime}`).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : ""].filter(Boolean).join(" · ");
+        return { kind: "task", title: clean, dueOffsetDays, dueTime, label: `${clean}${when ? ` · ${when}` : ""}` };
+      }
+    }
+  }
   return null;
 }

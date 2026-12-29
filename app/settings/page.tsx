@@ -9,6 +9,7 @@ import { HomeLayoutSettings } from "@/components/home-layout-settings";
 import { ChatSettings } from "@/components/chat-settings";
 import { ThemeSettings } from "@/components/theme-settings";
 import { PremiumSettings } from "@/components/premium-settings";
+import { SettingsIndex } from "@/components/redesign-patterns";
 
 type Status = { status: string; integrations: { supabase: boolean } };
 type Kind = "bank"|"upi"|"credit"|"debit"|"cash"|"wallet"|"netbanking"|"other";
@@ -209,16 +210,16 @@ export default function SettingsPage() {
   else{setAutoBackups(previous=>previous.filter(item=>item.id!==id));setMessage("Restore point deleted.");}
  }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
-  <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p>
+  <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p><SettingsIndex items={[{id:"settings-theme",label:"Theme"},{id:"settings-premium",label:"Premium touches"},{id:"settings-home",label:"Home layout"},{id:"settings-chat",label:"Chat privacy"},{id:"settings-google",label:"Google"},{id:"settings-payments",label:"Payments"},{id:"settings-backup",label:"Backup"},{id:"settings-danger",label:"Danger zone"}]}/>
   <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
-  <ThemeSettings />
-      <PremiumSettings />
-  <HomeLayoutSettings />
-  <ChatSettings />
-  <GoogleIntegrations />
+  <div id="settings-theme" className="settings-anchor"><ThemeSettings /></div>
+      <div id="settings-premium" className="settings-anchor"><PremiumSettings /></div>
+  <div id="settings-home" className="settings-anchor"><HomeLayoutSettings /></div>
+  <div id="settings-chat" className="settings-anchor"><ChatSettings /></div>
+  <div id="settings-google" className="settings-anchor"><GoogleIntegrations /></div>
   <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=item.key==="supabase"?(status?.integrations.supabase??false):false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={18}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={16}/>:<CircleAlert size={16}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p className="settings-setup-note">{item.setup}</p>}</div></section>})}</div>
 
-  <section className="settings-card payment-settings-card">
+  <section id="settings-payments" className="settings-card payment-settings-card settings-anchor">
    <div className="settings-payment-title"><div className="settings-icon"><CreditCard size={18}/></div><div><b>Payment Methods</b><p>Manage bank accounts, UPI apps, cards and other payment options. These details are private to your account.</p></div></div>
    {message&&<p className="settings-message" role="status">{message}</p>}
    {loading?<p>Loading your saved methods…</p>:<div className="settings-method-list">{methods.filter(m=>m.active).map(m=><div className="settings-method-row" key={m.id}><div className="settings-method-icon">{m.kind==="bank"?<Landmark size={16}/>:<CreditCard size={16}/>}</div><div className="settings-method-copy"><b>{m.name}</b><small>{labels[m.kind]}{m.bank_name?" · "+m.bank_name:""}{m.last4?" · •••• "+m.last4:""}</small></div><button className="settings-method-action" onClick={()=>editMethod(m)} aria-label={"Edit "+m.name}><Pencil size={16}/></button><button className="settings-method-action" onClick={()=>deactivate(m.id)} aria-label={"Deactivate "+m.name}><X size={16}/></button></div>)}{methods.filter(m=>m.active).length===0&&<p className="settings-empty">No active payment methods saved yet.</p>}</div>}
@@ -233,7 +234,7 @@ export default function SettingsPage() {
    </form>
   </section>
 
-  <section className="settings-card" style={{marginTop:14}}>
+  <section id="settings-backup" className="settings-card settings-anchor" style={{marginTop:14}}>
    <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Backup & recovery</b></div>
    <p>Save a copy of your workspace or restore a previous PRYSM backup.</p>
    <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
@@ -254,7 +255,7 @@ export default function SettingsPage() {
    <p className="settings-help-copy">Private vault files are not included. Keep a downloaded backup as an extra copy.</p>
   </section>
 
-  <section className="settings-card settings-danger-card">
+  <section id="settings-danger" className="settings-card settings-danger-card settings-anchor">
    <div className="settings-danger-heading"><div className="settings-danger-icon"><AlertTriangle size={18}/></div><div><b>Delete account</b><p>Permanently remove your PRYSM account and its associated data.</p></div></div>
    <button className="settings-delete-trigger" type="button" onClick={()=>{setDeleteName("");setDeletePassword("");setDeleteConfirmed(false);setDeleteMessage("");setDeleteOpen(true);}}><Trash2 size={16}/> Delete account</button>
   </section>

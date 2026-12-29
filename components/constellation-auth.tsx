@@ -200,5 +200,7 @@ export default function ConstellationAuth({ phase }: { phase: ConstellationPhase
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="constellation-canvas" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="constellation-canvas constellation-depth" aria-hidden="true"
+    onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; e.currentTarget.style.transform = `translate(${x * -10}px, ${y * -8}px) scale(1.02)`; }}
+    onPointerLeave={(e) => { e.currentTarget.style.transform = ""; }} />;
 }
