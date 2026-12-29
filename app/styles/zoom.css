@@ -1,0 +1,164 @@
+/* Browser-zoom compensation (components/zoom-compensation.tsx).
+   Above 100% browser zoom on desktop, chrome (sidebar dock, top bar,
+   bottom bar, mini-player, toasts, dialogs) is counter-scaled with
+   the CSS `zoom` property so it stays near its 100% physical size
+   (max ~5% growth), while content width caps come off so the empty
+   space fills out instead of squeezing. At 100% zoom and on phones
+   none of this applies. Customiser sizes (sidebar 194px, top bar
+   62px) are untouched at 100%. */
+@media (min-width: 761px) {
+  html[data-zoom-compensated="true"] {
+    --chrome-scale: 1;
+  }
+  /* Chrome counter-scale. `zoom` scales layout too, so reserved
+     space shrinks with the chrome instead of leaving a gap. */
+  html[data-zoom-compensated="true"] .sidebar.sidebar-dock,
+  html[data-zoom-compensated="true"] .topbar,
+  html[data-zoom-compensated="true"] .mobile-bottom-bar,
+  html[data-zoom-compensated="true"] .music-miniplayer,
+  html[data-zoom-compensated="true"] .toast,
+  html[data-zoom-compensated="true"] .dialog,
+  html[data-zoom-compensated="true"] .notification-dialog,
+  html[data-zoom-compensated="true"] .command-box,
+  html[data-zoom-compensated="true"] .longpress-card {
+    zoom: var(--chrome-scale);
+  }
+  /* Layout space reserved for the dock matches its scaled size. */
+  html[data-zoom-compensated="true"] .app-shell,
+  html[data-zoom-compensated="true"] .app-shell:has(.sidebar-dock:hover),
+  html[data-zoom-compensated="true"]
+    .app-shell:has(.sidebar-dock .nav-link:focus-visible) {
+    padding-left: calc(68px * var(--chrome-scale)) !important;
+  }
+  html[data-variant][data-zoom-compensated="true"] .settings-shell {
+    padding-left: calc(96px * var(--chrome-scale));
+  }
+  /* Weather popover hangs below the (now shorter) top bar. */
+  html[data-variant][data-zoom-compensated="true"] .weather-popover {
+    top: calc(var(--topbar-h, 62px) * var(--chrome-scale) + 10px);
+  }
+  /* Content fills the freed space: width caps off, fluid padding. */
+  html[data-variant][data-zoom-compensated="true"] .page-content,
+  html[data-zoom-compensated="true"] .music-page-content,
+  html[data-zoom-compensated="true"] .page-content[data-view="Reminders"],
+  html[data-zoom-compensated="true"]
+    .page-content[data-view="Financial Planning"],
+  html[data-zoom-compensated="true"] .skeleton-main,
+  html[data-zoom-compensated="true"] .skeleton-view {
+    max-width: none;
+  }
+  html[data-zoom-compensated="true"] .settings-inner {
+    max-width: min(1040px, 100%);
+  }
+}
+
+/* Command palette: one capped box, never full screen. Search stays
+   fixed at the top of the box; only the grouped list scrolls inside
+   it, showing about 4-5 GO TO rows at once (fewer on short screens
+   or high zoom, where the dvh cap takes over). Page below the box
+   stays visible. */
+.command-overlay {
+  align-items: start;
+  padding-top: min(12vh, 96px);
+}
+.overlay .command-box {
+  display: flex;
+  flex-direction: column;
+  max-height: min(560px, 72dvh);
+  overflow: hidden;
+}
+.command-box .command-search {
+  flex: none;
+}
+#command-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  max-height: min(300px, 46dvh);
+  scrollbar-width: thin;
+  border-top: 1px solid var(--hairline, var(--line));
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+}
+@media (max-width: 760px) {
+  .command-overlay {
+    align-items: flex-end;
+    padding-top: 18px;
+  }
+  .overlay .command-box {
+    max-height: min(560px, 72dvh);
+  }
+  #command-list {
+    max-height: min(300px, 44dvh);
+  }
+}
+
+/* Theme card extras + compact chat privacy: label-only rows. */
+.theme-premium-rows{margin-top:10px;border-top:1px solid var(--hairline,var(--line));padding-top:4px}
+.theme-premium-rows .premium-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
+.theme-premium-rows .premium-setting-row b{font-size:13px;font-weight:600}
+.theme-premium-rows .premium-monogram-row{display:flex;align-items:center;gap:8px;padding:4px 0 2px;color:var(--muted);font-size:12px}
+.chat-settings-card .chat-setting-row{padding:8px 0}
+.chat-settings-card .chat-setting-phone{margin-top:8px}
+
+/* Settings sweep: theme tokens everywhere, compact spacing.
+   No hardcoded white/black panels in any theme, light or dark. */
+.settings-shell .settings-card{background:var(--panel);border-color:var(--line);color:var(--text)}
+.settings-shell .settings-card p{color:var(--muted)}
+.settings-shell .settings-icon{background:var(--surface-hover);color:var(--text)}
+.settings-shell .settings-method-row,
+.settings-shell .saved-method-row{background:var(--surface);border-color:var(--line);color:var(--text)}
+.settings-shell .settings-method-icon{background:var(--surface-hover);color:var(--text)}
+.settings-shell .settings-method-copy small{color:var(--muted)}
+.settings-shell .settings-method-action{color:var(--muted)}
+.settings-shell .settings-method-action:hover{background:var(--surface-hover);color:var(--text)}
+.settings-shell .settings-payment-form,
+.settings-shell .payment-method-form{background:var(--surface);border-color:var(--line);padding:12px;gap:10px 12px}
+.settings-shell .settings-payment-form>label,
+.settings-shell .payment-method-form>label{color:var(--muted);gap:4px}
+.settings-shell .settings-payment-form input,
+.settings-shell .settings-payment-form select,
+.settings-shell .payment-method-form input,
+.settings-shell .payment-method-form select{
+  height:42px;border:1px solid var(--line);border-radius:var(--radius-input,14px);
+  background:var(--surface-hover)!important;color:var(--text)!important;border-color:var(--line)!important;font-size:16px;padding:0 12px}
+.settings-shell .settings-method-list{gap:8px;margin:12px 0}
+.settings-shell .settings-payment-title{align-items:center}
+.settings-shell .google-workspace-card{padding:14px!important}
+.settings-shell .google-workspace-actions{margin:10px 0 0}
+.settings-shell .google-service-row{padding:8px 0}
+.settings-shell .settings-signout{background:var(--accent-strong);border-color:var(--accent-strong);color:var(--paper,#fff);padding:10px 16px;margin-top:12px}
+
+/* One compact Backup card. */
+.backup-head{display:flex;align-items:center;gap:10px}
+.backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.backup-actions .outline-button{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:13px}
+.backup-card .auto-backup-list{margin-top:6px;max-height:212px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.backup-card .auto-backup-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--hairline,var(--line));flex-wrap:nowrap}
+.backup-card .auto-backup-row b{flex:1;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.backup-card .auto-backup-row .outline-button{padding:5px 10px;font-size:12px}
+.backup-tiny{margin:8px 0 0;font-size:11px;color:var(--muted)}
+
+/* Legal pages: compact, readable, no huge paragraph gaps. */
+.legal-page{background:var(--bg-gradient,var(--bg));color:var(--text);min-height:100dvh;padding:28px 20px 40px}
+.legal-inner{max-width:680px;margin:0 auto}
+.legal-back{font-size:13px;color:var(--muted);text-decoration:none}
+.legal-head{margin:22px 0 6px;padding-bottom:14px;border-bottom:1px solid var(--hairline,var(--line))}
+.legal-eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+.legal-title{font-size:28px;font-weight:600;letter-spacing:-.01em;margin:6px 0 0}
+.legal-intro{margin:8px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}
+.legal-date{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.legal-section{margin-top:18px}
+.legal-section h2{font-size:15px;font-weight:600;margin:0 0 6px}
+.legal-section p{margin:0 0 8px;font-size:14px;line-height:1.6;color:var(--muted)}
+.legal-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--hairline,var(--line));display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legal-foot a{color:var(--accent-strong);text-decoration:none}
+.settings-legal-links{display:inline-flex;gap:14px;flex:none}
+.backup-create-link{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
+.restore-picker{width:min(380px,calc(100vw - 32px))}
+.restore-picker-list{display:grid;gap:6px;margin:10px 0 4px;max-height:320px;overflow-y:auto;overscroll-behavior:contain}
+.restore-picker-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.restore-picker-row small{color:var(--muted)}
+.restore-picker-row.is-active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+.settings-shell .chat-setting-phone input{background:var(--surface-hover)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:var(--radius-input,14px);height:42px;padding:0 12px;font-size:16px}

@@ -1,14 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Keyboard, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Cloud, Plus, X, Pencil, CreditCard, Landmark, Download, Upload, Trash2, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { validateWorkspaceBackup } from "@/lib/backup-validation";
+import { backupIdsToPrune, lastSevenDays } from "@/lib/backup-retention";
 import GoogleIntegrations from "@/components/google-integrations";
 import { HomeLayoutSettings } from "@/components/home-layout-settings";
 import { ChatSettings } from "@/components/chat-settings";
 import { ThemeSettings } from "@/components/theme-settings";
-import { PremiumSettings } from "@/components/premium-settings";
 import { SettingsIndex } from "@/components/redesign-patterns";
 
 type Status = { status: string; integrations: { supabase: boolean } };
@@ -47,6 +47,8 @@ export default function SettingsPage() {
  const [autoBackups,setAutoBackups]=useState<AutoBackup[]>([]);
  const [autoBackupLoading,setAutoBackupLoading]=useState(false);
  const [restorePointBusy,setRestorePointBusy]=useState(false);
+ const [restorePickerOpen,setRestorePickerOpen]=useState(false);
+ const [restorePick,setRestorePick]=useState<string|null>(null);
  const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
  const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -186,8 +188,8 @@ export default function SettingsPage() {
    if(new TextEncoder().encode(JSON.stringify(payload)).byteLength>2*1024*1024)throw new Error("Workspace is above the 2 MB cloud restore-point limit. Use Download backup for a larger export.");
    const {error}=await client.from("workspace_backups").insert({user_id:userId,payload,payment_methods:paymentData??[]});
    if(error)throw error;
-   const {data:rows}=await client.from("workspace_backups").select("id").eq("user_id",userId).order("created_at",{ascending:false});
-   const excess=(rows??[]).slice(30).map((row:{id:string})=>row.id);
+   const {data:rows}=await client.from("workspace_backups").select("id,created_at").eq("user_id",userId).order("created_at",{ascending:false});
+   const excess=backupIdsToPrune(rows??[]);
    if(excess.length)await client.from("workspace_backups").delete().eq("user_id",userId).in("id",excess);
    await loadAutoBackups(userId);setMessage("A private cloud restore point has been created.");
   }catch(error){setMessage("Restore point could not be created: "+(error instanceof Error?error.message:"unknown error"));}
@@ -203,24 +205,16 @@ export default function SettingsPage() {
    await restoreBackup(file);
   }catch(error){setMessage("Cloud restore failed: "+(error instanceof Error?error.message:"unknown error"));}
  }
- async function deleteAutoBackup(id:string){
-  if(!userId||!window.confirm("Delete this restore point permanently?"))return;
-  const {error}=await createClient().from("workspace_backups").delete().eq("id",id).eq("user_id",userId);
-  if(error)setMessage("Restore point could not be deleted: "+error.message);
-  else{setAutoBackups(previous=>previous.filter(item=>item.id!==id));setMessage("Restore point deleted.");}
- }
  return <main className="settings-shell"><div className="settings-inner"><Link href="/" className="settings-back"><ArrowLeft size={16}/> Back to workspace</Link>
-  <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p><SettingsIndex items={[{id:"settings-theme",label:"Theme"},{id:"settings-premium",label:"Premium touches"},{id:"settings-home",label:"Home layout"},{id:"settings-chat",label:"Chat privacy"},{id:"settings-google",label:"Google"},{id:"settings-payments",label:"Payments"},{id:"settings-backup",label:"Backup"},{id:"settings-danger",label:"Danger zone"}]}/>
-  <section className="settings-card settings-preferences"><div><div className="settings-preference-icon"><Keyboard size={18}/></div><div><b>Command palette</b><p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux or <kbd>⌘</kbd> + <kbd>K</kbd> on Mac to search, navigate and create items from anywhere.</p></div></div></section>
+  <h1>Settings</h1><p className="settings-intro">Your workspace, connections and preferences.</p><SettingsIndex items={[{id:"settings-theme",label:"Theme"},{id:"settings-home",label:"Home layout"},{id:"settings-chat",label:"Chat privacy"},{id:"settings-google",label:"Google"},{id:"settings-payments",label:"Payments"},{id:"settings-backup",label:"Backup"},{id:"settings-danger",label:"Danger zone"}]}/>
   <div id="settings-theme" className="settings-anchor"><ThemeSettings /></div>
-      <div id="settings-premium" className="settings-anchor"><PremiumSettings /></div>
   <div id="settings-home" className="settings-anchor"><HomeLayoutSettings /></div>
   <div id="settings-chat" className="settings-anchor"><ChatSettings /></div>
   <div id="settings-google" className="settings-anchor"><GoogleIntegrations /></div>
-  <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=item.key==="supabase"?(status?.integrations.supabase??false):false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={18}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={16}/>:<CircleAlert size={16}/>} {connected?"Connected":"Not connected"}</span></div><p style={{margin:"5px 0 0"}}>{item.detail}</p>{!connected&&<p className="settings-setup-note">{item.setup}</p>}</div></section>})}</div>
+  <div className="settings-card" style={{display:"grid",gap:18}}>{items.map(item=>{const Icon=item.icon;const connected=item.key==="supabase"?(status?.integrations?.supabase??false):false;return <section key={item.key} style={{display:"flex",alignItems:"flex-start",gap:13}}><div className="settings-icon"><Icon size={18}/></div><div style={{flex:1}}><div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><b>{item.title}</b><span className="settings-status" style={{color:connected?"#287d4d":"#86868b"}}>{connected?<CheckCircle2 size={16}/>:<CircleAlert size={16}/>} {connected?"Connected":"Not connected"}</span></div></div></section>})}</div>
 
   <section id="settings-payments" className="settings-card payment-settings-card settings-anchor">
-   <div className="settings-payment-title"><div className="settings-icon"><CreditCard size={18}/></div><div><b>Payment Methods</b><p>Manage bank accounts, UPI apps, cards and other payment options. These details are private to your account.</p></div></div>
+   <div className="settings-payment-title"><div className="settings-icon"><CreditCard size={18}/></div><div><b>Payment Methods</b></div></div>
    {message&&<p className="settings-message" role="status">{message}</p>}
    {loading?<p>Loading your saved methods…</p>:<div className="settings-method-list">{methods.filter(m=>m.active).map(m=><div className="settings-method-row" key={m.id}><div className="settings-method-icon">{m.kind==="bank"?<Landmark size={16}/>:<CreditCard size={16}/>}</div><div className="settings-method-copy"><b>{m.name}</b><small>{labels[m.kind]}{m.bank_name?" · "+m.bank_name:""}{m.last4?" · •••• "+m.last4:""}</small></div><button className="settings-method-action" onClick={()=>editMethod(m)} aria-label={"Edit "+m.name}><Pencil size={16}/></button><button className="settings-method-action" onClick={()=>deactivate(m.id)} aria-label={"Deactivate "+m.name}><X size={16}/></button></div>)}{methods.filter(m=>m.active).length===0&&<p className="settings-empty">No active payment methods saved yet.</p>}</div>}
    <form className="settings-payment-form" onSubmit={saveMethod}>
@@ -234,34 +228,35 @@ export default function SettingsPage() {
    </form>
   </section>
 
-  <section id="settings-backup" className="settings-card settings-anchor" style={{marginTop:14}}>
-   <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Backup & recovery</b></div>
-   <p>Save a copy of your workspace or restore a previous PRYSM backup.</p>
-   <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
-    <button className="primary-button" type="button" disabled={backupBusy||loading||!userId} onClick={exportBackup}><Download size={16}/>{backupBusy?"Preparing backup…":"Download backup"}</button>
-    <label className="outline-button" style={{display:"inline-flex",alignItems:"center",gap:8,cursor:restoreBusy?"wait":"pointer",opacity:restoreBusy?0.6:1}}>
-     <Upload size={16}/>{restoreBusy?"Restoring…":"Restore backup"}
+  <section id="settings-backup" className="settings-card settings-anchor backup-card" style={{marginTop:12}}>
+   <div className="backup-head"><Cloud size={18}/><b>Backup</b></div>
+   <div className="backup-actions">
+    <button className="outline-button" type="button" disabled={backupBusy||loading||!userId} onClick={exportBackup}><Download size={15}/>{backupBusy?"Preparing…":"Download backup"}</button>
+    <label className="outline-button backup-restore-file" style={{cursor:restoreBusy?"wait":"pointer",opacity:restoreBusy?0.6:1}}>
+     <Upload size={15}/>{restoreBusy?"Restoring…":"Restore backup"}
      <input type="file" accept="application/json,.json" disabled={restoreBusy||loading||!userId} style={{display:"none"}} onChange={e=>{const file=e.target.files?.[0]??null;e.currentTarget.value="";void restoreBackup(file);}}/>
     </label>
+    <button className="outline-button" type="button" disabled={loading||!userId} onClick={()=>{setRestorePick(null);setRestorePickerOpen(true);}}>Restore version</button>
+    <button className="backup-create-link" type="button" disabled={restorePointBusy||loading||!userId} onClick={createRestorePoint}>{restorePointBusy?"Creating…":"Create restore point now"}</button>
    </div>
-   <p className="settings-help-copy">Restore replaces workspace data and merges payment methods. It never removes existing payment methods.</p>
   </section>
-
-  <section className="settings-card auto-backup-card" style={{marginTop:14}}>
-   <div style={{display:"flex",gap:10,alignItems:"center"}}><Cloud size={18}/><b>Automatic cloud restore points</b></div>
-   <p>PRYSM saves up to 30 private restore points, automatically before your first workspace change each day. Automatic saves skip workspaces larger than 2 MB.</p>
-   <button className="primary-button" type="button" disabled={restorePointBusy||loading||!userId} onClick={createRestorePoint}>{restorePointBusy?"Creating…":"Create restore point now"}</button>
-   <div className="auto-backup-list">{autoBackupLoading?<p>Loading restore history…</p>:autoBackups.length===0?<p>No cloud restore points yet. PRYSM will create one automatically after your next workspace update, or you can create one now.</p>:autoBackups.map(item=><div className="auto-backup-row" key={item.id}><div><b>{new Date(item.created_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</b><small>Workspace data + payment methods · private to this account</small></div><button className="outline-button" type="button" disabled={restoreBusy} onClick={()=>void restoreCloudBackup(item.id)}>Restore</button><button className="icon-quiet" type="button" aria-label="Delete restore point" onClick={()=>void deleteAutoBackup(item.id)}><X size={16}/></button></div>)}</div>
-   <p className="settings-help-copy">Private vault files are not included. Keep a downloaded backup as an extra copy.</p>
-  </section>
+  {restorePickerOpen&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setRestorePickerOpen(false)}}>
+   <section className="dialog restore-picker" role="dialog" aria-modal="true" aria-label="Restore version">
+    <div className="dialog-head"><div><h3>Restore version</h3></div><button type="button" className="icon-quiet" aria-label="Close" onClick={()=>setRestorePickerOpen(false)}><X size={18}/></button></div>
+    <div className="restore-picker-list" role="radiogroup" aria-label="Last 7 days">
+     {autoBackupLoading?<p>Loading…</p>:lastSevenDays(autoBackups).length===0?<p>No restore points in the last 7 days.</p>:lastSevenDays(autoBackups).map(item=><button key={item.id} type="button" role="radio" aria-checked={restorePick===item.id} className={`restore-picker-row ${restorePick===item.id?"is-active":""}`} onClick={()=>setRestorePick(item.id)}><span>{new Date(item.created_at).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})}</span><small>{new Date(item.created_at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}</small></button>)}
+    </div>
+    <div className="dialog-actions"><button type="button" className="outline-button" onClick={()=>setRestorePickerOpen(false)}>Cancel</button><button type="button" className="primary-button" disabled={!restorePick||restoreBusy} onClick={()=>{if(!restorePick)return;if(!window.confirm("Restore this version? Your current workspace will be replaced."))return;setRestorePickerOpen(false);void restoreCloudBackup(restorePick);}}>{restoreBusy?"Restoring…":"Restore"}</button></div>
+   </section>
+  </div>}
 
   <section id="settings-danger" className="settings-card settings-danger-card settings-anchor">
    <div className="settings-danger-heading"><div className="settings-danger-icon"><AlertTriangle size={18}/></div><div><b>Delete account</b><p>Permanently remove your PRYSM account and its associated data.</p></div></div>
    <button className="settings-delete-trigger" type="button" onClick={()=>{setDeleteName("");setDeletePassword("");setDeleteConfirmed(false);setDeleteMessage("");setDeleteOpen(true);}}><Trash2 size={16}/> Delete account</button>
   </section>
   <section className="settings-card settings-privacy-card">
-   <div className="settings-privacy-copy"><div className="settings-icon"><Cloud size={18}/></div><div><b>Privacy & security</b><p>See what PRYSM stores, how connected Google data is handled, and how to manage your information.</p></div></div>
-   <Link className="settings-privacy-link" href="/privacy">Read Privacy Policy <span aria-hidden="true">↗</span></Link>
+   <div className="settings-privacy-copy"><div className="settings-icon"><Cloud size={18}/></div><div><b>Privacy & security</b></div></div>
+   <span className="settings-legal-links"><Link className="settings-privacy-link" href="/privacy">Privacy Policy</Link><Link className="settings-privacy-link" href="/terms">Terms</Link></span>
   </section>
  </div>
  {deleteOpen&&<div className="overlay delete-account-overlay" onMouseDown={event=>{if(event.target===event.currentTarget&&!deleteBusy)setDeleteOpen(false);}}>

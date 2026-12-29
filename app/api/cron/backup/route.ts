@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { googleConnectionsClient } from "@/lib/supabase/admin";
+import { backupIdsToPrune } from "@/lib/backup-retention";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export const maxDuration = 120;
  * vercel.json). Snapshots every user's workspace into
  * workspace_backups — the same table the DB trigger and Settings
  * restore already use — skipping users backed up in the last 20h,
- * keeping the newest 30 per user. Service-role only; backups are
+ * keeping daily points for 7 days plus weekly copies for 12 weeks. Service-role only; backups are
  * never exposed publicly. Requires CRON_SECRET in Vercel env:
  * Vercel sends it as `Authorization: Bearer <CRON_SECRET>`.
  * Without the secret this route refuses to run (fail closed).
@@ -47,13 +48,14 @@ export async function GET(request: NextRequest) {
     });
     if (insertError) { skipped += 1; continue; }
     created += 1;
-    // Retention: keep the newest 30 restore points per user.
+    // Retention: daily for 7 days, then one weekly copy to 12 weeks.
     const { data: rows } = await admin.from("workspace_backups")
-      .select("id").eq("user_id", ws.user_id)
-      .order("created_at", { ascending: false }).range(30, 200);
-    if (rows && rows.length > 0) {
+      .select("id,created_at").eq("user_id", ws.user_id)
+      .order("created_at", { ascending: false }).range(0, 300);
+    const prune = backupIdsToPrune(rows ?? []);
+    if (prune.length > 0) {
       await admin.from("workspace_backups").delete()
-        .eq("user_id", ws.user_id).in("id", rows.map((r) => r.id));
+        .eq("user_id", ws.user_id).in("id", prune);
     }
   }
 

@@ -77,6 +77,74 @@ export default function PremiumSystem() {
     };
   }, []);
 
+  // Expensive micro-interactions: magnetic buttons, velocity tilt,
+  // origin-aware menus, button-to-progress, hold-to-confirm. No sound.
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fine = window.matchMedia("(pointer: fine)").matches;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      if (reduced || !fine) return;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        document.querySelectorAll<HTMLElement>(".primary-button,.top-add").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+          const near = Math.abs(dx) < 90 && Math.abs(dy) < 60;
+          el.style.setProperty("--mag-x", near ? `${Math.max(-4, Math.min(4, dx * 0.06))}px` : "0px");
+          el.style.setProperty("--mag-y", near ? `${Math.max(-3, Math.min(3, dy * 0.06))}px` : "0px");
+        });
+      });
+    };
+    let lastY = window.scrollY, lastT = performance.now(), tiltTimer = 0;
+    const onScrollTilt = () => {
+      if (reduced) return;
+      const now = performance.now(), dt = Math.max(16, now - lastT);
+      const v = (window.scrollY - lastY) / dt; lastY = window.scrollY; lastT = now;
+      const tilt = Math.max(-1.2, Math.min(1.2, v * -0.9));
+      document.documentElement.style.setProperty("--tilt", `${tilt}deg`);
+      window.clearTimeout(tiltTimer);
+      tiltTimer = window.setTimeout(() => document.documentElement.style.setProperty("--tilt", "0deg"), 140);
+    };
+    const onDown = (e: PointerEvent) => {
+      const trigger = (e.target as HTMLElement).closest<HTMLElement>("button,[role='button']");
+      if (trigger) {
+        const r = trigger.getBoundingClientRect();
+        document.documentElement.style.setProperty("--menu-origin",
+          `${r.left + r.width / 2 > window.innerWidth / 2 ? "right" : "left"} ${r.top > window.innerHeight / 2 ? "bottom" : "top"}`);
+      }
+      const danger = (e.target as HTMLElement).closest<HTMLElement>(".settings-delete-trigger");
+      if (!danger || reduced) return;
+      danger.classList.add("is-holding");
+      const start = performance.now();
+      const tick = () => {
+        const p = Math.min(1, (performance.now() - start) / 650);
+        danger.style.setProperty("--hold", String(p));
+        if (p < 1 && danger.classList.contains("is-holding")) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    const onUp = () => document.querySelectorAll<HTMLElement>(".is-holding").forEach((el) => {
+      el.classList.remove("is-holding"); el.style.setProperty("--hold", "0");
+    });
+    const scanProgress = () => document.querySelectorAll<HTMLButtonElement>("button[disabled]").forEach((b) => {
+      b.classList.toggle("is-progress", /saving|importing|loading|working/i.test(b.textContent || ""));
+    });
+    const mo2 = new MutationObserver(scanProgress); scanProgress();
+    mo2.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+    document.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("scroll", onScrollTilt, { passive: true });
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
+    return () => { cancelAnimationFrame(raf); mo2.disconnect();
+      document.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", onScrollTilt);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp); };
+  }, []);
+
   // Pull-to-refresh constellation on phone home (top of page only).
   useEffect(() => {
     const start = (e: TouchEvent) => {

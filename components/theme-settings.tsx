@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Moon, Palette, Sun } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { PremiumSettings } from "@/components/premium-settings";
 import { readTheme, saveAccountTheme, saveTheme, THEME_EVENT, THEME_VARIANTS, type ThemeMode, type ThemeVariant } from "@/lib/theme";
 
 /** Colour / soft-gradient themes live here in Settings only.
@@ -33,7 +34,6 @@ export function ThemeSettings() {
         <div className="settings-icon"><Palette size={18} /></div>
         <div>
           <b>Theme</b>
-          <p>Soft colour gradients for the whole app. Light and dark stay in your account menu.</p>
         </div>
         <div className="theme-mode-toggle" role="radiogroup" aria-label="Light or dark">
           <button type="button" role="radio" aria-checked={mode === "light"}
@@ -44,24 +44,19 @@ export function ThemeSettings() {
             onClick={() => pick(variant, "dark")}><Moon size={14} /> Dark</button>
         </div>
       </div>
-      {(["Signature", "Palette", "Flavours"] as const).map(group => (
-        <div key={group}>
-          <div className="theme-group-label">{group}</div>
-          <div className="theme-gradient-grid" role="radiogroup" aria-label={`${group} colour themes`}>
-        {THEME_VARIANTS.filter(v => v.group === group).map(v => (
+      <div className="theme-gradient-grid" role="radiogroup" aria-label="Colour themes">
+        {THEME_VARIANTS.map(v => (
           <button key={v.id} type="button" role="radio" aria-checked={variant === v.id}
             className={`theme-gradient-card ${variant === v.id ? "is-active" : ""}`}
             onClick={() => pick(v.id, mode)}>
             <span className="theme-gradient-swatch" style={{ background: v.gradient }} aria-hidden="true">
-              {variant === v.id && <Check size={16} />}
+              {variant === v.id && <Check size={14} />}
             </span>
             <b>{v.name}</b>
-            <small>{v.tagline}</small>
           </button>
         ))}
-          </div>
-        </div>
-      ))}
+      </div>
+      <PremiumSettings />
     </section>
   );
 }

@@ -36,5 +36,5 @@ test("findable by exact email by default, until turned off", () => {
   assert.match(sql, /where not findable_chosen/); // own choice never overridden
   assert.match(sql, /chat_profiles_mark_findable_chosen/);
   assert.match(read("components/chat-view.tsx"), /findable: true/);
-  assert.match(read("components/chat-settings.tsx"), /On from the start/);
+  assert.match(read("components/chat-settings.tsx"), /findable: true/); // new profiles start findable; label-only UI
 });

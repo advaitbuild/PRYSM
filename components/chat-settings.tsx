@@ -54,16 +54,15 @@ export function ChatSettings() {
       <section className="settings-card chat-settings-card">
         <div className="chat-settings-head">
           <div className="settings-icon"><MessageCircle size={18} /></div>
-          <div><b>Chat privacy</b>
-          <p>Chat privacy and quiet hours will appear here once Chat setup is complete.</p></div>
+          <div><b>Chat privacy</b></div>
         </div>
       </section>
     );
   }
 
-  const toggle = (label: string, detail: string, value: boolean, onChange: (v: boolean) => void) => (
+  const toggle = (label: string, value: boolean, onChange: (v: boolean) => void) => (
     <label className="chat-setting-row">
-      <span><b>{label}</b><small>{detail}</small></span>
+      <span><b>{label}</b></span>
       <input type="checkbox" role="switch" aria-label={label} checked={value}
         onChange={e => onChange(e.target.checked)} />
     </label>
@@ -73,14 +72,13 @@ export function ChatSettings() {
     <section className="settings-card chat-settings-card">
       <div className="chat-settings-head">
         <div className="settings-icon"><MessageCircle size={18} /></div>
-        <div><b>Chat privacy</b>
-        <p>Private by design. Change only what you want — everything saves instantly.</p></div>
+        <div><b>Chat privacy</b></div>
       </div>
-      {toggle("Let people find me", "On from the start, by exact email or phone only. Turn it off and nobody can find you this way.",
+      {toggle("Let people find me",
         profile.findable, v => void save({ findable: v, findable_chosen: true }))}
-      {toggle("Read receipts", "When off, others see delivered — never seen.",
+      {toggle("Read receipts",
         profile.read_receipts, v => void save({ read_receipts: v }))}
-      {toggle("Quiet hours", "Chat stays silent in your set hours. No buzzing at night.",
+      {toggle("Quiet hours",
         profile.quiet_enabled, v => void save({ quiet_enabled: v }))}
       {profile.quiet_enabled && (
         <div className="chat-setting-times">
@@ -102,9 +100,7 @@ export function ChatSettings() {
               setNote(error ? "Could not save. Please try again." : "Saved.");
             }}>Save</button>
         </span>
-        <small>Only used so people who already know it can find you, and only while “Let people find me” is on. It is never shown.</small>
       </label>
-      <p className="chat-privacy-note">Always private: no online, no last-seen, no exploring, no suggestions. Your email and number are never shown.</p>
       {note && <p className="chat-settings-note" role="status">{note}</p>}
     </section>
   );

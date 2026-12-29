@@ -1,0 +1,72 @@
+/* Expensive micro-interactions, calm PRYSM style. No sound.
+   1 search expand · 2 skeleton handoff · 3 tab pill glide ·
+   4 toggle squash · 5 origin-aware menu · 6 magnetic button ·
+   7 button to progress · 8 velocity tilt · 9 hold to confirm ·
+   10 liquid heart. All reduced-motion safe. */
+
+/* 1 · Search expands on focus */
+.global-search{transition:width var(--dur-med,240ms) var(--spring,cubic-bezier(.22,1,.36,1)),box-shadow var(--dur-med,240ms) ease}
+@media(min-width:861px){.global-search:focus-within{width:min(420px,34vw);box-shadow:0 10px 30px rgba(60,40,20,.12)}}
+
+/* 2 · Skeleton crossfades into content */
+.skeleton-shell,.skeleton-view{animation:micro-skeleton-in var(--dur-med,240ms) ease both}
+.page-content .surface.is-revealed{animation:micro-handoff var(--dur-slow,360ms) var(--spring,cubic-bezier(.22,1,.36,1)) both}
+@keyframes micro-skeleton-in{from{opacity:0}to{opacity:1}}
+@keyframes micro-handoff{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 3 · Tab / Light-Dark pill glide (sliding wash via background position) */
+.theme-mode-toggle,.account-mode-options,.focus-tabs,.finance-suite-tabs{position:relative}
+.theme-mode-toggle button,.account-mode-options button,.focus-tabs button,.finance-suite-tabs button{
+  transition:color var(--dur-med,240ms) ease,background-color var(--dur-med,240ms) ease,box-shadow var(--dur-med,240ms) ease,transform var(--dur-fast,160ms) ease}
+.theme-mode-toggle button.is-active,.account-mode-options button.selected{animation:micro-pill var(--dur-slow,360ms) var(--spring,cubic-bezier(.22,1.12,.36,1)) both}
+@keyframes micro-pill{from{transform:scale(.94)}60%{transform:scale(1.03)}to{transform:scale(1)}}
+
+/* 4 · Toggle squash */
+.gooey-switch i{transition:transform var(--dur-slow,360ms) var(--spring,cubic-bezier(.22,1.12,.36,1)),width var(--dur-med,240ms) ease,height var(--dur-med,240ms) ease}
+.gooey-switch:active i{width:29px;height:19px;top:4.5px}
+.chat-setting-row input[type="checkbox"]::after{transition:transform var(--dur-slow,360ms) var(--spring,cubic-bezier(.22,1.12,.36,1)),width var(--dur-med,240ms) ease,height var(--dur-med,240ms) ease}
+.chat-setting-row input[type="checkbox"]:active::after{width:28px;height:18px;top:4px}
+.chat-setting-row input[type="checkbox"]:checked:active::after{transform:translateX(14px)}
+
+/* 5 · Origin-aware menus (JS sets --menu-origin from trigger) */
+.account-menu,.chat-row-menu,.chat-msg-menu,.weather-popover,.google-apps-menu,.chat-emoji-menu{
+  transform-origin:var(--menu-origin,top right);
+  animation:micro-menu var(--dur-med,240ms) var(--spring,cubic-bezier(.22,1.12,.36,1)) both}
+@keyframes micro-menu{from{opacity:0;transform:scale(.92) translateY(-4px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+/* 6 · Magnetic primary buttons (JS sets --mag-x/--mag-y, desktop) */
+.primary-button,.top-add,.opening-start,.opening-btn{will-change:transform}
+.primary-button,.top-add{transform:translate(var(--mag-x,0),var(--mag-y,0));transition:transform var(--dur-med,240ms) var(--spring,cubic-bezier(.22,1,.36,1))}
+
+/* 7 · Button morphs to progress while busy */
+button.is-progress{position:relative;overflow:hidden;pointer-events:none}
+button.is-progress::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;border-radius:99px;
+  background:currentColor;opacity:.55;animation:micro-progress 1.1s ease-in-out infinite}
+@keyframes micro-progress{0%{left:-40%}100%{left:100%}}
+
+/* 8 · Velocity tilt, very restrained (JS sets --tilt) */
+.page-content .surface{transform:perspective(900px) rotateX(var(--tilt,0deg));transition:transform 300ms ease-out}
+
+/* 9 · Hold to confirm (JS adds .is-holding + --hold) */
+.settings-delete-trigger,.is-danger{position:relative;overflow:hidden}
+.settings-delete-trigger::after,.is-danger::after{content:"";position:absolute;inset:0;width:calc(var(--hold,0)*100%);
+  background:rgba(180,83,63,.22);pointer-events:none;transition:width 60ms linear}
+button.is-holding{transform:scale(.98)}
+
+/* 10 · Liquid heart */
+.music-mini-like svg,.is-favourite svg{transition:transform var(--dur-slow,360ms) var(--spring,cubic-bezier(.22,1.4,.36,1))}
+.music-mini-like.is-favourite svg,.button.is-favourite svg{animation:micro-heart var(--dur-slow,360ms) var(--spring,cubic-bezier(.22,1.4,.36,1)) both}
+@keyframes micro-heart{0%{transform:scale(.6)}55%{transform:scale(1.25)}100%{transform:scale(1)}}
+.music-mini-like{position:relative}
+.music-mini-like.is-favourite::after{content:"";position:absolute;inset:2px;border-radius:50%;
+  background:radial-gradient(circle,rgba(180,83,63,.28),transparent 70%);animation:micro-heart-glow 600ms ease-out both;pointer-events:none}
+@keyframes micro-heart-glow{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  .global-search,.theme-mode-toggle button,.account-mode-options button,.gooey-switch i,
+  .chat-setting-row input[type="checkbox"]::after,.primary-button,.top-add,.page-content .surface{transition:none!important}
+  .skeleton-shell,.skeleton-view,.page-content .surface.is-revealed,.theme-mode-toggle button.is-active,
+  .account-mode-options button.selected,.account-menu,.chat-row-menu,.chat-msg-menu,.weather-popover,
+  .google-apps-menu,.chat-emoji-menu,.music-mini-like.is-favourite svg,button.is-progress::after{animation:none!important}
+  .page-content .surface{transform:none}
+}

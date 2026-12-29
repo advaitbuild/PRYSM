@@ -88,7 +88,7 @@ export default function GoogleIntegrations() {
         const connected = status.services.includes(service.id);
         return <div className="google-service-row" key={service.id}>
           <div className="google-service-icon"><Icon size={16}/></div>
-          <div className="google-service-copy"><b>{service.name}</b><small>{service.detail}</small></div>
+          <div className="google-service-copy"><b>{service.name}</b></div>
           <span className={"google-service-status " + (connected ? "is-connected" : "")}>{connected ? "Connected" : "Not linked"}</span>
           <button className="outline-button google-service-action" type="button" disabled={loading || busy} onClick={() => connect(service.id)}>{connected ? "Add access" : "Connect"}</button>
         </div>;
@@ -96,6 +96,5 @@ export default function GoogleIntegrations() {
     </div>}
     {status.connected && <div className="google-disconnect-row"><button className="outline-button" type="button" disabled={busy} onClick={() => void disconnect()}><Unplug size={14}/> {busy ? "Disconnecting…" : "Disconnect Google services"}</button></div>}
     {message && <p className="settings-message" role="status">{message}</p>}
-    <p className="settings-help-copy">Google will show one consent screen for the selected permissions. You can change access or disconnect at any time.</p>
   </section>;
 }

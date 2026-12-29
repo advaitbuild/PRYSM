@@ -4,7 +4,6 @@
 
 .sync-pill.is-offline{color:var(--muted)}
 .sync-pill.is-offline i{background:var(--brass)}
-.sync-presence{display:block;margin-top:2px;color:var(--muted);font-size:var(--fs-xs)}
 
 /* Phone: the sync pill stays, quiet and inside the top bar width. */
 @media (max-width:760px){
@@ -27,3 +26,8 @@ body{overscroll-behavior-y:none}
 }
 button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:2px solid var(--accent,var(--brass));outline-offset:2px}
+
+/* Sync is silent: when synced only a small dot + time remain;
+   words appear only for Syncing / Offline / Sync issue. */
+.sync-pill.is-saved{opacity:.72;font-size:11px;gap:6px}
+.sync-pill.is-saved i{width:6px;height:6px}

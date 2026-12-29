@@ -401,7 +401,6 @@ export function CalendarView({
             );
           })}
         </div>
-        <p className="calendar-hint">Select a date to see its agenda. Double-click a date to add an event there.</p>
       </div>
 
       <div className="calendar-floating-actions">

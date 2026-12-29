@@ -35,8 +35,16 @@ html[data-variant="blueberry"][data-theme="dark"]{color-scheme:dark;--bg:#17142a
 html[data-variant="cocoa"]{color-scheme:light;--bg:#f5eadd;--bg-gradient:linear-gradient(135deg,#f3e7da,#faf3ea 55%,#efe0d2);--paper:#fffaf3;--panel:#fffaf3;--surface:#fffaf3;--surface-hover:#f1e2d0;--line:#e2cdb2;--text:#38241a;--muted:#7d5f4c;--accent:#8a5a3b;--violet:#8a5a3b;--accent-soft:#f3e2cf;--accent-strong:#6b4126;--brass:#a87a4a;--shadow:0 10px 32px rgba(130,85,50,.09)}
 html[data-variant="cocoa"][data-theme="dark"]{color-scheme:dark;--bg:#1d130d;--bg-gradient:linear-gradient(135deg,#2a1a12,#1d130d 55%,#241610);--paper:#2b1c13;--panel:#2b1c13;--surface:#2b1c13;--surface-hover:#3a2718;--line:#523824;--text:#f7ead9;--muted:#cdb096;--accent:#d9a877;--violet:#d9a877;--accent-soft:#42301e;--accent-strong:#ecc39b;--brass:#d9a860;--shadow:0 14px 40px rgba(0,0,0,.38)}
 
-/* Settings theme grid: grouped, clean at 14 themes, phone + desktop. */
-.theme-group-label{margin:20px 0 8px;font-size:var(--fs-xs,12px);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.theme-group-label:first-of-type{margin-top:4px}
-.theme-gradient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-@media (max-width:560px){.theme-gradient-grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+/* Settings theme grid: all themes together, compact.
+   Slim swatch strip + one-line name only, no group headings or spec lines. */
+.theme-gradient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:7px;margin-top:12px}
+.theme-gradient-card{gap:5px;padding:7px 9px;border-radius:11px;min-height:46px;align-content:center}
+.theme-gradient-swatch{height:13px;border-radius:6px}
+.theme-gradient-swatch svg{width:11px;height:11px}
+.theme-gradient-card b{font-size:11.5px;font-weight:600;margin-top:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){
+  .theme-gradient-grid{grid-template-columns:repeat(3,1fr);gap:6px}
+  .theme-gradient-card{min-height:44px;padding:6px 8px}
+  .theme-gradient-swatch{height:11px}
+  .theme-gradient-card b{font-size:10.5px}
+}
