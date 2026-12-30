@@ -493,3 +493,84 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
     margin:2px 0 0!important;padding:10px!important;border-radius:18px!important;
     background:var(--panel)!important;box-shadow:none!important}
 }
+
+/* Phone fixes 2026-12-30: weekly note at home end, even bottom-nav
+   highlight, weather popover fully visible. */
+@media(max-width:760px){
+  .page-content[data-view="Overview"] .weekly-letter{order:100}
+  .page-content[data-view="Overview"] .overview-quick-actions{order:99}
+  .mobile-bottom-bar{padding:5px;align-items:stretch}
+  .mobile-bottom-bar button{
+    height:100%;min-height:0;margin:0;padding:4px 0;
+    border-radius:19px;transform:none!important}
+  .mobile-bottom-bar button.is-active{transform:none!important}
+  .weather-popover{
+    position:fixed!important;left:12px!important;right:12px!important;
+    top:calc(62px + env(safe-area-inset-top,0px))!important;
+    width:auto!important;max-width:none!important;
+    max-height:calc(100dvh - 150px - env(safe-area-inset-bottom,0px))!important;
+    overflow-y:auto;z-index:96!important}
+}
+
+/* Variant D phone home — phone only, web unchanged. */
+.phone-d-home{display:none}
+@media(max-width:760px){
+  .page-content[data-view="Overview"]{gap:14px!important;padding:18px 20px calc(var(--mobile-nav-h,76px) + 28px + env(safe-area-inset-bottom,0px))!important}
+  .page-content[data-view="Overview"] .welcome-line,
+  .page-content[data-view="Overview"] .home-widget:has(>.google-home),
+  .page-content[data-view="Overview"] .overview-top-grid,
+  .page-content[data-view="Overview"] .projects-surface{display:none!important}
+  .phone-d-home{display:block;order:1}
+  .page-content[data-view="Overview"] .overview-grid{order:2}
+  .page-content[data-view="Overview"] .bottom-grid{order:3}
+  .page-content[data-view="Overview"] .overview-life-grid{order:4}
+  .phone-d-weekday{margin:2px 0 0;font-size:11px;font-weight:700;letter-spacing:.24em;color:#8a7a3f}
+  html[data-theme="dark"] .phone-d-weekday{color:#c9a44e}
+  .phone-d-date{margin:8px 0 0!important;font-size:47px!important;line-height:1.02;font-weight:300!important;letter-spacing:-.025em;color:var(--text)}
+  .phone-d-date b{font-weight:650}
+  .phone-d-greet{margin:9px 0 0;font-size:20px;font-weight:500;color:var(--text)}
+  .phone-d-greet span{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:25px;color:#a07c2c}
+  html[data-theme="dark"] .phone-d-greet span{color:#dcbc72}
+  .phone-d-summary{margin:7px 0 0;font-size:14.5px;line-height:1.45;color:var(--muted)}
+  .phone-d-focus{margin-top:18px;border-radius:27px;padding:18px 21px 16px;background:var(--text);color:var(--bg);box-shadow:0 22px 44px rgba(32,36,28,.20);position:relative;overflow:hidden}
+  .phone-d-focus:before{content:"";position:absolute;right:-44px;top:-58px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(201,164,78,.45),transparent 68%)}
+  .phone-d-focus label{font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#c9a44e;position:relative}
+  .phone-d-focus h2{color:var(--bg)!important;margin:10px 0 0;font-size:24px;line-height:1.18;font-weight:620;letter-spacing:-.015em;position:relative;color:inherit}
+  .phone-d-focus p{margin:8px 0 0;font-size:13.5px;opacity:.72;position:relative}
+  .phone-d-focus-foot{margin-top:16px;display:flex;align-items:center;gap:10px;position:relative;font-size:13px;font-weight:700}
+  .phone-d-focus-foot button{margin-left:auto;border:0;border-radius:99px;padding:10px 16px;font:inherit;font-weight:700;background:var(--bg);color:var(--text)}
+  .phone-d-stats{margin-top:16px;display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 2px}
+  .phone-d-stats button{flex:1;border:0;background:none;text-align:left;padding:0;color:var(--text);font:inherit}
+  .phone-d-stats button+button{border-left:1px solid var(--line);padding-left:16px}
+  .phone-d-stats b{font-size:21px;font-weight:650;display:block}
+  .phone-d-stats span{font-size:11.5px;color:var(--muted);font-weight:600}
+  .page-content[data-view="Overview"] .overview-grid{grid-template-columns:1fr!important}
+  .page-content[data-view="Overview"] .tasks-surface{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 2px!important}
+  .page-content[data-view="Overview"] .tasks-surface .eyebrow{display:none}
+  .page-content[data-view="Overview"] .tasks-surface .surface-head h3{font-size:17px!important}
+  /* Weather A sheet */
+  .weather-header{overflow:visible!important}
+  .weather-popover{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;border-radius:34px!important;padding:22px!important;background:linear-gradient(165deg,var(--panel),var(--bg))!important;box-shadow:0 30px 70px rgba(45,55,30,.28)!important}
+  .weather-popover-title b{font-size:15px}
+  .weather-detail-main{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .weather-detail-main strong{font-size:76px!important;line-height:.95;font-weight:200!important;letter-spacing:-.045em}
+  .weather-detail-main span{margin-top:14px;font-size:14px;color:var(--muted);text-align:right;max-width:130px}
+  .weather-detail-grid{font-size:14px;color:var(--muted);margin-top:6px}
+  .weather-aqi{display:inline-flex;margin-top:14px;border-radius:99px;padding:8px 13px;background:color-mix(in srgb,var(--panel) 70%,#f5d9a8);font-size:13px}
+  .weather-hourly{display:grid!important;grid-template-columns:repeat(6,1fr);text-align:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  .weather-hourly span{display:grid;gap:8px}
+  .weather-hourly small{font-size:11px;color:var(--muted);font-weight:600}
+  .weather-hourly b{font-size:15px}
+  .weather-city-form{margin-top:18px}
+  .weather-city-form label{display:none}
+  .weather-city-form>div{border-radius:99px!important;padding:4px 14px!important}
+  .weather-actions{display:flex;align-items:center;gap:16px;margin-top:16px}
+  .weather-updated{margin-left:auto;font-size:11px;color:var(--muted)}
+  /* Premium More (sidebar) + avatar menu */
+  .sidebar.sidebar-open{width:min(88vw,360px)!important;background:color-mix(in srgb,var(--panel) 88%,transparent)!important;backdrop-filter:blur(22px) saturate(1.2);border-radius:0 32px 32px 0;padding:28px 22px!important}
+  .sidebar.sidebar-open .nav-link{font-size:19px!important;font-weight:550;padding:14px 16px!important;border-radius:18px!important;gap:14px}
+  .sidebar.sidebar-open .nav-link svg{width:20px;height:20px}
+  .account-menu{position:fixed!important;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top,0px));width:auto!important;border-radius:28px!important;padding:14px!important;background:color-mix(in srgb,var(--panel) 92%,transparent)!important;backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 30px 70px rgba(45,55,30,.26)!important;z-index:97}
+  .account-menu>button{font-size:16px!important;padding:13px 12px!important;border-radius:16px!important}
+  .account-menu-user b{font-size:16px!important}
+}

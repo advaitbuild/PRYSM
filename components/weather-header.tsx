@@ -295,7 +295,7 @@ export function WeatherHeader() {
     return () => document.removeEventListener("pointerdown", close);
   }, []);
 
-  useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
+  useEffect(() => { if (open && window.matchMedia("(min-width:761px)").matches) inputRef.current?.focus(); }, [open]);
 
   const choose = (suggestion: PlaceSuggestion) => {
     setQuery(""); setSuggestions([]); setOpen(false); setMessage("");
