@@ -35,7 +35,7 @@ export default function RouteSidebar() {
   const pathname = usePathname();
   const [suppressed, setSuppressed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/auth") || pathname.startsWith("/complete-profile") || pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password") || pathname.startsWith("/offline") || pathname.startsWith("/privacy")) return null;
+  if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/auth") || pathname.startsWith("/complete-profile") || pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password") || pathname.startsWith("/offline") || pathname.startsWith("/privacy") || pathname.startsWith("/terms")) return null;
   return (
     <>
       <button className="mobile-trigger route-mobile-trigger" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu size={18} /></button>
