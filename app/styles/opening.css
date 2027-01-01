@@ -171,3 +171,138 @@ html[data-variant] .opening .opening-auth h2{margin-bottom:24px}
     -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 38%,transparent 88%);
     mask-image:linear-gradient(to bottom,#000 0,#000 38%,transparent 88%)}
 }
+
+/* Ive / Rams opening (approved 2027-01-01): less, but better.
+   One focal light, huge whitespace, thin type, no inner app data.
+   Dark = approved deep sage-cocoa sample; light = same composition
+   in ivory. Palette is scoped to the opening so the sample holds
+   in every theme variant. */
+.opening{
+  --op-ink:#23201a;--op-soft:#5d5a4e;--op-faint:#7e8470;
+  --op-brass:#a97f45;--op-brass-bright:#c9a44f;--op-sage:#6f7f5e;--op-rose:#b07a63;
+  --op-nav-ink:#4a463c;--op-nav-bg:rgba(255,252,244,.55);--op-nav-line:rgba(35,32,26,.10);
+  --op-btn-bg:#171310;--op-btn-ink:#f7f2e9;--op-hairline:rgba(35,32,26,.14);
+  position:relative;overflow-x:hidden;color:var(--op-ink);
+  background:
+    radial-gradient(760px 520px at 50% 6%,rgba(201,164,79,.14),transparent 62%),
+    radial-gradient(1100px 800px at 50% 118%,rgba(111,127,94,.12),transparent 64%),
+    linear-gradient(180deg,#faf6ec 0%,#f7f2e9 46%,#f3ecdd 100%)}
+html[data-theme="dark"] .opening{
+  --op-ink:#f0ead8;--op-soft:#a8ac97;--op-faint:#7e8470;
+  --op-brass:#d9ba6d;--op-brass-bright:#e4c878;--op-sage:#a9bc92;--op-rose:#c99a86;
+  --op-nav-ink:#cfc9b2;--op-nav-bg:rgba(240,234,216,.045);--op-nav-line:rgba(240,234,216,.10);
+  --op-btn-bg:#f0ead8;--op-btn-ink:#141810;--op-hairline:rgba(240,234,216,.14);
+  background:
+    radial-gradient(760px 520px at 50% 6%,rgba(201,164,79,.16),transparent 62%),
+    radial-gradient(1100px 800px at 50% 118%,rgba(90,108,72,.14),transparent 64%),
+    linear-gradient(180deg,#141810 0%,#10130e 46%,#0c0f0a 100%)}
+html[data-theme="dark"] .opening::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 42%,transparent 55%,rgba(0,0,0,.42) 100%)}
+
+/* Header pill: Features left, PRYSM centred, Sign in + Get started
+   right, one line, floating on scroll — quieter, no heavy shadow. */
+.opening-nav{top:26px;left:40px;right:40px;padding:12px 14px 12px 30px;
+  background:var(--op-nav-bg);border:1px solid var(--op-nav-line);box-shadow:none;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  font-size:14.5px;font-weight:300;color:var(--op-nav-ink)}
+.opening-nav-links a,.opening-signin{color:var(--op-nav-ink);font-size:14.5px;font-weight:300}
+.opening-nav-links a:hover,.opening-signin:hover{color:var(--op-ink)}
+.opening-wordmark{font-size:15px;font-weight:500;letter-spacing:.46em;text-indent:.46em;color:var(--op-ink)}
+.opening-nav-actions{gap:30px}
+.opening-start{background:var(--op-btn-bg);color:var(--op-btn-ink);font-size:14.5px;font-weight:500;
+  padding:12px 24px;box-shadow:none}
+html[data-theme="dark"] .opening-start{background:var(--op-btn-bg);color:var(--op-btn-ink)}
+
+/* Hero: one light, one point, then words. */
+.opening-hero{min-height:0;display:block;overflow:visible;padding:118px 0 0}
+.opening-hero-grid{display:block;max-width:1180px;margin:0 auto;padding:0 7vw}
+.opening-copy{max-width:none;padding:0;text-align:center}
+.opening-light{display:block;width:100%;height:300px;margin-top:6px}
+.opening-beam-stop{stop-color:var(--op-brass-bright)}
+.opening-sage-stop{stop-color:var(--op-sage)}
+.opening-brass-stop{stop-color:var(--op-brass)}
+.opening-rose-stop{stop-color:var(--op-rose)}
+.opening-glow-stop{stop-color:var(--op-brass-bright)}
+.opening-light-point{fill:var(--op-brass-bright)}
+html[data-variant] .opening .opening-copy h1{font-size:clamp(66px,8vw,118px);font-weight:200;
+  line-height:1.0;letter-spacing:-.038em;margin:8px 0 0;color:var(--op-ink)}
+html[data-variant] .opening .opening-copy h1 em{font-family:var(--greeting-serif);font-style:italic;
+  font-weight:500;color:var(--op-brass);letter-spacing:-.012em}
+.opening-support{font-size:19px;line-height:1.7;font-weight:300;color:var(--op-soft);
+  max-width:520px;margin:40px auto 0}
+.opening-rule{width:1px;height:72px;margin:76px auto 0;
+  background:linear-gradient(var(--op-brass-bright),transparent)}
+
+/* Panel open: copy steps left, panel right, light recedes. The panel
+   holds only the form that was clicked — no tabs, no duplicates. */
+.opening-hero-grid.is-auth-open{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(380px,464px);
+  gap:clamp(32px,4.5vw,72px);align-items:center;max-width:1460px}
+.opening-hero-grid.is-auth-open .opening-copy{text-align:left}
+.opening-hero-grid.is-auth-open .opening-light{height:190px}
+html[data-variant] .opening .opening-hero-grid.is-auth-open .opening-copy h1{font-size:clamp(46px,4.6vw,72px)}
+.opening-hero-grid.is-auth-open .opening-support{margin-left:0}
+.opening-hero-grid.is-auth-open .opening-rule{display:none}
+.opening-auth{color:var(--text)}
+
+/* Flow: three sentences, hairlines, air. No feature list. */
+.opening-flow{position:relative;z-index:1;max-width:1180px;margin:0 auto;
+  padding:96px 7vw 0;display:grid;grid-template-columns:repeat(3,1fr);gap:64px}
+.opening-step{border-top:1px solid var(--op-hairline);padding-top:34px}
+.opening-step-num{font-size:12px;letter-spacing:.3em;color:var(--op-brass-bright);font-weight:500}
+html[data-variant] .opening .opening-step h3{font-size:27px;font-weight:300;letter-spacing:-.018em;
+  margin:22px 0 14px;color:var(--op-ink)}
+html[data-variant] .opening .opening-step h3 em{font-family:var(--greeting-serif);font-style:italic;
+  font-weight:500;color:var(--op-sage)}
+.opening-step p{font-size:15px;line-height:1.75;font-weight:300;color:var(--op-soft);max-width:300px;margin:0}
+
+/* Footer: small and quiet, PRYSM left, legal right. */
+.opening-footer{position:relative;z-index:1;max-width:1180px;margin:0 auto;border-top:0;
+  padding:110px 7vw 54px;display:flex;justify-content:space-between;align-items:baseline;
+  font-size:12px;font-weight:300;color:var(--op-faint)}
+.opening-footer-mark{letter-spacing:.4em;font-weight:500;color:var(--op-soft);font-size:11px}
+.opening-footer a{color:var(--op-faint)}
+.opening-footer a:hover{color:var(--op-ink)}
+
+@media (max-width:900px){
+  .opening-hero-grid.is-auth-open{grid-template-columns:minmax(0,1fr);gap:36px}
+  .opening-hero-grid.is-auth-open .opening-copy{text-align:center}
+  .opening-hero-grid.is-auth-open .opening-support{margin-left:auto}
+  .opening-auth{justify-self:center}
+}
+@media (max-width:700px){
+  .opening-nav{top:14px;left:14px;right:14px;padding:8px 10px 8px 16px;
+    grid-template-columns:auto 1fr auto;font-size:11.5px}
+  .opening-nav-links{display:flex}
+  .opening-nav-links a,.opening-signin{font-size:11.5px}
+  .opening-wordmark{justify-self:center;font-size:11px;letter-spacing:.26em;text-indent:.26em}
+  .opening-nav-actions{gap:10px}
+  .opening-start{padding:8px 13px;font-size:11.5px}
+  .opening-hero{padding-top:84px}
+  .opening-hero-grid{padding:0 28px}
+  .opening-light{height:230px}
+  html[data-variant] .opening .opening-copy h1{font-size:51px;line-height:1.06;letter-spacing:-.03em}
+  html[data-variant] .opening .opening-hero-grid.is-auth-open .opening-copy h1{font-size:42px}
+  .opening-hero-grid.is-auth-open .opening-light{height:150px}
+  .opening-support{font-size:16.5px;margin-top:32px;max-width:320px}
+  .opening-rule{height:56px;margin-top:60px}
+  .opening-flow{grid-template-columns:1fr;gap:0;padding:72px 28px 0}
+  .opening-step{padding:32px 0 36px}
+  .opening-step p{max-width:none}
+  .opening-footer{padding:76px 28px 44px}
+}
+
+/* Auth panel in the opening palette (not the variant paper tint),
+   submit ivory-on-dark / ink-on-light so it never sinks. */
+.opening-auth{background:rgba(255,252,244,.72);border-color:var(--op-nav-line);color:var(--op-ink);
+  box-shadow:0 30px 70px rgba(60,40,20,.12)}
+html[data-theme="dark"] .opening-auth{background:rgba(240,234,216,.05);
+  box-shadow:0 30px 70px rgba(0,0,0,.35)}
+html[data-variant] .opening .opening-auth h2{color:var(--op-ink)}
+.opening-auth-form label{color:var(--op-soft)}
+.opening-auth-form input{background:rgba(255,252,244,.85);border-color:var(--op-nav-line);color:var(--op-ink)}
+html[data-theme="dark"] .opening-auth-form input{background:rgba(12,15,10,.55)}
+html[data-variant] .opening .opening-auth-submit{background:var(--op-btn-bg);color:var(--op-btn-ink)}
+.opening-auth-google{background:rgba(255,252,244,.85);border-color:var(--op-nav-line);color:var(--op-ink)}
+html[data-theme="dark"] .opening-auth-google{background:rgba(12,15,10,.55)}
+.opening-auth-forgot a,.opening-auth-legal{color:var(--op-soft)}
+.opening-auth-close{background:transparent;border-color:var(--op-nav-line);color:var(--op-soft)}
