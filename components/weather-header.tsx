@@ -323,20 +323,30 @@ export function WeatherHeader() {
       </button>
       {open && <div className="weather-popover">
         <div className="weather-popover-title">
-          <b title={place ? label : undefined}>{place ? label : "Where are you?"}</b>
+          <b title={place ? label : undefined}>{place
+            ? <><span className="weather-title-full">{label}</span><span className="weather-title-area">{place.area?.trim() || place.city}</span></>
+            : "Where are you?"}</b>
+          {place?.area?.trim() && place.area.trim().toLowerCase() !== place.city.trim().toLowerCase()
+            && <small className="weather-title-city">{place.city}</small>}
           {!place && <small>Search your area, or use device location</small>}
         </div>
         {weather && place && <div className="weather-detail">
           <div className="weather-detail-main">
             <strong>{weather.temperature.toFixed(1)}°C</strong>
-            <span>{weather.condition}{weather.feelsLike !== null ? ` · Feels ${Math.round(weather.feelsLike)}°` : ""}</span>
+            <span className="weather-condition-full">{weather.condition}{weather.feelsLike !== null ? ` · Feels ${Math.round(weather.feelsLike)}°` : ""}</span>
+            <span className="weather-condition-lines">{weather.condition}<br/>
+              {weather.feelsLike !== null ? `Feels ${Math.round(weather.feelsLike)}°` : ""}
+              {weather.feelsLike !== null && aqi ? " · " : ""}{aqi ? `${aqi.label} air` : ""}</span>
           </div>
+          <div className="weather-arc" aria-hidden="true"/>
           {weather.high !== null && weather.low !== null && <div className="weather-detail-grid">
-            <span>High {Math.round(weather.high)}° · Low {Math.round(weather.low)}°</span>
+            <span className="weather-hl-full">High {Math.round(weather.high)}° · Low {Math.round(weather.low)}°</span>
+            <span className="weather-hl-low">Low {Math.round(weather.low)}°</span>
+            <span className="weather-hl-high">High {Math.round(weather.high)}°</span>
           </div>}
           {weather.aqi != null && aqi && <div className={`weather-aqi is-${aqi.tone}`}>
             <i aria-hidden="true"/>
-            <span><b>AQI {Math.round(weather.aqi)}</b> · {aqi.label}</span>
+            <span><b>AQI {Math.round(weather.aqi)}</b><span className="weather-aqi-label"> · {aqi.label}</span></span>
           </div>}
           {weather.hourly.length > 0 && <div className="weather-hourly" aria-label="Next hours">
             {weather.hourly.map(hour => (
