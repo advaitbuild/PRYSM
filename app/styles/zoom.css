@@ -574,3 +574,41 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
   .account-menu>button{font-size:16px!important;padding:13px 12px!important;border-radius:16px!important}
   .account-menu-user b{font-size:16px!important}
 }
+
+/* Reel 6 fixes — phone only, web unchanged (2026-12-30).
+   Desktop: every new phone control is hidden. */
+.phone-fab-wrap,.phone-task-tools,.phone-select-tools,.phone-only-action{display:none}
+@media(max-width:760px){
+  /* 1. Swipeable stats strip */
+  .phone-d-stats{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .phone-d-stats::-webkit-scrollbar{display:none}
+  .phone-d-stats button{flex:0 0 31%;scroll-snap-align:start;padding-right:10px}
+  /* 2. Filters inside one Filter button (Tasks) */
+  .phone-task-tools{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .phone-task-tools>span{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:600}
+  .phone-filter-button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:99px;padding:9px 16px;font:inherit;font-size:13.5px;font-weight:650}
+  .phone-filter-button em{font-style:normal;background:var(--text);color:var(--bg);border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;font-size:11px;padding:0 5px}
+  .page-content[data-view="Tasks"] .task-filters{display:none!important}
+  .page-content[data-view="Tasks"] .task-filters.phone-filters-open{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .page-content[data-view="Tasks"] .task-filters .task-count{display:none}
+  /* 3+4. Detail on tap; edit/delete behind swipe/tap, not on the row */
+  .page-content[data-view="Tasks"] .task-actions{display:none!important}
+  .page-content[data-view="Tasks"] .task-meta{display:none}
+  .page-content[data-view="Tasks"] .task-row .priority{display:none}
+  .task-detail-actions{display:flex;gap:16px;margin-top:6px}
+  .phone-only-action{display:inline-flex}
+  /* 5. Checkbox only in select mode (Tasks) */
+  .phone-select-tools{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+  .phone-select-tools>span{font-size:13px;font-weight:650;color:var(--muted);margin-right:auto}
+  .phone-select-tools button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;font-weight:650}
+  .phone-select-tools button:disabled{opacity:.45}
+  .task-list-phone-select:not(.is-selecting) .task-check{display:none}
+  .task-list-phone-select.is-selecting .task-row.task-selected{background:color-mix(in srgb,var(--accent,#7d8c5c) 12%,transparent);border-radius:16px}
+  /* 6. Floating + only on Home; end quick-add card retired on phone */
+  .page-content[data-view="Overview"] .overview-quick-actions{display:none!important}
+  .phone-fab-wrap{display:block;position:fixed;right:18px;bottom:calc(var(--mobile-nav-h,76px) + 34px + env(safe-area-inset-bottom,0px));z-index:94}
+  .phone-fab{width:56px;height:56px;border-radius:50%;border:0;background:var(--text);color:var(--bg);display:grid;place-items:center;box-shadow:0 18px 38px rgba(32,36,28,.32);transition:transform 240ms cubic-bezier(.22,1.12,.36,1)}
+  .phone-fab.is-open{transform:rotate(45deg)}
+  .phone-fab-menu{position:absolute;right:0;bottom:66px;display:grid;gap:8px;justify-items:end}
+  .phone-fab-menu button{border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(18px);color:var(--text);border-radius:99px;padding:11px 18px;font:inherit;font-size:14px;font-weight:650;box-shadow:0 14px 30px rgba(32,36,28,.18)}
+}
