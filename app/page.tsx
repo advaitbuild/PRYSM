@@ -656,9 +656,9 @@ export default function Dashboard() {
        <div className="phone-d-focus-foot"><span>{todayTasks[0]?.dueTime||"Today"}</span><button type="button" onClick={()=>go("Focus")}>Start focus</button></div>
       </div>
       <div className="phone-d-stats">
-       <button type="button" onClick={()=>{window.location.href="/workspace?module=gmail"}}><b>{googleSummary?.unread??0}</b><span>Unread mail</span></button>
-       <button type="button" onClick={()=>go("Tasks")}><b>{openTasks}</b><span>Open tasks</span></button>
-       <button type="button" onClick={()=>go("Document Vault")}><b>{vaultDocuments.length}</b><span>Recent files</span></button>
+       <button type="button" onClick={()=>{window.location.href="/workspace?module=gmail"}}><b>{googleSummary?.unread??0}</b><span>Mail</span></button>
+       <button type="button" onClick={()=>go("Tasks")}><b>{openTasks}</b><span>Tasks</span></button>
+       <button type="button" onClick={()=>go("Document Vault")}><b>{vaultDocuments.length}</b><span>Files</span></button>
        <button type="button" onClick={()=>go("Tasks")}><b>{doneTasks}</b><span>Done</span></button>
        <button type="button" onClick={()=>go("Tasks")}><b>{tasks.filter(isOverdue).length}</b><span>Overdue</span></button>
       </div>

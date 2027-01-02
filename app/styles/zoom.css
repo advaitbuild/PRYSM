@@ -766,3 +766,40 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
   .weather-actions{margin-top:16px;gap:16px}
   .weather-actions .weather-location-action{font-size:13px;font-weight:600}
 }
+
+/* Phone UX 10/10 pass (2027-01-02, approved phone sample): phone only,
+   desktop exactly unchanged. Focus first, stats card, 44px taps, quiet toast. */
+@media(max-width:760px){
+  /* Hierarchy: the day first; welcome/weekly below the work */
+  .page-content[data-view="Overview"] .firstrun-onboarding,
+  .page-content[data-view="Overview"] .firstrun-checklist{order:6}
+  .page-content[data-view="Overview"] .weekly-letter{order:7}
+  .page-content[data-view="Overview"] .birthday-strip{order:5}
+  /* Stats as one calm card, all five visible, nothing cut */
+  .phone-d-stats{margin-top:14px;display:flex;overflow:visible;background:var(--panel);
+    border:1px solid var(--line);border-radius:20px;padding:12px 4px}
+  .phone-d-stats button{flex:1 1 0;min-width:0;min-height:44px;text-align:center;
+    padding:2px 2px!important;border-radius:12px!important}
+  .phone-d-stats button+button{border-left:1px solid var(--line)!important;padding-left:2px!important}
+  .phone-d-stats b{font-size:19px}
+  .phone-d-stats span{font-size:11px}
+  /* Today rows: roomy, big check target like the sample */
+  .page-content[data-view="Overview"] .task-row{min-height:62px;align-items:center;gap:6px}
+  .task-check{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+  .agenda-check,.habit-check{min-width:44px;min-height:44px}
+  /* 44px tap targets across phone chrome and rows */
+  .mobile-trigger{width:44px!important;height:44px!important}
+  .top-icon{width:44px;height:44px}
+  .top-avatar{width:40px;height:40px}
+  .icon-quiet{min-width:44px;min-height:44px}
+  .phone-filter-button,.phone-select-tools button{min-height:44px}
+  .phone-d-focus-foot button{min-height:44px;padding:10px 18px}
+  .surface-head .text-action,.surface-head .outline-button{min-height:44px}
+  /* Quiet toast: small pill in the corner, never covers the day */
+  .toast{left:auto!important;right:16px!important;max-width:min(300px,calc(100vw - 32px))!important;
+    padding:10px 12px!important;border-radius:99px!important;font-size:13px!important}
+  .toast button{min-width:32px;min-height:32px;align-items:center;justify-content:center}
+  /* Empty states smaller on phone, next step visible */
+  .empty-state{padding:22px 18px}
+  .empty-state svg{max-width:72px;height:auto}
+}
