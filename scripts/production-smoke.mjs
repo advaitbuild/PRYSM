@@ -7,8 +7,7 @@ const health = await request("/api/health");
 assert.equal(health.status, 401, "Unauthenticated health requests must be rejected");
 
 const dashboard = await request("/");
-assert.equal(dashboard.status, 307, "Unauthenticated dashboard requests must redirect");
-assert.match(dashboard.headers.get("location") || "", /\/login/);
+assert.equal(dashboard.status, 200, "Public opening page must load for signed-out visitors");
 
 const settings = await request("/settings");
 assert.equal(settings.status, 307, "Unauthenticated settings requests must redirect");
@@ -29,13 +28,14 @@ const invalidWeatherCoordinates = await request("/api/weather?latitude=91&longit
 assert.equal(invalidWeatherCoordinates.status, 401, "Unauthenticated weather requests must be rejected before coordinate handling");
 
 const login = await request("/login");
-assert.equal(login.status, 200, "Login page must load");
-const csp = login.headers.get("content-security-policy") || "";
+assert.ok([200, 307, 308].includes(login.status), "Login route must load or redirect to the opening sign-in panel");
+const loginPage = login.status === 200 ? login : dashboard;
+const csp = loginPage.headers.get("content-security-policy") || "";
 assert.ok(csp.includes("report-uri /api/csp-report"), "Enforcing CSP must include report-uri");
-const reporting = login.headers.get("reporting-endpoints") || "";
+const reporting = loginPage.headers.get("reporting-endpoints") || "";
 const expectedReportUrl = new URL("/api/csp-report", baseUrl).toString();
 assert.ok(reporting.includes(expectedReportUrl), "Reporting-Endpoints must use the production HTTPS URL");
-const html = await login.text();
+const html = await loginPage.text();
 const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
 assert.ok(nonce, "CSP must include a per-request nonce");
 assert.ok(html.includes(`nonce="${nonce}"`), "Rendered scripts must receive the matching CSP nonce");

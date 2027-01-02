@@ -1230,3 +1230,28 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
   .task-content .task-title-button{min-height:44px!important;height:auto!important}
   input[type="checkbox"]{width:22px!important;height:22px!important;min-width:22px}
 }
+
+/* Home open polish (2027-01-02 screenshot): temp pill digit clipped at
+   left edge; pill gets real left padding, no auto margin, no clipping. */
+@media(max-width:760px){
+  .topbar>.weather-header{margin:0!important;padding:4px 12px!important;
+    overflow:visible!important;box-sizing:border-box}
+  .topbar .weather-summary{align-items:center!important;overflow:visible}
+  .topbar .weather-summary strong{white-space:nowrap;line-height:1.25;
+    padding-left:2px}
+}
+
+/* Screenshot audit (2027-01-02 evening): bottom bar covered last card,
+   FAB covered Upcoming card arrow/count. More bottom clearance and
+   right inset for card heads on phone home. */
+@media(max-width:760px){
+  .page-content{padding-bottom:150px!important}
+  .page-content[data-view="Overview"] .surface-head{padding-right:72px}
+}
+
+/* Remaining tap sizes from the whole-app hunt: all-day chips and the
+   bottom-sheet drag handle get a full 44px touch height on phone. */
+@media(max-width:760px){
+  .calendar-allday-chip{min-height:44px!important}
+  .sheet-handle{min-height:44px;box-sizing:border-box}
+}
