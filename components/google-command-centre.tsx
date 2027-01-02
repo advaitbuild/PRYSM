@@ -421,6 +421,35 @@ export default function GoogleCommandCentre() {
       .gcc-reconnect-copy span{font-size:var(--fs-xs);color:var(--gcc-muted);line-height:1.55}
       .gcc-reconnect-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;background:var(--gcc-accent-strong);color:#fff;font-size:var(--fs-sm);font-weight:600;text-decoration:none;flex:none}
       .gcc-reconnect-btn:hover{filter:brightness(1.07)}
+      /* Phone/tablet stack (2027-01-02): this block must stay last.
+         The desktop split rules above are unconditional and later than
+         the first max-width:900px block, so they silently overrode it
+         and squeezed the detail pane into a vertical text column. */
+      @media(max-width:900px){
+        .google-command-centre{height:auto;min-height:100dvh;overflow:visible;overflow-x:clip}
+        .gcc-top,.gcc-layout{width:100%;min-width:0}
+        .gcc-layout{display:block;flex:none}
+        .gcc-panel{width:100%;min-width:0;overflow:hidden}
+        .gcc-panel-head{padding:14px 16px;gap:10px}
+        .gcc-panel-head>div:first-child{min-width:0}
+        .gcc-tools{flex:1 1 100%;width:100%;min-width:0;flex-wrap:wrap;justify-content:flex-start}
+        .gcc-search{flex:1 1 160px;min-width:0}
+        .gcc-content{display:grid;grid-template-columns:minmax(0,1fr);flex:none;min-height:0;overflow:visible}
+        .gcc-list{width:100%;min-width:0;max-height:38dvh;min-height:0;overflow-y:auto;overflow-x:hidden;border-right:0;border-bottom:1px solid var(--gcc-line)}
+        .gcc-row{width:100%;min-width:0}
+        .gcc-item{width:100%;min-width:0}
+        .gcc-item-main{min-width:0}
+        .gcc-detail{width:100%;min-width:0;max-width:100%;margin:0;max-height:none;min-height:0;overflow:visible;overflow-wrap:anywhere;padding:18px 16px;border-top:0}
+        .gcc-detail:has(.gcc-empty-pad){display:none}
+        .gcc-content:has(.gcc-empty-pad) .gcc-list{max-height:none;border-bottom:0}
+        .gcc-mail-subject{overflow-wrap:anywhere}
+        .gcc-mail-head{flex-wrap:wrap}
+        .gcc-mail-who{flex:1 1 180px}
+        .gcc-mail-when{margin-left:56px}
+        .gcc-message-body{max-width:100%;overflow-wrap:anywhere}
+        .gcc-reconnect{padding:14px 16px}
+        .gcc-reconnect-copy{min-width:0}
+      }
 
     `}</style>
     {!showAppPicker && <header className="gcc-top">

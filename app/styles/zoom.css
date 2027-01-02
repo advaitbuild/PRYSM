@@ -1138,3 +1138,95 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
   html[data-theme="dark"] .app-shell:has(.page-content[data-view="Overview"])
     .notification-trigger .bell-count{box-shadow:0 0 0 2px #2a3d30}
 }
+
+/* All-sections phone audit (2027-01-02): overflow found at 360px in
+   Tasks (long title button ran past the row) and Settings backup
+   actions; calendar all-day chips clipped at the card edge. */
+@media(max-width:760px){
+  .task-row{min-width:0;max-width:100%}
+  .task-content{flex:1 1 auto;min-width:0;overflow:hidden}
+  .task-title-button{display:block;max-width:100%;min-width:0;overflow:hidden}
+  .task-title-button b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .settings-shell .backup-actions{flex-wrap:wrap;max-width:100%}
+  .settings-shell .backup-actions .outline-button{flex:1 1 140px;min-width:0;justify-content:center;white-space:normal;text-align:center}
+  .calendar-allday-chips{min-width:0;max-width:100%}
+  .calendar-allday-chip{max-width:100%;min-width:0}
+}
+@media(max-width:760px){
+  .settings-shell{overflow-x:clip}
+  .settings-inner,.settings-card{max-width:100%;min-width:0;box-sizing:border-box}
+  .settings-shell :is(.outline-button,.primary-button){max-width:100%}
+  .settings-shell .google-workspace-actions{flex-wrap:wrap;max-width:100%}
+  .settings-shell .google-workspace-actions>*{min-width:0}
+}
+@media(max-width:760px){
+  .settings-shell .chat-setting-phone{min-width:0;max-width:100%}
+  .settings-shell .chat-setting-phone>span{max-width:100%;min-width:0}
+  .settings-shell .chat-setting-phone input{flex:1 1 auto;width:auto;min-width:0}
+  .settings-shell .chat-setting-phone .outline-button{flex:none}
+}
+
+/* Deep phone audit (2027-01-02, stricter): tap targets, toast, bottom
+   badge, Tasks density/alignment, calendar chips, finance wrapping. */
+@media(max-width:760px){
+  .weather-summary{min-height:44px;align-items:center}
+  .toast button{min-width:40px!important;min-height:40px!important}
+  .toast{font-size:12.5px!important;line-height:1.35}
+  .mobile-bottom-bar button em{top:2px;right:calc(50% - 26px);
+    box-shadow:0 0 0 2px var(--panel)}
+  /* Tasks: Filter + Select share one line; rows carry meta + hairline */
+  .page-content[data-view="Tasks"] .full-surface{position:relative}
+  .page-content[data-view="Tasks"] .phone-select-tools{
+    position:absolute;top:16px;left:118px;margin:0;z-index:2}
+  .page-content[data-view="Tasks"] .task-list.is-selecting .phone-select-tools{
+    position:static;margin:2px 0 10px}
+  .page-content[data-view="Tasks"] .task-row{
+    min-height:56px;align-items:center;padding:10px 2px;
+    border-bottom:1px solid var(--line)}
+  .page-content[data-view="Tasks"] .task-meta{
+    display:block!important;margin-top:2px;font-size:12px;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .page-content[data-view="Tasks"] .task-title-button{min-height:24px;text-align:left}
+  /* Calendar all-day chips wrap instead of truncating mid-word */
+  .calendar-allday-chips{flex-wrap:wrap}
+  .calendar-allday-chip{white-space:normal;text-align:left;line-height:1.3}
+  /* Finance stat cards: even heights, no awkward mid-phrase wraps */
+  .page-content[data-view="Finance"] .metric-card{min-height:118px}
+  .page-content[data-view="Finance"] .metric-card small{line-height:1.45}
+  /* Section headers: one left alignment everywhere on phone */
+  .page-heading{text-align:left}
+  .page-heading h2,.page-heading .eyebrow{text-align:left}
+  /* Music focus toggle + vault open: real tap size */
+  .page-content[data-view="Music"] input[type="checkbox"]{width:20px;height:20px}
+  .vault-open-button,.document-open{min-height:40px}
+}
+@media(max-width:760px){
+  .weather-summary{min-height:40px}
+  .topbar{align-items:center}
+  .primary-button,.outline-button,.premium-empty-action{
+    min-height:44px!important;display:inline-flex;align-items:center;justify-content:center}
+  .text-action{min-height:44px;display:inline-flex;align-items:center;padding:0 6px}
+  .calendar-allday-chip{min-height:36px;display:inline-flex;align-items:center}
+  .page-content[data-view="Financial Planning"] button,
+  .page-content[data-view="Focus"] button{min-height:44px}
+  .page-content[data-view="Document Vault"] button{min-height:40px}
+  .page-content[data-view="Music"] label:has(>input[type="checkbox"]){
+    min-height:44px;display:inline-flex;align-items:center;gap:8px}
+  .page-heading{align-items:flex-start!important}
+  .page-heading h2{margin-left:0!important;margin-right:auto!important}
+  .task-complete .task-title-button b{text-decoration-thickness:1px;opacity:.55}
+}
+@media(max-width:760px){
+  .task-title-button{min-height:44px;display:flex;align-items:center}
+  .page-content[data-view="Music"] input[type="checkbox"],
+  .page-content[data-view="Calendar"] input[type="checkbox"]{
+    width:22px!important;height:22px!important;flex:none}
+  .page-content[data-view="Focus"] input,.page-content[data-view="Focus"] select,
+  .priority-filter{min-height:44px!important}
+  .notification-action-read,.notification-action-open{min-width:44px!important}
+  .account-mode-options button{min-height:44px!important}
+}
+@media(max-width:760px){
+  .task-content .task-title-button{min-height:44px!important;height:auto!important}
+  input[type="checkbox"]{width:22px!important;height:22px!important;min-width:22px}
+}
