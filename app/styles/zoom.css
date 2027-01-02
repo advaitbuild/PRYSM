@@ -33,6 +33,15 @@
   html[data-variant][data-zoom-compensated="true"] .settings-shell {
     padding-left: calc(96px * var(--chrome-scale));
   }
+  html[data-sidebar="labels"][data-zoom-compensated="true"] .app-shell,
+  html[data-sidebar="labels"][data-zoom-compensated="true"] .app-shell:has(.sidebar-dock:hover),
+  html[data-sidebar="labels"][data-zoom-compensated="true"]
+    .app-shell:has(.sidebar-dock .nav-link:focus-visible) {
+    padding-left: calc((var(--sidebar-expanded,194px) + 28px) * var(--chrome-scale)) !important;
+  }
+  html[data-variant][data-sidebar="labels"][data-zoom-compensated="true"] .settings-shell {
+    padding-left: calc((var(--sidebar-expanded,194px) + 40px) * var(--chrome-scale));
+  }
   /* Weather popover hangs below the (now shorter) top bar. */
   html[data-variant][data-zoom-compensated="true"] .weather-popover {
     top: calc(var(--topbar-h, 62px) * var(--chrome-scale) + 10px);
@@ -802,4 +811,185 @@ html[data-variant] .page-content[data-view="Overview"] .google-home{margin:0;pad
   /* Empty states smaller on phone, next step visible */
   .empty-state{padding:22px 18px}
   .empty-state svg{max-width:72px;height:auto}
+}
+
+/* Desktop/tablet UX pass (2027-01-02): focus first on desktop home,
+   optional permanent nav labels, real tablet layout, Vault/Planning list-first.
+   Phone (<=760px) untouched. */
+.vault-head-actions{display:flex;align-items:center;gap:12px;flex:none;flex-wrap:wrap}
+.vault-head-actions .primary-button{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 16px}
+.personal-suite-grid.vault-grid-single{grid-template-columns:minmax(0,1fr)}
+.suite-head-actions{display:inline-flex;align-items:center;gap:10px;flex:none}
+.suite-head-actions .outline-button{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 13px;font-size:13px}
+@media(min-width:761px){
+  /* Home: greeting, then the day's focus. Welcome/weekly below the work. */
+  .page-content[data-view="Overview"] .firstrun-onboarding,
+  .page-content[data-view="Overview"] .firstrun-checklist{order:7}
+  .page-content[data-view="Overview"] .weekly-letter{order:8}
+  .page-content[data-view="Overview"] .birthday-strip{order:1}
+  /* Optional: nav labels always visible (Settings → Home layout → Sidebar). Default stays the previous icon dock. */
+  html[data-sidebar="labels"] .app-shell,html[data-sidebar="labels"] .app-shell:has(.sidebar-dock:hover),
+  html[data-sidebar="labels"] .app-shell:has(.sidebar-dock .nav-link:focus-visible){
+    padding-left:calc(var(--sidebar-expanded,194px) + 28px)!important}
+  html[data-variant][data-sidebar="labels"] .settings-shell{padding-left:calc(var(--sidebar-expanded,194px) + 40px)}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock,html[data-sidebar="labels"] .sidebar.sidebar-dock:hover,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock:focus-within,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:hover,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:focus-within,
+  html[data-variant][data-sidebar="labels"] .sidebar.sidebar-dock{
+    width:var(--sidebar-expanded,194px)!important;padding:10px!important;
+    border-radius:var(--radius-card,18px)!important}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .brand{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    height:30px!important;min-height:30px!important;margin:2px 0 10px!important;padding:0!important}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .brand-short{display:none!important}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .brand-wordmark{
+    display:inline!important;max-width:none!important;opacity:1!important;overflow:visible!important}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .nav-link,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock:hover .nav-link,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock:focus-within .nav-link,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link,
+  html[data-variant][data-sidebar="labels"] .sidebar-dock .nav-link{
+    width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;
+    margin:0!important;padding:0 10px!important;justify-content:flex-start!important;
+    border-radius:var(--radius-nested,10px)!important}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .nav-link span,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link span,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link span{
+    display:block!important;flex:1!important;min-width:0!important;max-width:none!important;
+    opacity:1!important;white-space:nowrap!important;overflow:hidden!important;
+    text-overflow:ellipsis!important;pointer-events:auto!important}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .nav-link em,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:hover .nav-link em,
+  html[data-sidebar="labels"] .sidebar.sidebar-dock.sidebar-suppressed:focus-within .nav-link em{
+    display:inline-flex!important;flex:none!important;max-width:48px!important;opacity:1!important}
+}
+/* Tablet (761-1100px): its own layout, not squeezed desktop. */
+@media(min-width:761px) and (max-width:1100px){
+  html[data-sidebar="labels"]{--sidebar-expanded:176px}
+  html[data-sidebar="labels"] .app-shell,html[data-sidebar="labels"] .app-shell:has(.sidebar-dock:hover),
+  html[data-sidebar="labels"] .app-shell:has(.sidebar-dock .nav-link:focus-visible){padding-left:200px!important}
+  html[data-variant][data-sidebar="labels"] .settings-shell{padding-left:208px}
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .nav-link{font-size:13.5px!important;padding:0 8px!important;gap:8px!important}
+  /* Top bar fits: breadcrumb short, search whole, nothing cut */
+  .topbar{padding:0 16px!important;gap:10px!important}
+  .crumbs{flex:none!important;min-width:0}
+  .crumbs>span:first-of-type,.crumbs>b{display:none!important}
+  .crumbs strong{white-space:nowrap}
+  .sync-pill{display:none!important}
+  .weather-header{flex:none}
+  html[data-variant] .weather-summary span{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-tools{gap:6px!important;flex:none}
+  .global-search{width:148px!important}
+  .global-search kbd{display:none!important}
+  .top-add{padding:0 12px!important;white-space:nowrap}
+  /* Home two columns that fit, focus first */
+  html[data-variant] .page-content[data-view="Overview"]{padding:22px 20px 32px}
+  .page-content[data-view="Overview"] :is(.overview-grid,.bottom-grid){
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  .page-content[data-view="Overview"] .overview-top-grid{
+    grid-template-columns:minmax(0,1fr)!important}
+  .page-content[data-view="Overview"] .overview-life-grid{grid-template-columns:1fr!important}
+  .google-home-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  /* Vault/Planning: list full width, form beside it only on Add */
+  .personal-suite-grid{grid-template-columns:minmax(0,1fr)!important}
+  .personal-suite-grid:not(.vault-grid-single){grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)!important}
+  .finance-suite-grid{grid-template-columns:minmax(0,1fr)!important}
+  .finance-suite-grid:has(.finance-suite-form){
+    grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important}
+  .finance-suite-metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .finance-suite-head{flex-wrap:wrap;gap:12px}
+  .personal-suite-heading{flex-wrap:wrap;gap:12px}
+}
+@media(min-width:761px) and (max-width:1100px){
+  html[data-sidebar="labels"] .sidebar.sidebar-dock .nav-link{font-size:12.5px!important;gap:7px!important;padding:0 7px!important}
+  html[data-variant] .weather-summary span{display:none!important}
+  .global-search{width:172px!important}
+  .page-content[data-view="Overview"] .overview-grid{
+    grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr)!important}
+  .page-content[data-view="Overview"] .surface-head .text-action{white-space:nowrap}
+  .page-content[data-view="Overview"] .task-actions{width:44px;grid-template-columns:repeat(2,20px)}
+  .page-content[data-view="Overview"] .priority{padding:2px 7px;font-size:11px}
+}
+@media(min-width:761px) and (max-width:1100px){
+  .global-search{width:198px!important}
+  .crumbs strong{font-size:13px}
+  .topbar{padding:0 12px!important;gap:8px!important}
+  .personal-suite-fields{grid-template-columns:1fr!important}
+  .vault-document-copy{min-width:0}
+  .vault-document-copy b,.vault-document-copy small{
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+}
+.sidebar-mode-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 4px}
+.sidebar-mode-row b{font-size:14px}
+.sidebar-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:4px;min-width:220px}
+.sidebar-mode-options button{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sidebar-mode-options button.selected{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+@media(max-width:560px){.sidebar-mode-row{align-items:flex-start;flex-direction:column}.sidebar-mode-options{width:100%}}
+
+/* B3 Sage Sanctuary phone home (2027-01-02, approved sample): phone only.
+   Deep sage header with brass glow, floating focus card, three tiles,
+   rest-of-today list. Desktop/tablet untouched. */
+@media(max-width:760px){
+  .page-content[data-view="Overview"]{padding-top:0!important}
+  .page-content[data-view="Overview"] .overview-grid{display:none!important}
+  /* Top bar joins the sage header on phone home, like the sample */
+  .app-shell:has(.page-content[data-view="Overview"]) .topbar{
+    background:linear-gradient(160deg,#3A4D3E,#2C3D30)!important;border-bottom:0!important}
+  html[data-theme="dark"] .app-shell:has(.page-content[data-view="Overview"]) .topbar{
+    background:linear-gradient(160deg,#2A362C,#222D24)!important}
+  .app-shell:has(.page-content[data-view="Overview"]) .mobile-wordmark{color:#F2EDDD!important}
+  .app-shell:has(.page-content[data-view="Overview"]) .mobile-trigger,
+  .app-shell:has(.page-content[data-view="Overview"]) .notification-trigger{color:#F2EDDD!important}
+  .app-shell:has(.page-content[data-view="Overview"]) .weather-header{
+    background:rgba(255,253,247,.12)!important;border-color:rgba(255,253,247,.18)!important;color:#F2EDDD!important}
+  .app-shell:has(.page-content[data-view="Overview"]) .weather-header *,
+  .app-shell:has(.page-content[data-view="Overview"]) .weather-summary strong,
+  .app-shell:has(.page-content[data-view="Overview"]) .weather-summary span{color:#F2EDDD!important}
+  .phone-b3-home{padding:0 6px}
+  .phone-b3-head{margin:0 -26px;padding:24px 30px 66px;text-align:center;position:relative;overflow:hidden;
+    border-radius:0 0 36px 36px;color:#F2EDDD;background:linear-gradient(160deg,#33463A,#243128)}
+  html[data-theme="dark"] .phone-b3-head{background:linear-gradient(160deg,#263228,#1B241D)}
+  .phone-b3-head:before{content:"";position:absolute;left:50%;top:26px;width:340px;height:340px;
+    transform:translateX(-50%);border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(201,164,104,.28),transparent 65%)}
+  .phone-b3-date{margin:0;font-size:13px;letter-spacing:.18em;font-weight:600;
+    color:rgba(242,237,221,.68)!important;position:relative}
+  .phone-b3-greet{margin:8px 0 0!important;font-size:32px!important;font-weight:300!important;
+    line-height:1.15;color:#F2EDDD!important;position:relative}
+  .phone-b3-greet span{font-family:"Cormorant Garamond",Georgia,serif!important;font-style:italic!important;
+    font-weight:500!important;color:#C9A468!important}
+  .phone-b3-summary{margin:8px 0 0;font-size:14px;line-height:1.45;
+    color:rgba(242,237,221,.78)!important;position:relative}
+  .phone-b3-card{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;
+    margin:-44px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:26px;
+    padding:20px;box-shadow:0 20px 44px rgba(0,0,0,.13);position:relative;z-index:2;color:var(--text)}
+  .phone-b3-card label{font-size:11px;letter-spacing:.22em;color:#B08A4F;font-weight:700}
+  html[data-theme="dark"] .phone-b3-card label{color:#C9A468}
+  .phone-b3-card h2{margin:8px 0 4px!important;font-size:20px!important;font-weight:550!important;
+    line-height:1.25;color:var(--text)!important}
+  .phone-b3-card p{margin:0;font-size:13.5px;color:var(--muted)}
+  .phone-b3-prog{display:block;height:5px;border-radius:99px;background:var(--line);
+    margin-top:16px;overflow:hidden}
+  .phone-b3-prog i{display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#5F7161,#B08A4F)}
+  .phone-b3-mini{display:flex;gap:12px;margin-top:14px}
+  .phone-b3-mini button{flex:1;min-width:0;min-height:44px;text-align:left;font:inherit;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:15px;color:var(--text)}
+  .phone-b3-mini b{font-size:20px;font-weight:500;display:block;white-space:nowrap}
+  .phone-b3-mini span{font-size:11.5px;color:var(--muted);font-weight:600}
+  .phone-b3-list{padding:22px 4px 0}
+  .phone-b3-list h3{margin:0 0 6px!important;font-size:16px!important;font-weight:600!important;color:var(--text)}
+  .phone-b3-row{display:flex;gap:13px;align-items:center;width:100%;min-height:56px;
+    padding:13px 0;border:0;border-bottom:1px solid var(--line);background:none;
+    font:inherit;text-align:left;cursor:pointer;color:var(--text)}
+  .phone-b3-dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .phone-b3-dot.dot-0{background:#B08A4F}
+  .phone-b3-dot.dot-1{background:#5F7161}
+  .phone-b3-dot.dot-2{background:#C08A7E}
+  .phone-b3-row>span{flex:1;min-width:0}
+  .phone-b3-row b{font-size:15px;font-weight:550;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone-b3-row small{font-size:12.5px;color:var(--muted)}
+  .phone-b3-row time{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600;flex:none}
 }

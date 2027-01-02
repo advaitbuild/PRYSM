@@ -14,8 +14,21 @@ import {
 export function HomeLayoutSettings() {
   const [layout, setLayout] = useState<HomeLayout>({ order: [...DEFAULT_HOME_ORDER], hidden: [] });
   const [saved, setSaved] = useState(false);
+  const [sidebar, setSidebar] = useState<"icons" | "labels">("icons");
 
-  useEffect(() => { setLayout(readHomeLayout()); }, []);
+  useEffect(() => {
+    setLayout(readHomeLayout());
+    try {
+      setSidebar(localStorage.getItem("prysm-sidebar-mode") === "labels" ? "labels" : "icons");
+    } catch { /* icons only, as before */ }
+  }, []);
+
+  const updateSidebar = (mode: "icons" | "labels") => {
+    setSidebar(mode);
+    try { localStorage.setItem("prysm-sidebar-mode", mode); } catch { /* still apply now */ }
+    document.documentElement.dataset.sidebar = mode;
+    setSaved(true);
+  };
 
   const update = (next: HomeLayout) => {
     setLayout(next);
@@ -44,6 +57,19 @@ export function HomeLayoutSettings() {
         <div>
           <b>Home layout</b>
           <p>Customize home — show, hide and reorder the Overview widgets. Changes apply when you go back to the workspace.</p>
+        </div>
+      </div>
+      <div className="sidebar-mode-row">
+        <b>Sidebar</b>
+        <div className="sidebar-mode-options" role="group" aria-label="Sidebar style">
+          <button type="button" className={sidebar === "icons" ? "selected" : ""}
+            aria-pressed={sidebar === "icons"} onClick={() => updateSidebar("icons")}>
+            Icons only
+          </button>
+          <button type="button" className={sidebar === "labels" ? "selected" : ""}
+            aria-pressed={sidebar === "labels"} onClick={() => updateSidebar("labels")}>
+            Labels always
+          </button>
         </div>
       </div>
       <div className="home-layout-rows">

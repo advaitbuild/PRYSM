@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { DatePicker } from "@/components/date-time-picker";
 import { EmptyState } from "@/components/premium-interactions";
-import { ArrowUpRight, Clock3, FileText, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
+import { ArrowUpRight, Clock3, FileText, Plus, ShieldCheck, Trash2, UploadCloud, X } from "lucide-react";
 
 export type VaultDocument = {
   id: string; title: string; category: string; issuer?: string; referenceNumber?: string;
@@ -23,7 +23,7 @@ const fileSize=(bytes:number)=>bytes<1024*1024?(bytes/1024).toFixed(0)+" KB":(by
 const safeFileName=(value:string)=>value.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100)||"document";
 
 export function DocumentVault({documents,setDocuments,userId,notify}:{documents:VaultDocument[];setDocuments:(update:(items:VaultDocument[])=>VaultDocument[])=>void;userId:string|null;notify:(message:string,undo?:()=>void)=>void}) {
-  const [title,setTitle]=useState(""); const [category,setCategory]=useState("Personal records"); const [issuer,setIssuer]=useState(""); const [referenceNumber,setReferenceNumber]=useState(""); const [expiresOn,setExpiresOn]=useState(""); const [notes,setNotes]=useState(""); const [file,setFile]=useState<File|null>(null); const [search,setSearch]=useState(""); const [filter,setFilter]=useState("All"); const [busy,setBusy]=useState(false); const [message,setMessage]=useState("");
+  const [title,setTitle]=useState(""); const [category,setCategory]=useState("Personal records"); const [issuer,setIssuer]=useState(""); const [referenceNumber,setReferenceNumber]=useState(""); const [expiresOn,setExpiresOn]=useState(""); const [notes,setNotes]=useState(""); const [file,setFile]=useState<File|null>(null); const [search,setSearch]=useState(""); const [filter,setFilter]=useState("All"); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [adding,setAdding]=useState(false);
   const allowed=["application/pdf","image/jpeg","image/png","image/webp","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","text/plain"];
   const categories=["All",...Array.from(new Set(documents.map(d=>d.category)))];
   const visibleDocuments=documents.filter(d=>(filter==="All"||d.category===filter)&&(d.title+" "+(d.issuer??"")+" "+d.category).toLowerCase().includes(search.toLowerCase()));
@@ -38,7 +38,7 @@ export function DocumentVault({documents,setDocuments,userId,notify}:{documents:
     const {error}=await supabase.storage.from("prysm-private-documents").upload(path,file,{contentType:mime,upsert:false});
     if(error){setMessage("Upload failed: "+error.message);setBusy(false);return;}
     const record:VaultDocument={id,title:title.trim(),category,issuer:issuer.trim()||undefined,referenceNumber:referenceNumber.trim()||undefined,expiresOn:expiresOn||undefined,notes:notes.trim()||undefined,storagePath:path,fileName:file.name,mimeType:mime,size:file.size,uploadedAt:new Date().toISOString()};
-    setDocuments(previous=>[record,...previous]);setTitle("");setIssuer("");setReferenceNumber("");setExpiresOn("");setNotes("");setFile(null);setMessage("Document uploaded to your private vault.");setBusy(false);
+    setDocuments(previous=>[record,...previous]);setAdding(false);setTitle("");setIssuer("");setReferenceNumber("");setExpiresOn("");setNotes("");setFile(null);setMessage("Document uploaded to your private vault.");setBusy(false);
   };
   const openFile=async(doc:VaultDocument)=>{
     const tab=window.open("about:blank","_blank");if(tab)tab.opener=null;
@@ -55,8 +55,8 @@ export function DocumentVault({documents,setDocuments,userId,notify}:{documents:
     notify("Document deleted.",()=>{undone=true;window.clearTimeout(timer);setDocuments(previous=>previous.some(item=>item.id===doc.id)?previous:[...previous.slice(0,index),doc,...previous.slice(index)]);});
   };
   return <section className="personal-suite">
-    <div className="personal-suite-heading"><div><span className="eyebrow">PRIVATE RECORDS</span><h2>Your documents, kept in one secure place.</h2><p>Files are stored in a private per-user bucket. Access links expire after 60 seconds.</p></div><div className="vault-security"><ShieldCheck size={18}/><span>Private storage</span></div></div>
-    <div className="personal-suite-grid"><section className="surface vault-form"><div className="eyebrow">ADD A DOCUMENT</div><h3>Store an important record</h3>
+    <div className="personal-suite-heading"><div><span className="eyebrow">PRIVATE RECORDS</span><h2>Your documents, kept in one secure place.</h2><p>Files are stored in a private per-user bucket. Access links expire after 60 seconds.</p></div><div className="vault-head-actions"><div className="vault-security"><ShieldCheck size={18}/><span>Private storage</span></div><button type="button" className="primary-button" aria-expanded={adding} onClick={()=>setAdding(v=>!v)}>{adding?<><X size={16}/> Close</>:<><Plus size={16}/> Add document</>}</button></div></div>
+    <div className={`personal-suite-grid ${adding?"":"vault-grid-single"}`}>{adding&&<section className="surface vault-form"><div className="eyebrow">ADD A DOCUMENT</div><h3>Store an important record</h3>
       <label>Document title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="e.g. Vehicle insurance"/></label>
       <div className="personal-suite-fields"><label>Category<select value={category} onChange={e=>setCategory(e.target.value)}>{["Personal records","Identity","Insurance","Warranty","Finance","Property","Medical","Travel","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label>Issuer / provider<input value={issuer} onChange={e=>setIssuer(e.target.value)} placeholder="Company or authority"/></label></div>
       <label>Policy / reference number<input value={referenceNumber} onChange={e=>setReferenceNumber(e.target.value)} placeholder="Optional reference"/></label>
@@ -65,7 +65,7 @@ export function DocumentVault({documents,setDocuments,userId,notify}:{documents:
       <label className="vault-file-picker"><UploadCloud size={16}/><span>{file?file.name:"Choose a file (max 6 MB)"}</span><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt" onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
       <button className="primary-button" disabled={busy||!userId||!file||!title.trim()} onClick={upload}>{busy?"Uploading…":"Upload to private vault"} <ArrowUpRight size={14}/></button>
       {message&&<p className="personal-suite-message" role="status">{message}</p>}
-    </section><section className="surface vault-list"><div className="surface-head"><div><div className="eyebrow">YOUR LIBRARY</div><h3>Stored documents</h3></div><span>{documents.length} files</span></div>
+    </section>}<section className="surface vault-list"><div className="surface-head"><div><div className="eyebrow">YOUR LIBRARY</div><h3>Stored documents</h3></div><span>{documents.length} files</span></div>
       <div className="vault-tools"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search documents…" aria-label="Search documents"/><div className="vault-filter-chips">{categories.map(c=><button key={c} type="button" className={filter===c?"is-active":""} onClick={()=>setFilter(c)} aria-pressed={filter===c}>{c}</button>)}</div></div>
       {expiryDocs.length>0&&<div className="vault-expiry-alert"><Clock3 size={16}/><span>{expiryDocs.filter(x=>(x.days??0)<0).length} expired · {expiryDocs.filter(x=>(x.days??0)>=0).length} expiring within 30 days</span></div>}
       {visibleDocuments.map(doc=>{const days=doc.expiresOn?dayDiff(doc.expiresOn):null;return <article className="vault-document" key={doc.id}><div className="vault-file-icon"><FileText size={16}/></div><div className="vault-document-copy"><b>{doc.title}</b><small>{doc.category}{doc.issuer?" · "+doc.issuer:""} · {fileSize(doc.size)}</small>{doc.expiresOn&&<small className={days!==null&&days<0?"vault-expired":days!==null&&days<=30?"vault-expiring":""}>{days!==null&&days<0?"Expired "+Math.abs(days)+" days ago":days===0?"Expires today":"Expires "+doc.expiresOn}</small>}</div><button className="outline-button" onClick={()=>void openFile(doc)}>Open</button><button className="icon-quiet" aria-label={"Delete "+doc.title} onClick={()=>removeFile(doc)}><Trash2 size={14}/></button></article>;})}

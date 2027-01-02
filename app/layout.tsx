@@ -48,6 +48,7 @@ export default async function RootLayout({
   const themeScript = "(function(){try{var r=document.documentElement;"
     + "var v=localStorage.getItem('prysm-theme-variant');r.dataset.variant=['ivory','sage','dawn','mist','rose','ocean'].indexOf(v)>-1?v:'ivory';"
     + "r.dataset.theme=localStorage.getItem('prysm-theme')==='dark'?'dark':'light';"
+    + "r.dataset.sidebar=localStorage.getItem('prysm-sidebar-mode')==='labels'?'labels':'icons';"
     + "}catch(e){}})();";
 
   return (

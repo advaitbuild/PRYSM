@@ -8,7 +8,7 @@ export const HOME_WIDGET_IDS = ["google", "stats", "focus", "schedule", "life"] 
 export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 
 /** The fixed morning-plan arrangement. */
-export const DEFAULT_HOME_ORDER: string[] = ["google", "focus", "stats", "schedule", "life"];
+export const DEFAULT_HOME_ORDER: string[] = ["focus", "stats", "google", "schedule", "life"];
 
 export const HOME_WIDGET_LABELS: Record<string, string> = {
   google: "Google & Needs you",
@@ -20,6 +20,8 @@ export const HOME_WIDGET_LABELS: Record<string, string> = {
 
 // Orders saved by the retired Din/Raat home modes; reset to the morning order.
 const STALE_MODE_ORDERS = [
+  // Previous default (Google above the day's focus); migrate to focus-first.
+  ["google", "focus", "stats", "schedule", "life"],
   ["focus", "google", "stats", "life", "schedule"],
   ["schedule", "life", "focus", "stats", "google"],
 ];
