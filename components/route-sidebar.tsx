@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Home, ListTodo, MessageCircle, Music2, FolderKanban, CalendarDays,
   Bell, Target, NotebookPen, Wallet, TrendingUp, FileLock2, Droplets,
@@ -35,6 +35,15 @@ export default function RouteSidebar() {
   const pathname = usePathname();
   const [suppressed, setSuppressed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Phone: left-edge swipe opens the sidebar, swipe left closes it.
+  useEffect(() => {
+    let startX = 0, startY = 0, tracking = false;
+    const onStart = (e: TouchEvent) => { const t = e.touches[0]; startX = t.clientX; startY = t.clientY; tracking = window.innerWidth <= 760 && (mobileOpen || startX <= 28); };
+    const onEnd = (e: TouchEvent) => { if (!tracking) return; tracking = false; const t = e.changedTouches[0]; const dx = t.clientX - startX, dy = Math.abs(t.clientY - startY); if (dy > 70) return; if (!mobileOpen && dx > 56) setMobileOpen(true); else if (mobileOpen && dx < -56) setMobileOpen(false); };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchend", onEnd, { passive: true });
+    return () => { window.removeEventListener("touchstart", onStart); window.removeEventListener("touchend", onEnd); };
+  }, [mobileOpen]);
   if (pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/auth") || pathname.startsWith("/complete-profile") || pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password") || pathname.startsWith("/offline") || pathname.startsWith("/privacy") || pathname.startsWith("/terms")) return null;
   return (
     <>

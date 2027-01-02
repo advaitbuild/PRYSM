@@ -119,6 +119,16 @@ export default function Dashboard() {
  const [notificationPermission,setNotificationPermission]=useState<NotificationPermission>("default");
  useEffect(()=>{if("Notification" in window)setNotificationPermission(window.Notification.permission);},[]);
  const [mobileOpen,setMobileOpen]=useState(false);const [sidebarSuppressed,setSidebarSuppressed]=useState(false);
+ // Phone: swipe in from the left edge opens the sidebar (Priyansh,
+ // 2027-01-02); swipe left while open closes it. Touch only, phone only.
+ useEffect(()=>{
+  let startX=0,startY=0,tracking=false;
+  const onStart=(e:TouchEvent)=>{const t=e.touches[0];startX=t.clientX;startY=t.clientY;tracking=window.innerWidth<=760&&(mobileOpen||startX<=28);};
+  const onEnd=(e:TouchEvent)=>{if(!tracking)return;tracking=false;const t=e.changedTouches[0];const dx=t.clientX-startX,dy=Math.abs(t.clientY-startY);if(dy>70)return;if(!mobileOpen&&dx>56)setMobileOpen(true);else if(mobileOpen&&dx<-56)setMobileOpen(false);};
+  window.addEventListener("touchstart",onStart,{passive:true});
+  window.addEventListener("touchend",onEnd,{passive:true});
+  return()=>{window.removeEventListener("touchstart",onStart);window.removeEventListener("touchend",onEnd);};
+ },[mobileOpen]);
  const viewRef=useRef(view);viewRef.current=view;
  const historySeededRef=useRef(false);
  const navigateView=useCallback((name:string)=>{
